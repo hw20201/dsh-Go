@@ -186,7 +186,7 @@ class _WebHomeState extends ConsumerState<WebHome> {
     void onSession(String? id) => _onSession(link, id);
     final Widget page = switch (access) {
       LocalDshWeb() => LocalWebScreen(key: ObjectKey(link), handle: _handle, link: link, onSession: onSession),
-      SshDshWeb(:final url, :final hostName) => WebViewPage(
+      SshDshWeb(:final url, :final hostName) || DirectDshWeb(:final url, :final hostName) => WebViewPage(
         // A new forward (reconnect) or layout switch: a new page.
         key: ValueKey((link, url, phoneLayout)),
         url: url,
