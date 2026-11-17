@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../remote/computer/computer_link.dart';
 import '../remote/computer/computer_road.dart';
+import '../remote/direct/direct_link.dart';
 import '../remote/link_status.dart';
 import '../remote/network_watch.dart';
 import '../remote/relay/relay_backend.dart';
@@ -27,7 +28,7 @@ import 'provider_backend.dart';
 import 'provider_keys.dart';
 import 'settings_state.dart';
 
-/// A connected DSH host: the on-device engine, an SSH host or a relay device.
+/// A connected DSH host: the on-device engine, an SSH host, a relay device or a direct server.
 class HostConnection {
   const HostConnection({
     required this.client,
@@ -294,6 +295,22 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
         unawaited(dshStartSub?.cancel());
         unawaited(link.close());
       });
+    case HostKind.direct:
+      // Reconnect only for changes that matter to the session (not a rename
+      // or a new Basic Auth user).
+      final key = ref.watch(hostsProvider.select((s) => s.directById(host.id)?.connectionKey));
+      if (key == null) return null;
+      final config = ref.read(hostsProvider).directById(host.id)!;
+      final link = DirectHostLink(
+        config: config,
+        loadSecrets: () => ref.read(hostsProvider.notifier).loadDirectSecrets(config.id),
+        kicks: ref.read(networkKicksProvider),
+      );
+      // Renames and Basic Auth users apply in place.
+      ref.listen(hostsProvider.select((s) => s.directById(host.id)), (_, next) {
+        if (next != null && next.connectionKey == link.config.connectionKey) link.updateConfig(next);
+      });
+      ref.onDispose(() => unawaited(link.close()));
       return link;
     case HostKind.relay:
       final backend = ref.watch(relayBackendProvider);
@@ -378,6 +395,7 @@ final hostNameProvider = Provider.autoDispose.family<String?, HostRef>((ref, hos
   return switch (host.kind) {
     HostKind.local => appL10n.commonThisPhone,
     HostKind.ssh => ref.watch(hostsProvider.select((s) => s.sshById(host.id)?.name)),
+    HostKind.direct => ref.watch(hostsProvider.select((s) => s.directById(host.id)?.name)),
     HostKind.relay => ref.watch(relayAccountProvider.select((a) => a.value?.hostById(host.id)?.name)) ?? host.name,
     HostKind.computer =>
       host.isThisComputer
@@ -735,6 +753,12 @@ AsyncValue<HostConnection?> _connectionForHost(Ref ref, HostRef host) {
       if (!known) return defaultConnection();
       final loaded = ref.watch(hostsProvider.select((s) => s.loaded));
       if (!loaded) return ref.watch(hostsProvider.select((s) => s.readError)) ?? const AsyncLoading();
+      return ref.watch(remoteConnectionProvider(host));
+    case HostKind.direct:
+      final known = ref.watch(hostsProvider.select((s) => !s.loaded || s.directById(host.id) != null));
+      if (!known) return ref.watch(localConnectionProvider);
+      final loaded = ref.watch(hostsProvider.select((s) => s.loaded));
+      if (!loaded) return const AsyncLoading();
       return ref.watch(remoteConnectionProvider(host));
     case HostKind.relay:
       return ref.watch(remoteConnectionProvider(host));
