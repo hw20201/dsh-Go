@@ -10,6 +10,7 @@ import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/account_api.dart' show AccountProfile;
 import '../../state/app_info.dart';
+import '../../remote/direct/direct_host_config.dart';
 import '../../state/connection_state.dart';
 import '../../state/device_hub_state.dart';
 import '../../state/computers_state.dart';
@@ -25,6 +26,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../web/web_view_page.dart';
 import 'devices_page.dart';
+import 'direct_host_form.dart';
 import 'host_key_dialog.dart';
 import 'host_status.dart';
 import 'link_progress.dart';
@@ -100,6 +102,15 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
     if (ok && navigator.mounted) navigator.maybePop();
   }
 
+  /// A direct host added while nothing is active yet is the one to use:
+  /// otherwise it stays a saved host.
+  Future<void> _addDirect() async {
+    final saved = await Navigator.of(context)
+        .push<DirectHostConfig>(MaterialPageRoute(builder: (_) => const DirectHostFormPage()));
+    if (saved == null || !mounted) return;
+    if (ref.read(activeHostProvider).isLocal) await _use(HostRef.direct(saved.id));
+  }
+
   /// An offline host may have come online since the list was read: look
   /// again, then connect, or say it is still offline — or that the look
   /// failed (the list then still holds the old entry).
@@ -139,6 +150,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
+    final direct = ref.watch(hostsProvider.select((s) => s.direct));
     final readFailed = ref.watch(hostsProvider.select((s) => s.readError != null));
     final active = ref.watch(activeHostProvider);
     final (signedIn, refreshing) = ref.watch(
@@ -162,6 +174,27 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
         _ActiveCard(active: active),
         if (signedIn) _RelayHostsSection(onUse: (h) => unawaited(_use(h)), onOffline: _useOffline),
         const _ComputersSection(),
+        SettingsSection(
+          title: l10n.remoteDirectHosts,
+          footer: Text(l10n.remoteDirectHostsIntro),
+          collapsible: true,
+          children: [
+            for (final h in direct)
+              _DirectRow(
+                config: h,
+                active: active == HostRef.direct(h.id),
+                onTap: () => unawaited(_use(HostRef.direct(h.id))),
+                onEdit: () => push(DirectHostFormPage(existing: h)),
+              ),
+            SettingsTile(
+              icon: AppIcons.add,
+              tinted: false,
+              title: l10n.remoteDirectAdd,
+              subtitle: direct.isEmpty ? l10n.remoteDirectHostsIntro : null,
+              onTap: () => unawaited(_addDirect()),
+            ),
+          ],
+        ),
         SettingsSection(
           title: l10n.remoteSshHosts,
           footer: Text(l10n.remoteSshRequirements),
@@ -509,6 +542,38 @@ class _EdgeIconButton extends StatelessWidget {
 }
 
 /// Computers paired by their DSH Go code (no account, no SSH).
+class _DirectRow extends ConsumerWidget {
+  const _DirectRow({required this.config, required this.active, required this.onTap, required this.onEdit});
+
+  final DirectHostConfig config;
+  final bool active;
+  final VoidCallback onTap;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final view = active ? watchHostStatus(ref, HostRef.direct(config.id)) : null;
+    return Semantics(
+      selected: active,
+      inMutuallyExclusiveGroup: true,
+      child: SettingsTile(
+        icon: hostKindIcon(HostKind.direct),
+        tinted: false,
+        title: config.name,
+        subtitle: config.baseUri,
+        onTap: onTap,
+        value: view == null ? null : _HostState(view),
+        trailing: _EdgeIconButton(
+          icon: const Icon(AppIcons.configure, size: 20),
+          tooltip: l10n.commonEdit,
+          onPressed: onEdit,
+        ),
+      ),
+    );
+  }
+}
+
 class _ComputersSection extends ConsumerWidget {
   const _ComputersSection();
 
