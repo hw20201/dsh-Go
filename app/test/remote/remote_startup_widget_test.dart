@@ -49,7 +49,8 @@ void main() {
     await tester.tap(find.text('其他方式'));
     await tester.pump();
     final tile = find.byKey(const ValueKey('remote-auto-connect'));
-    await tester.scrollUntilVisible(tile, 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(tile, 300);
+    await tester.pump();
     final toggle = find.descendant(of: tile, matching: find.byType(Switch));
     expect(tester.widget<Switch>(toggle).value, isTrue);
     await tester.ensureVisible(toggle);

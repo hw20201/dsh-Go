@@ -15,6 +15,7 @@ import '../shell/page_frame.dart';
 import '../shell/quick_panel.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+
 import 'quick_panel_items_sheet.dart';
 import 'settings_widgets.dart';
 
@@ -55,6 +56,7 @@ class InterfacePage extends ConsumerWidget {
           ],
         ),
         SettingsSection(
+
           title: l10n.hubSettingsChat,
           children: [
             SettingsSwitchTile(

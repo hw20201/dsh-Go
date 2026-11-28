@@ -32,11 +32,15 @@ class RuntimeController private constructor(private val app: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val sinks = LinkedHashSet<EventSink>()
 
+
     /** The engine never runs in this fork. */
     val phase: Phase = Phase.NOT_INSTALLED
 
     fun addSink(sink: EventSink) = synchronized(sinks) { sinks += sink }
     fun removeSink(sink: EventSink) = synchronized(sinks) { sinks -= sink }
+
+    /** The engine never runs in this fork, so it never auto-starts. */
+    internal fun shouldAutoStart(autoStart: Boolean): Boolean = false
 
     fun status(): Map<String, Any?> = mapOf(
         "phase" to phase.wire,
@@ -63,6 +67,7 @@ class RuntimeController private constructor(private val app: Context) {
     @Synchronized internal fun capturePhoneSkillOrigin(): PhoneSkillOrigin? = null
 
     internal fun phoneSkillOriginCurrent(origin: PhoneSkillOrigin): Boolean = false
+
 
     internal fun readPhoneSkillBundle(origin: PhoneSkillOrigin, name: String, revision: String?,
         descriptors: Map<String, PhoneSkillRoute.Descriptor>,

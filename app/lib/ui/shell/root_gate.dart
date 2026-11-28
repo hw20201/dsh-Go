@@ -11,6 +11,7 @@ import '../../state/hosts_state.dart';
 import '../../state/notify_state.dart';
 import '../../state/onboarding_state.dart';
 import '../../state/settings_state.dart';
+import '../../usage/usage_stats.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../remote/remote_screen.dart';
 import '../theme/theme.dart';
@@ -51,26 +52,49 @@ class _RootGateState extends ConsumerState<RootGate> {
   }
 
   bool _launchReady = false;
-  bool _pickingRemote = false;
   OnboardingStep? _step;
+  void Function(UsageOutcome, {UsageOperation? actual})? _setupUsage;
 
-  void _goTo(OnboardingStep? step) {
-    if (mounted) setState(() => _step = step);
+  void _observeSetup(UsageOperation kind) {
+    _setupUsage?.call(UsageOutcome.unknown);
+    _setupUsage = ref.read(usageStatsProvider.notifier).beginOperation(kind);
   }
 
+
+  /// The host list is open over the setup step.
+  bool _pickingRemote = false;
+
+  void _goTo(OnboardingStep? step) {
+    if (!mounted) return;
+    if (step == null) {
+      _setupUsage?.call(UsageOutcome.ready);
+      _setupUsage = null;
+    }
+    setState(() => _step = step);
+  }
+
+  /// 「远程主机」: the host list over the setup step. Picking a host there
+  /// (it closes itself) finishes first run without the runtime; coming back
+  /// without one returns to the choice.
   Future<void> _useRemote() async {
     if (_pickingRemote) return;
     _pickingRemote = true;
+    _observeSetup(UsageOperation.onboardingRemote);
     try {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RemoteScreen()));
     } finally {
       _pickingRemote = false;
     }
-    if (!mounted || ref.read(activeHostProvider).isLocal) return;
+    if (!mounted || ref.read(activeHostProvider).isLocal) {
+      _setupUsage?.call(UsageOutcome.cancelled);
+      _setupUsage = null;
+      return;
+    }
     await ref.read(onboardingPrefsProvider.notifier).setLocalDeclined(true);
     unawaited(ref.read(notifyChannelProvider).status().then<void>((_) {}, onError: (_) {}));
     _goTo(null);
   }
+
 
   @override
   Widget build(BuildContext context) {

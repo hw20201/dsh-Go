@@ -63,8 +63,9 @@ Flutter Dart ── MethodChannel ──> Swift（DshPlugin / EngineChannel）
 | `app/` | Flutter App + Android/iOS 原生实现 | `lib/main.dart`、`android/.../MainActivity.kt`、`ios/Runner/AppDelegate.swift` | 本仓库主体 |
 | `packages/dsh_client/` | DSH Web API 纯 Dart 客户端（连接/RPC/mux/事件/各域 API） | `lib/dsh_client.dart`（barrel） | 不依赖 Flutter，可单测 |
 | `packages/dsh_remote/` | 远程传输：账号、SSH 宿主、Noise IK 加密通道、WebRTC/中继、隧道 carrier | `lib/dsh_remote.dart` | 依赖 dsh_client 的 carrier 抽象 |
+| `packages/dsh_tavern/` | SillyTavern 兼容酒馆引擎（纯 Dart，191 个测试文件） | `lib/dsh_tavern.dart` | 与 AGPL 上游同许可，来源见 NOTICES |
 | `packages/dartssh2/` | vendored dartssh2 4.1.0 + 补丁 | `VENDORED.md` | app 的 SSH 链路用它 |
-| `runtime/` | 本机引擎已移除（本 fork 只走远程 SSH / Relay）：仅剩 iOS、鸿蒙与 media | `ios/`、`ohos/`、`media/` | — |
+| `runtime/` | 引擎运行时：构建脚本、锁定补丁、桥、boot/direct 启动、iOS 特化与测试 | `build-runtime.sh`、`patches/series`、`bridge/`、`ios/` | Android 产物在 `runtime/out/<abi>/`；iOS 构建输出不入库 |
 | `sdk/plugin-kit/` | 原生插件作者 SDK（schema、checker、视图解析 JS 孪生、技能） | `bin/check.mjs`、`schema/` | private 包，不发 npm |
 | `examples/plugins/` | 10 个插件示例 + e2e（只覆盖 weather/usage/quick） | 各 `package.json` `scripts.check` | |
 | `services/share-worker/` | Cloudflare Worker：分享链接、下载、市场/工坊、统计 | `src/index.ts` | sparse-checkout 外 |
@@ -108,11 +109,12 @@ HomeShell = [ChatScreen] + [SessionsDrawer 左] + [QuickPanel 右] + [SystemEntr
 | 聊天 | `chat/`（123 文件） | 页 `chat_screen.dart`、列表 `chat_list.dart`、行模型 `chat_rows.dart`、`render/`（Markdown/流式修补/代码块/diff）、`widgets/`（消息/工具卡）、`dsh_ui/`（App 声明式视图卡）、`composer`、`voice/` |
 | 会话 | `sessions/` `session/` `replay/` | 列表、详情、导出/回放 |
 | 设置 | `settings/`（六组：AI/能力/外观/通用/主机/帮助） `engine_settings/` `access/` `safe_mode/` `providers/` `account/` | 设置 hub + 子页 + 搜索索引（`settings/index/spots.dart` 是标题与页面的单一来源） |
-| 引擎/连接 | `engine/` `remote/` `onboarding/` | 引擎状态与日志、远程主机、首次引导 |
+| 引擎/连接 | `engine/` `remote/` `onboarding/` `web/` | 引擎状态与日志、远程主机、首次引导、官方 Web 兜底 |
 | 扩展 | `plugins/` `cordis/` `workshop/` | 原生插件详情/列表、Cordis、创意工坊 |
-| 内容功能 | `bots/` `companion/` `pets/` `star/` | 机器人、伙伴小屋、桌宠、Star 提示 |
+| 内容功能 | `tavern/`（酒馆） `bots/` `companion/` `pets/` `star/` | 酒馆页、机器人、伙伴小屋、桌宠、Star 提示 |
 | 工具 | `phone/` `terminal/` `files/` `workspace/` `agents/` `notify/` `update/` | 手机操控/审批页、终端、文件、工作区、子代理、通知、更新 |
 | 分享/外观 | `share/` `share_code/` `share_hosted/` `wallpaper/` `launch/` `theme/` `common/` `features/` | 分享、壁纸、开屏、设计系统（`theme/` 主要 import l10n；个别文件 import `common/`，已有 theme↔common 循环）、功能目录 |
+| 其他 | `forum/` `community/` | 论坛、社区 |
 
 > 路由是**分散的**：页面自己 `Navigator.of(context).push(...)`（ui 下 168 处、106 个文件，其中 `MaterialPageRoute` 155 处），
 > 只有深链（`app/lib/links/page_links.dart`）和设置索引（`settings/index/spots.dart`）有集中表。
@@ -159,8 +161,8 @@ HomeShell = [ChatScreen] + [SessionsDrawer 左] + [QuickPanel 右] + [SystemEntr
 | `diagnostics/` | 诊断快照/zip/脱敏/发布 | `diagnostics_bundle.dart`、`diagnostics_publish.dart` |
 | `share_code/` `share_hosted/` | 分享码/对话导出（打码）；加密托管链接 | `conversation_redact.dart`、`hosted_client.dart` |
 | `remote/` | 远程 UI 侧：链路状态、网络监测、WebRTC peer、SSH 转发 | `relay/webrtc_peer.dart`、`ssh/local_forward.dart` |
-| `companion/` `pets/` | 伙伴小屋、桌宠 overlay 桥 | 各自 `*_state.dart`/`*_bridge.dart` |
-| `links/` `launch/` `notify/` `voice/` `usage/` `performance/` `wallpaper/` `workshop/` | 深链、开屏、通知、语音、用量、性能、壁纸、工坊 | 各自通道/服务 |
+| `tavern/` `companion/` `pets/` | 酒馆逻辑、伙伴小屋、桌宠 overlay 桥 | 各自 `*_state.dart`/`*_bridge.dart` |
+| `links/` `launch/` `notify/` `voice/` `usage/` `performance/` `wallpaper/` `forum/` `workshop/` | 深链、开屏、通知、语音、用量、性能、壁纸、论坛、工坊 | 各自通道/服务 |
 | `dev/` | 开发探针入口（不进发行包） | `runtime_probe_main.dart` 等 |
 
 > **ui.json 现状**：内核/解析/schema 齐全，但当前只有 4 处真正接线——
@@ -190,6 +192,8 @@ HomeShell = [ChatScreen] + [SessionsDrawer 左] + [QuickPanel 右] + [SystemEntr
 `MainActivity.kt`：单例 FlutterEngine（`dsh-main`）+ 一次注册 26 个插件；处理 `dsh/app` 通道、启动画面、刷新率。
 
 ### 3.2 引擎运行时（`.../runtime/`）
+
+Android/iOS 后台执行的机制、系统回收恢复和三方方案取舍见 [后台运行](design/background-execution.md)。
 
 | 文件 | 职责 |
 |---|---|
@@ -314,19 +318,25 @@ DshConnection      单个 Host 的物理连接：launch-token → cookie、Host 
 ### 4.2 dsh_remote
 
 `RemoteAccount`（登录/设备/Host 目录/key pinning）→ `RemoteServerApi`（REST）+
-`RelayTransport`（控制 WS）→ Noise IK `SecureChannel` → `WebRtcTransport`（LAN/P2P/TURN）或 relay →
+`RelayTransport`（控制 WS）→ `WebRtcTransport`（LAN/P2P/TURN）或 Relay 数据面 → Noise IK `SecureChannel` →
 `RemoteRpcClient` → `RemoteTunnelCarrier`（实现 `DshCarrier`，交给普通 `DshClient`）。
+Control 已确认 lease 且独立数据面仍存活时，仅恢复 Control，保留 Noise/RPC/事件流；数据面断开或 recovery 被拒绝时，
+由既有 mux 建立新 tunnel、新 Noise 与新 `$events` 世代，不重放结果未知的 RPC。票据仅在 transport 内存保存，关闭/换 Host/登出时清除。
 端点白名单 `harnessRemoteAllowlist` 与上游 Host 插件版本耦合，新增端点前先看它。
 
-直连配置同步通过已认证的 Host 业务 RPC `host.direct.config.get.v1` 获取 `{url, token}`，不走通用引擎端点（避免响应体进入引擎 tracer）。Host 必须显式启用 `direct.enabled` 并配置手机可达的 `direct.publicUrl`。首次连接只自动新增缺失的条目，不自动切换当前主机。
+对话备份走 `RemoteSessionTransfer` 的顶层 `session.transfer.*` Noise RPC，不经 Harness 端点白名单。
+`state/session_backup_state.dart` 连接当前会话与私有备份存储，`ui/remote/session_backup_page.dart` 提供单条／工作区备份和恢复；
+`remote/session_backup/backup_store.dart` 用系统安全存储中的随机密钥加密文件和清单，提交前持久保存待核对记录。
+Remote 一次只连一台主机，跨主机复制采用先备份、再切换恢复，不另建第二套设备身份。
 
-`DirectHostLink` 的登录 GET 返回 401 时，通过 `directTokenRefresherProvider` 保持并复用对应 `RelayHostLink`，向同一 Host 请求最新令牌，然后仅重试一次直连登录。请求仍遵守所选 Remote 传输策略；不会把聊天切到中继，不重放 mutation、审批或终端输入。服务器域、Host ID 和返回 URL 必须匹配，旧版未保存服务器域的关联仍要求精确 URL 匹配。另一个活跃 Remote Host 不会被刷新请求挤掉。退出登录、删除或编辑条目期间返回的旧结果不得写回；令牌写入与删除串行，Basic Auth 密码不受影响。旧插件、关闭同步、主机离线或再次 401 时保留原配置并报告失败。
+Remote WebUI 通过 `RemoteDshWeb` 在原 Noise 连接上串行调用 `dsh.web.open/close`，不经 Harness 业务白名单。
+`state/remote_web_state.dart` 观察当前会话能力，`ui/web/dsh_web_launcher.dart` 把它并入各个「网页版」入口（`RelayDshWeb`），`ui/remote/remote_web/` 负责同源自提交表单换票、同源导航与页面收尾；
+访问票据不进入 URL、日志或持久化存储，普通刷新只 GET 干净根地址。原生 WebView 的隔离能力按平台实际 API 使用，
+不清空全局 Cookie；RPC／HTTP 的明确 429 使用友好繁忙提示，其余连接失败不猜测成限流。
 
-Direct configuration sync uses the authenticated Host business RPC `host.direct.config.get.v1` to obtain `{url, token}`, outside generic engine endpoints so credentials do not enter the engine tracer. The Host must opt in with `direct.enabled` and a phone-reachable `direct.publicUrl`. Discovery adds only missing entries and never selects a host automatically. A direct login GET rejected with 401 reuses the associated Remote link, respecting the selected transport policy, and retries direct login once with a different token. It never redirects chat traffic or replays mutations, approvals or terminal input. Server, Host and endpoint checks, stale-response rejection, serialized credential writes/deletion and token-only updates protect existing entries and Basic Auth. Legacy unscoped associations require an exact endpoint match. Unsupported, disabled, offline or repeatedly rejected refreshes preserve the saved configuration and report failure.
+### 4.3 dsh_tavern / dartssh2
 
-### 4.3 dartssh2
-
-dartssh2 是 vendored 上游加压缩补丁。
+酒馆引擎（SillyTavern 兼容：角色卡/世界书/宏/斜杠命令/正则）纯 Dart；dartssh2 是 vendored 上游加压缩补丁。
 
 ## 5. 协议与数据流
 
@@ -403,7 +413,7 @@ DSH npm 前缀（runtime/locks）→ rtbuild 按 series 应用目标平台的补
 - proot 等可执行文件以 `lib*.so` 放 jniLibs，`useLegacyPackaging = true` 使其解压到 `nativeLibraryDir`。
 - Android 本地连接：原生层启动 `dsh web --host 127.0.0.1 --port 3080 --no-open`，从 stdout 解析 token；
   Dart 侧 `dsh_client` 用 token 换 cookie（`dsh-auth-<base64url(sha256(authority))>`，30 天，绑定 host:port），
-  之后 HTTP/WS 带 cookie、不带 Origin。
+  之后 HTTP/WS 带 cookie、不带 Origin；WebView 兜底直接打开 `http://127.0.0.1:3080/?token=…`。
 - iOS Xcode 用 `Runner.xcworkspace`、Swift Package Manager；带本机引擎的构建必须先运行
   `tooling/ios/prepare-engine.sh`。`EngineChannel` 在 App 内启动 NodeMobile 和本机 `dsh web`，
   通过实际端口与 token 建立本机连接；不能把 Android 的固定端口或 APK 安装器带过来。
@@ -430,6 +440,7 @@ DSH npm 前缀（runtime/locks）→ rtbuild 按 series 应用目标平台的补
 | 新建页面/设置项 | `docs/design/settings-ia.md`、§2.2 | `ui/features/feature_catalog.dart`、`settings/index/spots.dart` | 同上 + 截图 |
 | 文案/本地化 | §2.5 | `l10n/parts/*.arb`（中英） | `python3 app/tool/l10n_merge.py --check` |
 | 用户指南 | §8 | `docs/guide/**` | `python3 app/tool/guide_sync.py --check` |
+| 匿名使用统计 | [埋点与报表设计](design/usage-metrics.md) | `app/lib/usage/`、`services/share-worker/` | App 日账本、Worker 接收与报表测试；新来源另做端到端对账 |
 | 原生插件协议/座位 | `docs/design/native-plugins.md`、`plugin-seams.md` | `plugins/native/`、`plugins/seams/`、`sdk/plugin-kit` | `cd sdk/plugin-kit && npm test` |
 | 桥路由 | `docs/design/bridge-contract.md` | `runtime/bridge/**`、`dsh_client dsh_go_api.dart` | `node --test runtime/tests/*.test.mjs` |
 | 引擎补丁/升级 | §5.4/§5.5、`docs/maintenance/*-contract.md` | `runtime/patches/**`、`runtime/build-runtime.sh` | `python3 -I runtime/tests/test_patch_dsh.py`（构建需 x86_64 主机） |
@@ -471,7 +482,7 @@ DSH npm 前缀（runtime/locks）→ rtbuild 按 series 应用目标平台的补
 | 改动面 | 命令 |
 |---|---|
 | Flutter 应用 | `(cd app && flutter pub get && flutter analyze && flutter test)` |
-| Dart 包 | `(cd packages/dsh_client && dart pub get && dart analyze && dart test)`；dsh_remote 同理 |
+| Dart 包 | `(cd packages/dsh_client && dart pub get && dart analyze && dart test)`；dsh_remote / dsh_tavern 同理 |
 | 桥/补丁 | `node --test runtime/tests/*.test.mjs`；`python3 -I runtime/tests/test_patch_dsh.py`；`bash runtime/tests/run-guard-tests.sh "$DSH_PREFIX"`、`bash runtime/tests/run-native-tests.sh "$DSH_PREFIX"` |
 | 插件 SDK | `(cd sdk/plugin-kit && npm install && npm test)`（含生成物过期检查） |
 | 生成链（改 SDK/bridge/schema 后按序） | `gen-types → sync-bridge → sync-messages → gen-parity → sync-skill` |

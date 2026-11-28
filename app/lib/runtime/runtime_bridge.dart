@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart' show MethodChannel, MissingPluginException;
+import 'package:flutter/services.dart' show MethodChannel, MissingPluginException, PlatformException;
+
+import 'background_protection.dart';
 
 /// Lifecycle of the on-device Linux runtime and the local DSH server.
 enum RuntimePhase {
@@ -200,6 +202,7 @@ class RuntimeStatus {
     this.tawcEngineEnabled = false,
     this.tawcEngineAvailable = false,
     this.tawcEngineActive = false,
+    this.tawcRecoveryAvailable = false,
     this.currentExecutionMode,
     this.launchSelectedMode,
     this.launchSpawned = false,
@@ -274,10 +277,13 @@ class RuntimeStatus {
   final bool directEngineActive;
   final String? directEngineFallbackReason;
 
-  /// The opt-in tawcroot launch (native `TawcrootLaunch`); one of it and Direct is on at most.
+  /// The tawcroot launch, on by default (native `TawcrootLaunch`); one of it and Direct is on at most.
   final bool tawcEngineEnabled;
   final bool tawcEngineAvailable;
   final bool tawcEngineActive;
+
+  /// Android can offer the opt-in launcher for the most recent PRoot failure.
+  final bool tawcRecoveryAvailable;
 
   /// Native process observation, never inferred from the saved direct preference.
   final String? currentExecutionMode;
@@ -364,6 +370,7 @@ class RuntimeStatus {
     tawcEngineEnabled: map['tawcEngineEnabled'] == true,
     tawcEngineAvailable: map['tawcEngineAvailable'] == true,
     tawcEngineActive: map['tawcEngineActive'] == true,
+    tawcRecoveryAvailable: map['tawcRecoveryAvailable'] == true,
     currentExecutionMode: map['currentExecutionMode'] as String?,
     launchSelectedMode: map['launchSelectedMode'] as String?,
     launchSpawned: map['launchSpawned'] == true,
@@ -659,7 +666,46 @@ class RuntimeBridge {
 
   Future<bool> openAllFilesAccess() async => false;
 
-  Future<bool?> batteryExempt() async => null;
+  /// Optional native background protection; old hosts expose no switches.
+  Future<BackgroundProtection?> backgroundProtection() async {
+    try {
+      return BackgroundProtection.fromMap(await _methods.invokeMapMethod<Object?, Object?>('backgroundProtection'));
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  Future<BackgroundProtection?> setBackgroundProtection({
+    bool? audioEnabled,
+    bool? locationEnabled,
+    bool? taskEnabled,
+  }) async => BackgroundProtection.fromMap(
+    await _methods.invokeMapMethod<Object?, Object?>('setBackgroundProtection', {
+      'audioEnabled': ?audioEnabled,
+      'locationEnabled': ?locationEnabled,
+      'taskEnabled': ?taskEnabled,
+    }),
+  );
+
+  /// Opens the relevant system settings, without assuming permission was granted.
+  Future<bool> openBackgroundProtectionSettings() async {
+    try {
+      return await _methods.invokeMethod<bool>('openBackgroundProtectionSettings') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Whether Android leaves DSH out of battery optimization; null without the native side.
+  Future<bool?> batteryExempt() async {
+    try {
+      return await _methods.invokeMethod<bool>('batteryExempt');
+    } on MissingPluginException {
+      return null;
+    }
+  }
 
   Future<bool?> requestBatteryExempt() async => null;
 
@@ -675,12 +721,8 @@ class RuntimeBridge {
 
   Future<void> reopenApp() async {}
 
-  /// iOS: whether a local turn is running, which is what asks the system to let it go on.
-  /// This is a shell signal, not the engine: the native side (ios/Runner/ContinuedRun.swift)
-  /// still answers it, so the channel call stays. No plugin on Android: the caller swallows
-  /// the MissingPluginException.
-  Future<void> setTurnRunning(bool running) =>
-      const MethodChannel('dsh/runtime').invokeMethod<void>('turnRunning', {'running': running});
+  /// iOS and Android: report a local turn to the native background protection owner.
+  Future<void> setTurnRunning(bool running) => _methods.invokeMethod<void>('turnRunning', {'running': running});
 
   Future<void> reset({ResetKeep keep = const ResetKeep()}) async {}
 

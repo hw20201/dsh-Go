@@ -22,17 +22,27 @@ import 'support/fake_relay.dart';
 const _host = HostRef.relay('mac');
 
 class _InspectableLink extends HostLink implements NetworkInspectableHostLink {
-  _InspectableLink(this.status);
+  _InspectableLink(this._status);
+
+  HostLinkStatus _status;
+  VoidCallback? onStatusSample;
 
   @override
-  HostLinkStatus status;
+  HostLinkStatus get status {
+    final snapshot = _status;
+    final onSample = onStatusSample;
+    onStatusSample = null;
+    onSample?.call();
+    return snapshot;
+  }
+
   final changes = StreamController<HostLinkStatus>.broadcast(sync: true);
   int inspections = 0;
   int closes = 0;
   Future<RemoteNetworkStatus?> Function()? inspect;
 
   void emit(HostLinkStatus next) {
-    status = next;
+    _status = next;
     changes.add(next);
   }
 
@@ -86,6 +96,37 @@ void main() {
   setUp(() {
     AppLocale.use(AppLocale.zhCN);
     SharedPreferences.setMockInitialValues({ActiveHostController.prefsKey: _host.encode()});
+  });
+
+  test('the host link subscription sees a broadcast scheduled during the initial snapshot', () async {
+    final link = _InspectableLink(const HostLinkStatus(HostLinkPhase.connecting));
+    addTearDown(link.changes.close);
+    bool? listeningWhenSampled;
+    link.onStatusSample = () {
+      // A fast handshake completes before the old async* resumes after its first yield.
+      listeningWhenSampled = link.changes.hasListener;
+      scheduleMicrotask(() => link.emit(const HostLinkStatus(HostLinkPhase.connected)));
+    };
+    final container = ProviderContainer(overrides: [hostLinkProvider.overrideWith((ref, host) => link)]);
+    addTearDown(container.dispose);
+    final provider = hostLinkStatusProvider(_host);
+    final phases = <HostLinkPhase>[];
+    container.listen(provider, (_, next) {
+      if (next.value case final status?) phases.add(status.phase);
+    }, fireImmediately: true);
+    await Future<void>.delayed(Duration.zero);
+    expect(listeningWhenSampled, isTrue);
+    expect(phases, [HostLinkPhase.connecting, HostLinkPhase.connected]);
+
+    link.emit(const HostLinkStatus(HostLinkPhase.reconnecting));
+    link.emit(const HostLinkStatus(HostLinkPhase.connected));
+    await Future<void>.delayed(Duration.zero);
+    expect(phases, [
+      HostLinkPhase.connecting,
+      HostLinkPhase.connected,
+      HostLinkPhase.reconnecting,
+      HostLinkPhase.connected,
+    ]);
   });
 
   Future<void> frames(WidgetTester tester) async {
@@ -200,7 +241,8 @@ void main() {
     await pump(tester, _InspectableLink(HostLinkStatus.idle), page: true);
     await openOtherMethods(tester);
     final compact = find.byKey(const ValueKey('remote-compact-history'));
-    await reveal(tester, compact);
+    await tester.scrollUntilVisible(compact, 300);
+    await tester.pump();
     expect(SettingsIndex.spot('remote-compact-history'), isNotNull);
     expect(tester.widget<SettingsSwitchTile>(compact).value, isFalse);
     expect(find.textContaining('切换主机或重启 App 后生效'), findsOneWidget);
