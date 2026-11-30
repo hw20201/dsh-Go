@@ -22,10 +22,10 @@ import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/subscriptions_state.dart';
 import 'package:dsh_app/state/workspaces_state.dart';
-import 'package:dsh_app/ui/account/account_page.dart';
 import 'package:dsh_app/ui/chat/model_sheet.dart';
 import 'package:dsh_app/ui/common/segmented_pill.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
+import 'package:dsh_app/ui/providers/provider_detail_page.dart';
 import 'package:dsh_app/ui/providers/providers_page.dart';
 import 'package:dsh_app/ui/shell/sessions_drawer.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -370,11 +370,13 @@ void main() {
         await tester.pump();
         expect(tester.widget<Switch>(find.byType(Switch).first).onChanged, isNull);
       } else if (kind == 'providers') {
-        await tester.tap(find.text('DeepSeek').first);
+        // Fork: the DeepSeek row is gone, and custom rows intentionally
+        // swallow taps while their snapshot is stale (onOpen's identical()
+        // guard) — so the tap during the slow read asserts the guard holds,
+        // and the drag below proves the page itself stays interactive.
+        await tester.tap(find.text('A Provider 0').first);
         await tester.pumpAndSettle();
-        expect(find.byType(AccountPage), findsOneWidget);
-        await tester.tap(find.byTooltip(appL10n.commonBack));
-        await tester.pumpAndSettle();
+        expect(find.byType(ProviderDetailPage), findsNothing);
       }
       final before = scroll.position.pixels;
       await tester.drag(find.byWidgetPredicate((w) => identical(w, scroll.widget)), const Offset(0, -280));

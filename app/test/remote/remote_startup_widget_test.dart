@@ -45,9 +45,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final c = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
-    await tester.scrollUntilVisible(find.text('其他方式'), 300, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('其他方式'));
-    await tester.pump();
+    // Fork: the '其他方式' entry is gone; the switch lives in the 连接设置
+    // section on this same page, reached by scrolling to it.
     final tile = find.byKey(const ValueKey('remote-auto-connect'));
     await tester.scrollUntilVisible(tile, 300);
     await tester.pump();

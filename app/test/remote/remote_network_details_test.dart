@@ -138,12 +138,6 @@ void main() {
     await tester.scrollUntilVisible(target, 220, scrollable: find.byType(Scrollable).first);
   }
 
-  Future<void> openOtherMethods(WidgetTester tester) async {
-    await reveal(tester, find.text('其他方式'));
-    await tester.tap(find.text('其他方式'));
-    await frames(tester);
-  }
-
   Future<void> pump(
     WidgetTester tester,
     _InspectableLink link, {
@@ -178,7 +172,8 @@ void main() {
     expect(find.byKey(const ValueKey('remote-direct')), findsNothing);
     expect(SettingsIndex.spot('remote-direct'), isNull);
     expect(SettingsIndex.spot('remote-auto-connect'), isNotNull);
-    await openOtherMethods(tester);
+    // Fork: the '其他方式' entry is gone; the switch lives in the 连接设置
+    // section on this same page, reached by scrolling to it.
     final startup = find.byKey(const ValueKey('remote-auto-connect'));
     await reveal(tester, startup);
     expect(startup, findsOneWidget);
@@ -187,7 +182,9 @@ void main() {
   testWidgets('route preference changes and persists without reconnecting the current link', (tester) async {
     final link = _InspectableLink(const HostLinkStatus(HostLinkPhase.connected, path: RelayPath.relay));
     await pump(tester, link, page: true);
-    await reveal(tester, find.text('连接路径').last);
+    // The route section sits below the fold: reveal with a plain finder —
+    // .last/.first throw while the lazy list has not built it yet.
+    await reveal(tester, find.text('连接路径'));
     await tester.tap(find.text('连接路径').last);
     await frames(tester);
     await tester.tap(find.text('仅 Relay 中继').last);
@@ -233,13 +230,12 @@ void main() {
       RemoteTransportPolicyController.prefsKey: 'relayOnly',
     });
     await pump(tester, _InspectableLink(HostLinkStatus.idle), page: true);
-    await reveal(tester, find.text('连接路径').first);
+    await reveal(tester, find.text('连接路径'));
     expect(find.text('仅 Relay 中继'), findsOneWidget);
   });
 
   testWidgets('compact history is an opt-in searchable preference with delayed application explained', (tester) async {
     await pump(tester, _InspectableLink(HostLinkStatus.idle), page: true);
-    await openOtherMethods(tester);
     final compact = find.byKey(const ValueKey('remote-compact-history'));
     await tester.scrollUntilVisible(compact, 300);
     await tester.pump();

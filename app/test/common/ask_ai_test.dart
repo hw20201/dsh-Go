@@ -225,9 +225,11 @@ void main() {
 
     testWidgets('使用帮助 is not there in 网页模式', (tester) async {
       await pumpSettings(tester, overrides: [askAiAvailableProvider.overrideWithValue(false)]);
-      await tester.scrollUntilVisible(find.text('社区'), 300, scrollable: find.byType(Scrollable).first);
+      // Fork: the '社区' tile is gone with community/workshop; the 关于 tile
+      // in the same 帮助与关于 section is the landmark now.
+      await tester.scrollUntilVisible(find.text('关于 DSH Go'), 300, scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(SettingsTile, '社区'), findsOneWidget);
+      expect(find.widgetWithText(SettingsTile, '关于 DSH Go'), findsOneWidget);
       expect(find.widgetWithText(SettingsTile, '使用帮助'), findsNothing);
     });
   });

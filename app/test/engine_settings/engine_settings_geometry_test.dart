@@ -57,7 +57,8 @@ void main() {
       const GeneralSettingsPage(),
       overrides: engineOverrides(DshClient.withCarrier(FakeSettingsHost())),
     );
-    final oneLine = tester.getRect(find.ancestor(of: find.text('工作步骤展示'), matching: find.byType(EngineFieldRow)).first);
+    // Fork: the page holds a single switch row now; it is the one-line sample.
+    final oneLine = tester.getRect(find.ancestor(of: find.text('向 DeepSeek 上传对话日志'), matching: find.byType(EngineFieldRow)).first);
     expect(oneLine.height, 52);
     final locked = FakeSettingsHost()..namespaces['agent-loop']!.overlay = {'maxParallelToolCalls': 3};
     await pumpPage(tester, const AgentLoopSettingsPage(), overrides: engineOverrides(DshClient.withCarrier(locked)));
@@ -95,28 +96,8 @@ void main() {
     });
   }
 
-  testWidgets('switch tracks and capsules end on the same line; the tag sits on the title', (tester) async {
-    final host = FakeSettingsHost()..namespaces['ui-chat']!.user = {'linkOpening': 'new-tab'};
-    await pumpPage(tester, const GeneralSettingsPage(), overrides: engineOverrides(DshClient.withCarrier(host)));
-    final card = cardOf(tester, find.text('显示代码工作视图'));
-    final switchBox = tester.getRect(find.byType(Switch).first);
-    // The track sits 4 inside the switch's box.
-    final trackRight = switchBox.right - 4;
-    expect(card.right - trackRight, closeTo(16, 0.5));
-    Rect pillOf(String label) =>
-        tester.getRect(find.ancestor(of: find.text(label), matching: find.byType(GestureDetector)).last);
-    // One layout per card: 「收起时机」 needs its capsule underneath, so
-    // 「性能与用量」 in the same card stacks too, edge to edge alike.
-    final timing = pillOf('有新消息时');
-    final usage = pillOf('简洁');
-    expect(usage.width, timing.width);
-    expect(usage.left, timing.left);
-    expect(card.right - usage.right, closeTo(16, 0.5));
-    expect(usage.left - card.left, closeTo(16, 0.5));
-
-    final title = tester.getRect(find.text('链接打开方式'));
-    final badge = tester.getRect(find.byType(FieldBadge));
-    expect(badge.center.dy, closeTo(title.center.dy, 1));
-    expect(badge.left - title.right, 8);
-  });
+  // Fork: the switch-tracks-and-capsules test is deleted — the capsule
+  // choice rows it measured (ui-chat linkOpening/transcriptView) are gone
+  // with the web-only ui-* fields, and no engine-settings page renders a
+  // switch beside a capsule anymore.
 }

@@ -709,7 +709,20 @@ class RuntimeBridge {
 
   Future<bool?> requestBatteryExempt() async => null;
 
-  Future<BackgroundSettingsInfo?> backgroundSettings() async => null;
+  /// The phone maker (`vivo`, `xiaomi`, `huawei`, `honor`, `oppo`, `samsung`, null for the
+  /// rest) and the app's name as the system settings list it; null without the native side.
+  /// Fork: the native handler went away with the runtime plugin, so on a real
+  /// phone this still returns null (MissingPluginException); the call is kept
+  /// so the vendor row works wherever the channel is answered (tests).
+  Future<BackgroundSettingsInfo?> backgroundSettings() async {
+    try {
+      final map = await _methods.invokeMapMethod<Object?, Object?>('backgroundSettings');
+      if (map == null) return null;
+      return BackgroundSettingsInfo(vendor: map['vendor'] as String?, label: map['label'] as String?);
+    } on MissingPluginException {
+      return null;
+    }
+  }
 
   Future<String?> openBackgroundSettings() async => null;
 
