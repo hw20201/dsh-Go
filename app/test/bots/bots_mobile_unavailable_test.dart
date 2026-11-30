@@ -50,12 +50,13 @@ void main() {
     ('bot details', const BotDetailsPage(botId: 'm1')),
     ('room details', const RoomDetailsPage(roomId: 'r1')),
   ]) {
-    testWidgets('official v0.2.3 $name explains capability and opens Web', (tester) async {
+    testWidgets('official v0.2.3 $name explains capability, with no Web action', (tester) async {
       final fake = FakeDsBotTransport();
       fake.handlers['hello'] = (_) => throw officialError;
-      var webOpens = 0;
       usePhoneView(tester);
-      await tester.pumpWidget(goldenApp(home: page, brightness: Brightness.light));
+      await tester.pumpWidget(
+        goldenApp(home: page, brightness: Brightness.light, overrides: dsBotOverrides(fake)),
+      );
       await frames(tester);
       expect(find.text(appL10n.botsMobileUnsupportedTitle), findsOneWidget);
       expect(find.text(appL10n.botsMobileApiRequired), findsOneWidget);
@@ -63,24 +64,29 @@ void main() {
       expect(find.textContaining(RegExp(r'v\d+\.\d+')), findsNothing);
       expect(fake.feedOpens, 0);
       expect(fake.endpoints, ['hello']);
-      await tester.tap(find.byKey(const ValueKey('dsbot-open-web')));
-      expect(webOpens, 1);
+      // The fork dropped the embedded web: the prompt stays, but there is
+      // no "open in Web" button to tap.
+      expect(find.byKey(const ValueKey('dsbot-open-web')), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
 
   for (final brightness in Brightness.values) {
-    testWidgets('missing route at 320dp 2x $brightness has explicit capability and Web action', (tester) async {
+    testWidgets('missing route at 320dp 2x $brightness has explicit capability and no Web action', (tester) async {
       final fake = FakeDsBotTransport();
       fake.handlers['hello'] = (_) => throw const DshHttpException(404, 'controlled missing route');
       usePhoneView(tester);
       tester.view.physicalSize = const Size(640, 1688);
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await tester.pumpWidget(goldenApp(home: const BotsPage(), brightness: brightness));
+      await tester.pumpWidget(
+        goldenApp(home: const BotsPage(), brightness: brightness, overrides: dsBotOverrides(fake)),
+      );
       await frames(tester);
       expect(find.text(appL10n.botsMobileApiMissing), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.byKey(const ValueKey('dsbot-open-web'))).onPressed, isNotNull);
+      // No "open in Web" button: the fork dropped the embedded web, the
+      // prompt is all that remains.
+      expect(find.byKey(const ValueKey('dsbot-open-web')), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
