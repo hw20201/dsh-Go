@@ -157,7 +157,7 @@ void main() {
         for (final row in tester.widgetList<ListPageRow>(find.byType(ListPageRow)))
           row.title ?? row.spot?.title(appL10n),
       ];
-      expect(titles, [appL10n.viewModelSelect, 'DeepSeek', 'ChatGPT', 'Claude', 'My Gateway', '添加渠道']);
+      expect(titles, [appL10n.viewModelSelect, 'ChatGPT', 'Claude', 'My Gateway', '添加渠道']);
       // Plain letters, no brand marks: 「G」 and 「C」.
       expect(find.text('G'), findsOneWidget);
       expect(find.text('C'), findsOneWidget);
@@ -191,7 +191,7 @@ void main() {
   });
 
   group('official OpenAI', () {
-    testWidgets('local Android shows OpenAI under DeepSeek and starts SIWC in the shared sheet', (tester) async {
+    testWidgets('local Android has no official OpenAI row: only the legacy subscriptions show', (tester) async {
       final bridge = FakeSubscriptionBackend(
         statuses: [..._signedInChatGpt, _signedOutOfficial],
         steps: const [LoginStep(phase: LoginPhase.open, url: _url)],
@@ -203,68 +203,52 @@ void main() {
         modelCatalogProvider.overrideWith((ref) async => _codexCatalog),
         accountBrowserProvider.overrideWithValue(browser),
       ]);
-      final officialCard = find.widgetWithText(ListPageCard, appL10n.engineProvidersOfficial);
-      final rows = find.descendant(of: officialCard, matching: find.byType(ListPageRow));
-      expect(tester.widgetList<ListPageRow>(rows).map((row) => row.title), ['DeepSeek', 'OpenAI']);
-      expect(find.text('OpenAI'), findsOneWidget, reason: 'not repeated as a custom channel');
-      expect(find.text('ChatGPT 官方订阅'), findsOneWidget);
+      // The fork dropped the official-accounts card: no official card, no
+      // OpenAI row, no SIWC entry point on the list. The official status
+      // still counts in the summary (3 = official + ChatGPT + Claude).
+      expect(find.text('3 个渠道 · 1 个可用'), findsOneWidget);
+      expect(find.widgetWithText(ListPageCard, appL10n.engineProvidersOfficial), findsNothing);
+      expect(find.text('OpenAI'), findsNothing);
+      expect(find.text('ChatGPT 官方订阅'), findsNothing);
       final legacyCard = find.widgetWithText(ListPageCard, appL10n.engineProvidersSubscription);
       expect(find.descendant(of: legacyCard, matching: find.text('ChatGPT')), findsOneWidget);
       expect(find.descendant(of: legacyCard, matching: find.text('Claude')), findsOneWidget);
-
-      final openAi = find.widgetWithText(ListPageRow, 'OpenAI');
-      await tester.tap(find.descendant(of: openAi, matching: find.widgetWithText(FilledButton, '登录')));
-      await settle(tester);
-      expect(find.text('登录 ChatGPT'), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(bridge.calls.where((call) => call.startsWith('begin:')), ['begin:openai-siwc']);
-      expect(browser.opened, [Uri.parse(_url)]);
-      await tester.tap(find.byTooltip('关闭'));
-      await settle(tester);
-      expect(bridge.calls, contains('cancel:att-1'));
+      expect(bridge.calls.where((call) => call.startsWith('begin:')), isEmpty);
+      expect(browser.opened, isEmpty);
     });
 
-    for (final (button, expected) in [
-      ('取消', null),
-      ('登录原账号', 'begin:openai-siwc'),
-      ('使用其他账号', 'begin:openai-siwc:newAccount'),
-    ]) {
-      testWidgets('previous official registration: $button', (tester) async {
-        final bridge = FakeSubscriptionBackend(
-          statuses: const [SubscriptionStatus(subscription: _official, signedIn: false, reconnectAvailable: true)],
-          steps: const [LoginStep(phase: LoginPhase.failed)],
-        );
-        await _pump(tester, const ProvidersPage(), [
-          ...providerOverrides(FakeProviderBackend(), subscriptions: bridge),
-          operatingSystemProvider.overrideWithValue('android'),
-          modelCatalogProvider.overrideWith((ref) async => _codexCatalog),
-        ]);
-        final openAi = find.widgetWithText(ListPageRow, 'OpenAI');
-        await tester.tap(find.descendant(of: openAi, matching: find.byType(LoginCapsule)));
-        await settle(tester);
-        expect(find.widgetWithText(AlertDialog, '登录 ChatGPT'), findsOneWidget);
-        expect(find.widgetWithText(FilledButton, '登录原账号'), findsOneWidget);
-        expect(find.widgetWithText(TextButton, '使用其他账号'), findsOneWidget);
-        expect(bridge.calls.where((call) => call.startsWith('begin:')), isEmpty);
-        await tester.tap(find.text(button));
-        await settle(tester);
-        expect(bridge.calls.where((call) => call.startsWith('begin:')), [?expected]);
-        expect(find.byType(SubscriptionLoginSheet), expected == null ? findsNothing : findsOneWidget);
-      });
-    }
-
-    testWidgets('pending sign-out blocks login and can be retried after a refreshed failure', (tester) async {
-      final bridge = _PendingSignOutBridge();
+    testWidgets('previous official registration: no row to reconnect from', (tester) async {
+      final bridge = FakeSubscriptionBackend(
+        statuses: const [SubscriptionStatus(subscription: _official, signedIn: false, reconnectAvailable: true)],
+        steps: const [LoginStep(phase: LoginPhase.failed)],
+      );
       await _pump(tester, const ProvidersPage(), [
         ...providerOverrides(FakeProviderBackend(), subscriptions: bridge),
         operatingSystemProvider.overrideWithValue('android'),
-        modelCatalogProvider.overrideWith((ref) async => _officialCatalog),
+        modelCatalogProvider.overrideWith((ref) async => _codexCatalog),
       ]);
-      final openAi = find.widgetWithText(ListPageRow, 'OpenAI');
-      expect(find.descendant(of: openAi, matching: find.byType(LoginCapsule)), findsNothing);
-      await tester.tap(find.text('OpenAI'));
-      await settle(tester);
-      expect(find.byType(SubscriptionPage), findsOneWidget);
+      // The reconnect dialog (取消 / 登录原账号 / 使用其他账号) lived on the
+      // official row the fork dropped, so there is nothing to tap and no
+      // sign-in is started.
+      expect(find.text('1 个渠道 · 0 个可用'), findsOneWidget);
+      expect(find.text('OpenAI'), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(bridge.calls.where((call) => call.startsWith('begin:')), isEmpty);
+    });
+
+    testWidgets('pending sign-out blocks login and can be retried after a refreshed failure', (tester) async {
+      final bridge = _PendingSignOutBridge();
+      final overrides = [
+        ...providerOverrides(FakeProviderBackend(), subscriptions: bridge),
+        operatingSystemProvider.overrideWithValue('android'),
+        modelCatalogProvider.overrideWith((ref) async => _officialCatalog),
+      ];
+      // No OpenAI row on the list: the sign-out flow is reached on the
+      // signed-in page itself, pumped directly below.
+      await _pump(tester, const ProvidersPage(), overrides);
+      expect(find.text('1 个渠道 · 0 个可用'), findsOneWidget);
+      expect(find.text('OpenAI'), findsNothing);
+      await _pump(tester, const SubscriptionPage(subscription: _official), overrides);
       expect(find.text('Official test model'), findsNothing);
       expect(find.text('重新登录'), findsNothing);
       expect(find.text('使用其他账号'), findsNothing);
@@ -283,7 +267,6 @@ void main() {
       expect(find.byType(SubscriptionLoginSheet), findsNothing);
       await signOut();
       expect(find.byType(SubscriptionPage), findsNothing);
-      expect(find.descendant(of: openAi, matching: find.byType(LoginCapsule)), findsOneWidget);
       expect(bridge.calls.where((call) => call.startsWith('signOut:')), ['signOut:openai-siwc', 'signOut:openai-siwc']);
       expect(bridge.calls.where((call) => call.startsWith('begin:')), isEmpty);
     });
@@ -326,7 +309,7 @@ void main() {
         statuses: const [SubscriptionStatus(subscription: _official, signedIn: true, planEnabled: true)],
       );
       var profileReads = 0;
-      await _pump(tester, const ProvidersPage(), [
+      final overrides = [
         ...providerOverrides(FakeProviderBackend(), subscriptions: bridge),
         operatingSystemProvider.overrideWithValue('android'),
         modelCatalogProvider.overrideWith((ref) async => _officialCatalog),
@@ -334,10 +317,13 @@ void main() {
           profileReads++;
           return _officialProfile;
         }),
-      ]);
-      expect(find.text('2 个渠道 · 2 个可用'), findsOneWidget);
-      await tester.tap(find.text('OpenAI'));
-      await settle(tester);
+      ];
+      // The list counts the official subscription (1 of 1 ready) but has no
+      // row to tap; the detail page is pumped directly.
+      await _pump(tester, const ProvidersPage(), overrides);
+      expect(find.text('1 个渠道 · 1 个可用'), findsOneWidget);
+      expect(find.text('OpenAI'), findsNothing);
+      await _pump(tester, const SubscriptionPage(subscription: _official), overrides);
       expect(tester.widget<SubscriptionPage>(find.byType(SubscriptionPage)).subscription, _official);
       expect(find.text('模型 · 1'), findsOneWidget);
       expect(find.text('GPT-5.1 Codex'), findsNothing);
@@ -349,13 +335,19 @@ void main() {
 
     testWidgets('a disabled plan stays signed in and unconfirmed revocation refreshes to signed out', (tester) async {
       final bridge = _UnconfirmedRevocationBridge();
-      await _pump(tester, const ProvidersPage(), [
+      final overrides = [
         ...providerOverrides(FakeProviderBackend(), subscriptions: bridge),
         operatingSystemProvider.overrideWithValue('android'),
         modelCatalogProvider.overrideWith((ref) async => _officialCatalog),
-      ]);
-      expect(find.text('2 个渠道 · 1 个可用'), findsOneWidget);
-      await tester.tap(find.text('OpenAI'));
+      ];
+      // The list counts the official subscription but has no row to tap; the
+      // signed-in page is opened from a button so the revocation SnackBar
+      // still has a page to show on after the detail pops.
+      await _pump(tester, const ProvidersPage(), overrides);
+      expect(find.text('1 个渠道 · 0 个可用'), findsOneWidget);
+      expect(find.text('OpenAI'), findsNothing);
+      await _pump(tester, const _OfficialPageOpener(), overrides);
+      await tester.tap(find.text('open'));
       await settle(tester);
       expect(find.widgetWithText(ListPageRow, '已登录'), findsOneWidget);
       expect(find.text(appL10n.engineSubscriptionPlanNotEnabled), findsOneWidget);
@@ -375,10 +367,6 @@ void main() {
       expect(bridge.calls.where((call) => call.startsWith('signOut:')), ['signOut:openai-siwc']);
       expect(find.byType(SubscriptionPage), findsNothing);
       expect(find.text(appL10n.engineSubscriptionRevocationUnconfirmed), findsOneWidget);
-      expect(
-        find.descendant(of: find.widgetWithText(ListPageRow, 'OpenAI'), matching: find.byType(LoginCapsule)),
-        findsOneWidget,
-      );
     });
   });
 
@@ -798,6 +786,22 @@ void main() {
       expect(find.byType(SubscriptionPage), findsNothing);
     });
   });
+}
+
+class _OfficialPageOpener extends StatelessWidget {
+  const _OfficialPageOpener();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: TextButton(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const SubscriptionPage(subscription: _official)),
+        ),
+        child: const Text('open'),
+      ),
+    ),
+  );
 }
 
 class _PageOpener extends StatelessWidget {
