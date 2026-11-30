@@ -6,7 +6,10 @@ import android.os.Looper
 import android.util.Log
 import io.github.ccch1mneyyy.dsh_app.phone.DiagnosticsTool
 import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillRoute
+import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillProblem
+import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillStore
 import java.io.File
+import java.util.concurrent.CompletableFuture
 
 /**
  * The on-device engine is gone: this fork is remote-only (SSH / relay), so
@@ -67,6 +70,19 @@ class RuntimeController private constructor(private val app: Context) {
     @Synchronized internal fun capturePhoneSkillOrigin(): PhoneSkillOrigin? = null
 
     internal fun phoneSkillOriginCurrent(origin: PhoneSkillOrigin): Boolean = false
+
+    /**
+     * No engine run exists, so there is no skill store to read: every phone-skill
+     * call degrades to UNAVAILABLE instead of touching a guest rootfs that is no
+     * longer there (same contract as [readPhoneSkillBundle] / [savePhoneSkill]).
+     * The [work] lambda is never run.
+     */
+    internal fun <T> phoneSkills(origin: PhoneSkillOrigin?, work: (PhoneSkillStore) -> T):
+        CompletableFuture<T> {
+        val result = CompletableFuture<T>()
+        result.completeExceptionally(PhoneSkillProblem("unavailable", "Runtime retired."))
+        return result
+    }
 
 
     internal fun readPhoneSkillBundle(origin: PhoneSkillOrigin, name: String, revision: String?,

@@ -968,6 +968,23 @@ void main() {
     });
 
     test('without a peer connector the client is Relay-only exactly as before', () async {
+      account.peerConnector = null;
+      final client = await connect();
+      expect(await client.listSessions(), isEmpty);
+      expect(server.peers[await clientId()]!.capabilities, [
+        'transport.relay.resume.v1',
+        'transport.relay',
+        'transport.relay.attach',
+      ]);
+      final request = clientFrames().firstWhere((f) => f['type'] == 'connect.request');
+      expect((request['payload']! as Map)['preferredTransports'], ['relay']);
+      expect(types().take(3), ['connect.request', 'transport.selected', 'secure.handshake']);
+      expect(types().skip(3).toSet(), {'relay'});
+      expect(network.clients, isEmpty);
+      expect(server.turnRequests, isEmpty);
+      expect(host.rtcOffers, isEmpty);
+      expect(client.remoteCarrier!.state!.transport, 'relay');
+    });
 
     test('without a peer connector the client selects Relay without RTC signaling', () async {
       account.peerConnector = null;

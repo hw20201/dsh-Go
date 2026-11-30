@@ -276,18 +276,18 @@ jobs:
       - *flutter
       - name: Dependencies, and OpenSSH for the transport interoperability tests
         run: |
-          for pkg in dsh_client dsh_remote dsh_tavern; do
+          for pkg in dsh_client dsh_remote; do
             (cd "packages/$pkg" && dart pub get --enforce-lockfile)
           done
           (cd packages/dartssh2 && PUB_HOSTED_URL=https://pub.dev dart pub get)
           # The runner image has sshd; apt only if one day it does not (its mirror can stall for minutes).
           command -v sshd > /dev/null || { sudo apt-get update -q && sudo apt-get install -y --no-install-recommends openssh-server; }
           sudo mkdir -p /run/sshd
-      # The packages share nothing and dsh_tavern alone is most of the time: side by side, each
+      # The packages share nothing: side by side, each
       # with its own log, printed in order afterwards.
-      - name: Analyze and test the four packages side by side
+      - name: Analyze and test the three packages side by side
         run: |
-          names=(dsh_client dsh_remote dsh_tavern dartssh2)
+          names=(dsh_client dsh_remote dartssh2)
           pids=()
           for pkg in "${names[@]}"; do
             (
@@ -319,140 +319,6 @@ jobs:
           done
           exit "$failed"
 
-  runtime:
-    name: Runtime and bridge
-    needs: changes
-    if: needs.changes.outputs.runtime == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      UV_USE_IO_URING: 0
-    steps:
-      - *checkout
-      - *node
-      - name: Restore the patched DSH and pnpm prefixes
-        id: runtime-prefixes
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ runner.temp }}/dsh
-            ${{ runner.temp }}/pnpm
-          key: runtime-prefixes-v1-${{ runner.os }}-${{ runner.arch }}-node${{ env.NODE_VERSION }}-${{ hashFiles('.github/workflows/ci.yml', 'runtime/locks/**/package*.json', 'runtime/patches/**', 'runtime/session-deletion/**', 'runtime/lib/rtbuild.py', 'runtime/build-runtime.sh') }}
-      - name: Install a throwaway patched DSH
-        if: steps.runtime-prefixes.outputs.cache-hit != 'true'
-        run: |
-          version=$(sed -nE 's/^DSH_VERSION="\$\{DSH_VERSION:-(.+)\}"$/\1/p' runtime/build-runtime.sh)
-          prefix="$RUNNER_TEMP/dsh"
-          mkdir "$prefix"
-          cp "runtime/locks/dsh-$version/package.json" "runtime/locks/dsh-$version/package-lock.json" "$prefix/"
-          npm ci --prefix "$prefix" --ignore-scripts --no-audit --no-fund
-          cp "$prefix/node_modules/@deepseek-ai/dsh-fs-local/lib/index.js" "$prefix/fs-local-original.js"
-          python3 -I runtime/lib/rtbuild.py patch-dsh --prefix "$prefix" --dsh-version "$version" --target android
-          pnpm_version=$(sed -nE 's/^PNPM_VERSION="\$\{PNPM_VERSION:-(.+)\}"$/\1/p' runtime/build-runtime.sh)
-          pnpm_prefix="$RUNNER_TEMP/pnpm"
-          mkdir "$pnpm_prefix"
-          cp "runtime/locks/pnpm-$pnpm_version/package.json" "runtime/locks/pnpm-$pnpm_version/package-lock.json" "$pnpm_prefix/"
-          npm ci --prefix "$pnpm_prefix" --ignore-scripts --no-audit --no-fund
-      # Save before tests: some tests deliberately modify their disposable prefix.
-      - name: Save the prepared prefixes
-        if: steps.runtime-prefixes.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ runner.temp }}/dsh
-            ${{ runner.temp }}/pnpm
-          key: ${{ steps.runtime-prefixes.outputs.cache-primary-key }}
-      - name: Install the locked bridge extraction dependency
-        run: npm ci --prefix runtime/bridge/dsh-go-bridge --ignore-scripts --omit=optional --no-audit --no-fund
-      - name: Export the runtime test paths
-        run: |
-          prefix="$RUNNER_TEMP/dsh"
-          pnpm_prefix="$RUNNER_TEMP/pnpm"
-          companion_task_harness="$RUNNER_TEMP/companion-task-source"
-          python3 -I runtime/tests/fixtures/prepare-companion-task-source.py \
-            --node-modules "$prefix/node_modules" --target android --out "$companion_task_harness"
-          {
-            echo "DSH_PREFIX=$prefix"
-            echo "DSH_TEST_PREFIX=$prefix"
-            echo "COMPANION_TASK_HARNESS=$companion_task_harness"
-            echo "PNPM_BIN=$pnpm_prefix/node_modules/pnpm/bin/pnpm.mjs"
-            echo "DSH_INSTALL=$prefix/node_modules/@deepseek-ai/dsh"
-            echo "DSH_TOOLS_DIR=$prefix/node_modules/@deepseek-ai/dsh-tools"
-            echo "DSH_FS_LOCAL_ORIGINAL_JS=$prefix/fs-local-original.js"
-          } >> "$GITHUB_ENV"
-      - name: Unit tests
-        run: |
-          node --test --test-reporter=spec --test-reporter=junit \
-            --test-reporter-destination=stdout --test-reporter-destination="$RUNNER_TEMP/companion-engine.xml" \
-            runtime/tests/*.test.mjs app/tool/engine_auth/*.test.mjs
-          node_headers="$(node -p 'require("node:path").resolve(require("node:path").dirname(process.execPath), "../include/node")')"
-          test -f "$node_headers/node_api.h"
-          c++ -std=c++17 -shared -fPIC -I "$node_headers" tooling/ohos/tests/runtime-zip-zlib.cc -lz -o "$RUNNER_TEMP/ohos-test-zlib.node"
-          OHOS_TEST_ZLIB_ADDON="$RUNNER_TEMP/ohos-test-zlib.node" node --test tooling/ohos/tests/lifecycle-host.test.mjs tooling/ohos/tests/transient-task.test.mjs tooling/ohos/tests/runtime-channel.test.mjs
-          python3 -I runtime/tests/test_patch_dsh.py
-          python3 -I runtime/tests/test_bridge_dependencies.py
-      - name: Keep actual engine replay evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: companion-engine-replay
-          path: ${{ runner.temp }}/companion-engine.xml
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Media and example plugins
-        run: |
-          (cd runtime/media/dsh-media && npm install --ignore-scripts --no-package-lock --no-audit --no-fund && npm test)
-          for plugin in examples/plugins/dsh-go-example-*/; do
-            (cd "$plugin" && npm test && npm run check)
-          done
-      - name: Route guard and native bridge against a real host
-        run: |
-          bash runtime/tests/run-guard-tests.sh "$DSH_PREFIX"
-          bash runtime/tests/run-native-tests.sh "$DSH_PREFIX"
-
-  memory-replay:
-    name: Companion memory offline replay
-    needs: [changes, runtime]
-    if: always() && needs.changes.outputs.memory == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      DSH_TEST_FONT_DIR: /usr/share/fonts/opentype/noto
-      NOTO_CJK_VERSION: 1:20230817+repack1-3
-      NOTO_EMOJI_VERSION: v2.051
-    steps:
-      - *checkout
-      - *flutter
-      - *restore-fonts
-      - *download-fonts
-      - *save-fonts
-      - *install-fonts
-      # Package resolution, native hooks and localization generation are explicit
-      # preparation. The replay's product HTTP guard starts inside its test bundles.
-      - name: Prepare replay dependencies and localization
-        run: |
-          (cd packages/dsh_client && PUB_HOSTED_URL=https://pub.flutter-io.cn dart pub get --enforce-lockfile)
-          (cd app && flutter pub get --enforce-lockfile && python3 tool/l10n_merge.py --no-gen && flutter gen-l10n)
-      - name: Read actual engine evidence from this run
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: companion-engine-replay
-          path: ${{ runner.temp }}/companion-engine
-      - name: Replay fifteen fixtures without a model service
-        run: >-
-          python3 tooling/companion/replay-memory.py
-          --engine-report "$RUNNER_TEMP/companion-engine/companion-engine.xml"
-          --output "$RUNNER_TEMP/companion-memory-replay"
-      - name: Keep replay results and raw evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: companion-memory-replay
-          path: ${{ runner.temp }}/companion-memory-replay
-          if-no-files-found: ignore
-          retention-days: 7
-
   android:
     name: Android JVM
     needs: changes
@@ -483,30 +349,15 @@ jobs:
       - working-directory: app/android
         run: gradle --stacktrace :app:testArm64DebugUnitTest -x :app:compileFlutterBuildArm64Debug
 
-  # Two minutes that need kotlinc and a JVM but nothing of Flutter or Gradle: on a runner of
-  # its own they come off the Android job, the longest one left.
-  startup-policy:
-    name: Android startup policy
-    needs: changes
-    if: needs.changes.outputs.startup_policy == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - *checkout
-      - *java
-      - name: Runtime process cleanup and startup policy
-        run: python3 runtime/tests/direct/startup-policy.py --output "$RUNNER_TEMP/startup-policy"
-
   ci-ok:
     name: CI OK
     if: always()
-    needs: [changes, checks, analyze, flutter, dart, runtime, memory-replay, android, startup-policy, ios-runtime]
+    needs: [changes, checks, analyze, flutter, dart, android, ios-runtime]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - if: >-
           needs.changes.result != 'success' || contains(needs.*.result, 'failure') ||
           contains(needs.*.result, 'cancelled') ||
-          (needs.changes.outputs.memory == 'true' && needs.memory-replay.result != 'success') ||
           (github.event_name == 'pull_request' && needs.changes.outputs.ios_runtime == 'true' && needs.ios-runtime.result != 'success')
         run: exit 1

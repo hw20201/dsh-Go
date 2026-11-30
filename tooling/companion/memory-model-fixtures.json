@@ -56,7 +56,7 @@
     },
     {
       "path": "app/test/companion/companion_page_test.dart",
-      "sha256": "50ba33e060061a45f1410b3b36c74c00e6382ffb4325e39cc331d38fce2d6633"
+      "sha256": "9060254e9bdae66276551d27d00e779d1c39212db4b803ff4cca3638f2de1d55"
     },
     {
       "path": "app/test/companion/companion_recall_room_test.dart",
@@ -205,10 +205,6 @@
     {
       "path": "runtime/tests/fixtures/companion-phone-restart.mjs",
       "sha256": "cb7076d70c72936fac7cdff4d2bd647492403893df10da417484fef0dd373d08"
-    },
-    {
-      "path": "runtime/tests/fixtures/companion-recall-engine.mjs",
-      "sha256": "53fcfa6da31001c7cb3a59cc1eb83a9ab35281ebe7121fc28c5636037a0fcc92"
     },
     {
       "path": "tooling/companion/fixtures/phone-context.json",

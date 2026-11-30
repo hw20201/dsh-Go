@@ -2302,7 +2302,6 @@
     "runtime/tests/companion-phone-memory-replay.test.mjs",
     "runtime/tests/fixtures/companion-phone-replay.mjs",
     "runtime/tests/fixtures/companion-phone-restart.mjs",
-    "runtime/tests/fixtures/companion-recall-engine.mjs",
     "tooling/companion/fixtures/phone-context.json",
     "tooling/companion/offline_http.dart",
     "tooling/companion/fixtures/page-phone-context-v3.json"
