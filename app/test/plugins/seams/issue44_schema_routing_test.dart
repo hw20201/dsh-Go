@@ -183,7 +183,7 @@ void main() {
     page.fail();
     await settle(tester);
     expect(find.text('在网页版打开'), findsNothing);
-    expect(find.text('暂不可用'), findsWidgets);
+    expect(find.text('不可用'), findsWidgets);
     expect(find.byType(IslandSkeleton), findsNothing);
     await tester.pumpWidget(const SizedBox());
     host.dispose();
@@ -194,7 +194,7 @@ void main() {
   testWidgets('a fallback-only namespace is unavailable when islands are unavailable', (tester) async {
     await open(tester, _fallbackOnly(), islands: false);
     expect(find.text('在网页版打开'), findsNothing);
-    expect(find.text('暂不可用'), findsWidgets);
+    expect(find.text('不可用'), findsWidgets);
     expect(find.byType(SchemaConfigSeat), findsNothing);
     expect(web.controllers, isEmpty);
     await tester.pumpWidget(const SizedBox());

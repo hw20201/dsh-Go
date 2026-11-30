@@ -120,7 +120,7 @@ void main() {
     await c.pump();
     expect(c.read(seatOverridesProvider).lookup(Slots.shellOverlay, _plugin), SeatOverride.hidden);
     expect(c.read(seatOverridesProvider).lookup(Slots.shellOverlay, _other), SeatOverride.island);
-    expect(c.read(seatOverridesProvider).lookup(Slots.settingsSection, _plugin), SeatOverride.web);
+    expect(c.read(seatOverridesProvider).lookup(Slots.settingsSection, _plugin), SeatOverride.hidden);
     await restoreUiDefault(
       c.read(uiOverridesProvider),
       c.read(uiIgnoresProvider.notifier),

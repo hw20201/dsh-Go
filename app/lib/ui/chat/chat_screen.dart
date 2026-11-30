@@ -1604,7 +1604,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final connected = conn != null;
     final host = ref.watch(activeHostProvider);
     final local = host.isLocal;
-    final starting = local && ref.watch(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.starting));
+    // This fork has no local engine, so the local runtime never starts:
+    // there is no starting header or empty-state copy.
+    final starting = false;
     // This fork has no local engine, so there is never an engine failure card.
     final failureCard = false;
     // 本机 down for good: no runtime (notInstalled), or stopped with auto

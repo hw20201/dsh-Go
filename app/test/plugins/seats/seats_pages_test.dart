@@ -240,7 +240,7 @@ void main() {
       );
       await _openProbeSheet(tester);
       final row = find.ancestor(of: find.text('设置'), matching: find.byType(InkWell)).first;
-      expect(find.descendant(of: row, matching: find.text('暂不可用')), findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text('不可用')), findsOneWidget);
       // On a host without the occupancy table the rest of its web part is one
       // more row under 「网页版界面」 (plugin-ui-v3 §3.5).
       expect(find.byKey(const ValueKey('web-place-unknown')), findsOneWidget);
@@ -347,7 +347,7 @@ void main() {
       expect(find.byType(FakeIsland), findsNothing);
       expect(find.text('探针面板'), findsOneWidget);
       expect(find.text('在网页版打开'), findsNothing);
-      expect(find.text('暂不可用'), findsWidgets);
+      expect(find.text('不可用'), findsWidgets);
     });
 
     testWidgets('inventory changes keep the chosen tab and its fallback in sync', (tester) async {
@@ -420,7 +420,7 @@ void main() {
       // Named once, by the entry itself.
       expect(find.text('探针页签'), findsOneWidget);
       expect(find.text('在网页版打开'), findsNothing);
-      expect(find.text('暂不可用'), findsWidgets);
+      expect(find.text('不可用'), findsWidgets);
     });
 
     testWidgets('several plugin tabs distinguish supported pages from unavailable entries', (tester) async {
@@ -441,7 +441,7 @@ void main() {
       );
       expect(find.text('探针页签'), findsOneWidget);
       expect(find.text('桌宠状态'), findsOneWidget);
-      expect(find.text('暂不可用'), findsWidgets);
+      expect(find.text('不可用'), findsWidgets);
       await tester.tap(find.text('桌宠状态'));
       await tester.tap(find.text('探针页签'));
       await chat.pumpFrames(tester, 8);

@@ -40,11 +40,14 @@ void main() {
 
   List<Object?> lastOps() => host.mutates().last['ops']! as List<Object?>;
 
-  testWidgets('a switch and a capsule write at once; picking the inherited value clears it', (tester) async {
+  // The general page now holds a single switch (the session-log upload);
+  // the web-only ui-settings/ui-chat/ui-conversation fields are gone, so
+  // the capsule half of this flow has no target here anymore.
+  testWidgets('a switch writes at once', (tester) async {
     await open(tester, const GeneralSettingsPage());
-    await tester.tap(find.text('显示代码工作视图'));
+    await tester.tap(find.text('向 DeepSeek 上传对话日志'));
     await flush(tester);
-    expect(host.mutates().last['ns'], 'ui-settings');
+    expect(host.mutates().last['ns'], 'session-log-deepseek');
     expect(lastOps(), [
       {
         'op': 'set',
@@ -53,45 +56,6 @@ void main() {
       },
     ]);
     expect(find.text('已修改'), findsOneWidget);
-
-    await tester.tap(find.text('默认浏览器'));
-    await flush(tester);
-    expect(host.mutates().last['ns'], 'ui-chat');
-    expect(lastOps(), [
-      {
-        'op': 'set',
-        'path': ['linkOpening'],
-        'value': 'new-tab',
-      },
-    ]);
-    await tester.tap(find.text('应用内侧栏'));
-    await flush(tester);
-    expect(lastOps(), [
-      {
-        'op': 'unset',
-        'path': ['linkOpening'],
-      },
-    ]);
-    expect(host.namespaces['ui-chat']!.user, isEmpty);
-  });
-
-  testWidgets('a long choice opens a picker; legacy values read as their choice', (tester) async {
-    final fake = FakeSettingsHost();
-    fake.namespaces['ui-chat']!.user = {'transcriptView': 'expanded'};
-    await open(tester, const GeneralSettingsPage(), fake: fake);
-    expect(find.text('详细'), findsWidgets);
-    await tester.tap(find.text('工作步骤展示'));
-    await settle(tester);
-    expect(find.text('完全展开'), findsOneWidget);
-    await tester.tap(find.text('简洁').last);
-    await flush(tester);
-    expect(lastOps(), [
-      {
-        'op': 'set',
-        'path': ['transcriptView'],
-        'value': 'compact',
-      },
-    ]);
   });
 
   testWidgets('the number sheet steps, checks bounds, saves and restores', (tester) async {

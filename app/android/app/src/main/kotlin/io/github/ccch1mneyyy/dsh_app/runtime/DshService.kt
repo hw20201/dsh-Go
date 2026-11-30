@@ -21,6 +21,13 @@ class DshService : Service() {
         return START_NOT_STICKY
     }
 
+    /**
+     * The service never runs, so it can never be a foreground service for
+     * location; AndroidBackgroundProtection asks this through its attached
+     * service, which is always null in this fork.
+     */
+    internal fun setLocationForeground(enabled: Boolean): Boolean = false
+
     companion object {
         const val ACTION_INSTALL = "io.github.ccch1mneyyy.dsh_app.INSTALL"
         const val ACTION_INSTALL_DONE = "io.github.ccch1mneyyy.dsh_app.INSTALL_DONE"

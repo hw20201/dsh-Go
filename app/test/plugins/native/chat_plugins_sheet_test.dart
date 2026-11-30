@@ -413,7 +413,11 @@ void main() {
       expect(find.byType(seats.FakeIsland), findsNothing);
       expect(find.byKey(const ValueKey('chat-plugins-web-link')), findsNothing);
       expect(find.text('在网页版打开'), findsNothing);
-      expect(find.text('暂不可用'), findsWidgets);
+      // The island fell back and these occupants have no chat page rows,
+      // so the ways-in card holds only the plugins' settings rows: no
+      // web-open row and no unavailable marker either.
+      expect(find.byKey(const ValueKey('chat-plugins-ways-in')), findsOneWidget);
+      expect(find.text('不可用'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

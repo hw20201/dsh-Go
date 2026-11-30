@@ -107,7 +107,7 @@ void main() {
     await _open(tester, api);
     api.release();
     await flush(tester);
-    expect(tester.widget<ListPageRow>(_settingsRow()).meta, '暂不可用');
+    expect(tester.widget<ListPageRow>(_settingsRow()).meta, '不可用');
     await tester.tap(_settingsRow());
   });
 
@@ -117,7 +117,7 @@ void main() {
     api.release();
     await flush(tester);
     expect(container.read(pluginConfigProvider).hasError, isTrue);
-    expect(tester.widget<ListPageRow>(_settingsRow()).meta, '暂不可用');
+    expect(tester.widget<ListPageRow>(_settingsRow()).meta, '不可用');
     await tester.tap(_settingsRow());
   });
 
@@ -126,7 +126,7 @@ void main() {
     expect(container.read(pluginConfigProvider).isLoading, isFalse);
     expect(container.read(pluginConfigProvider).hasValue, isTrue);
     expect(container.read(pluginConfigProvider).value, isNull);
-    expect(tester.widget<ListPageRow>(_settingsRow()).meta, '暂不可用');
+    expect(tester.widget<ListPageRow>(_settingsRow()).meta, '不可用');
     await tester.tap(_settingsRow());
   });
 
@@ -149,7 +149,7 @@ void main() {
         expect(find.byType(PluginConfigPage), findsOneWidget);
         expect(refreshing.meta, isNull);
       } else {
-        expect(refreshing.meta, '暂不可用');
+        expect(refreshing.meta, '不可用');
       }
       api.release();
       await flush(tester);

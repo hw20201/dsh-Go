@@ -255,7 +255,7 @@ void main() {
     await settle();
     final seats = c.read(uiSeatOverridesProvider);
     expect(seats.lookup('conversation.input.dock', 'dsh-cost-meter'), SeatOverride.hidden);
-    expect(seats.lookup('conversation.input.dock', '@a/b'), SeatOverride.web);
+    expect(seats.lookup('conversation.input.dock', '@a/b'), SeatOverride.hidden);
     await restoreUiDefault(
       c.read(uiOverridesProvider),
       c.read(uiIgnoresProvider.notifier),
@@ -263,7 +263,7 @@ void main() {
     );
     await settle();
     expect(c.read(uiSeatOverridesProvider).lookup('conversation.input.dock', 'dsh-cost-meter'), isNull);
-    expect(c.read(uiSeatOverridesProvider).lookup('conversation.input.dock', '@a/b'), SeatOverride.web);
+    expect(c.read(uiSeatOverridesProvider).lookup('conversation.input.dock', '@a/b'), SeatOverride.hidden);
   });
 
   test('the real local wiring follows a file in the rootfs', () async {

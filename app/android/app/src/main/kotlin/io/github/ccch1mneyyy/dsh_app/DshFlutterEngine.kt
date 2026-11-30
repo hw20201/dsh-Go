@@ -62,7 +62,14 @@ object DshFlutterEngine {
                 engine.dartExecutor.binaryMessenger, "io.github.ccch1mneyyy.dsh_app/remote_background",
             ).setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "requestRemoteLocation" -> runtime.requestRemoteLocation(result)
+                    // Remote-only fork: no on-device runtime plugin to run the
+                    // location-permission flow from (upstream asked it for an
+                    // Activity to requestPermissions on). The cached engine has
+                    // no Activity, so the request cannot be granted here; Dart
+                    // treats false as "permission not obtained" and shows the
+                    // notice instead of enabling the toggle. Wiring this to
+                    // MainActivity is a feature change, not a CI fix.
+                    "requestRemoteLocation" -> result.success(false)
                     "setRemoteActive", "setRemoteAudio", "setRemoteLocation" -> {
                         val enabled = call.arguments as? Boolean
                         if (enabled == null) {

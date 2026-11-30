@@ -151,7 +151,7 @@ void main() {
       for (final place in ['besideComposer', 'messages', 'overlay']) {
         expect(find.byKey(ValueKey('web-place-$place')), findsOneWidget, reason: place);
       }
-      expect(find.text('暂不可用'), findsWidgets);
+      expect(find.text('不可用'), findsWidgets);
     });
 
     testWidgets('a plugin whose web part is all seated has no section', (tester) async {

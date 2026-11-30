@@ -190,7 +190,7 @@
     {
       "pointer": "/plugins/seats/conversation.input.dock/@scope~1pkg",
       "kind": "invalid",
-      "message": "不支持的值「floating」，可选：native、island、web、hidden"
+      "message": "不支持的值「floating」，可选：native、island、hidden"
     },
     {
       "pointer": "/extras",

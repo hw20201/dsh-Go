@@ -247,7 +247,7 @@ void main() {
       expect(find.byType(FakeIsland), findsNothing);
       expect(find.text('记忆'), findsOneWidget);
       expect(find.text('在网页版打开'), findsNothing);
-      expect(find.text('暂不可用'), findsWidgets);
+      expect(find.text('不可用'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 

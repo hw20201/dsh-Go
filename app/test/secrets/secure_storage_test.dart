@@ -150,7 +150,6 @@ void main() {
     await container.read(settingsProvider.notifier).setApiKey('  deepseek  ');
     expect(await const FlutterSecureStorage().readAll(), {
       'remote.password': 'ssh',
-      'forum.keypair': '{"private":"rsa"}',
       'provider_key_custom': 'provider',
       'hosted_links': '[]',
       'deepseek_api_key': 'deepseek',

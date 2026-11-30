@@ -823,7 +823,9 @@ function validate(root, duplicates) {
           issue(pp, M.packageName);
           continue;
         }
-        if (choice(mode, pp, S.seatModes) === null) continue;
+        // Legacy browser-only seats have no target in the native app.
+        const modeValue = mode === 'web' ? 'hidden' : mode;
+        if (choice(modeValue, pp, S.seatModes) === null) continue;
         entry(`plugins.seats|${slot}|${pkg}`, pp);
       }
     }
