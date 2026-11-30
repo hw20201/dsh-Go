@@ -93,6 +93,10 @@ void main() {
     ids.addAll(RegExp(r"\blink: '([a-z0-9-]+)'").allMatches(index).map((m) => m.group(1)));
     for (final page in UiSchema.pages) {
       if (page == 'new-chat' || page == 'settings') continue;
+      // Fork: 'general' opened only through the embedded-web spot link
+      // (upstream spots.dart web-app); the web is dropped, so the fork has
+      // no open target for it. The id stays in the schema for parity.
+      if (page == 'general') continue;
       expect(ids, contains(page), reason: 'neither 全部功能 nor the settings index has "$page"');
     }
   });

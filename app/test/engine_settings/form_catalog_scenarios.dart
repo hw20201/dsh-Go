@@ -116,7 +116,7 @@ Future<void> pumpCatalogScene(
     expect(find.byKey(ValueKey('catalog\u0000${scene.name}')), findsNothing);
     expect(find.byType(Switch), findsOneWidget);
   } else if (scene.kind == 'readOnly') {
-    expect(find.text('在网页版编辑此项'), findsOneWidget);
+    expect(find.text('暂不支持在这里设置'), findsOneWidget);
     expect(find.byType(Switch), findsOneWidget, reason: 'unsupported item cannot replace the whole page');
   } else {
     expect(find.text('在网页版编辑此项'), findsNothing);

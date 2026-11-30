@@ -81,10 +81,13 @@ void main() {
 
   test('supported guide and reply ids still open', () {
     // Retained ids from before the settings index (0.9.6).
+    // Fork: 'forum' and 'community' are dropped with community/workshop,
+    // and 'general' was the embedded-web general-settings spot link
+    // (upstream spots.dart web-app), which the fork removed with the web.
     const before = {
       'schedules', 'permission', 'agent-presets', 'models', 'subagent-settings', 'agent-loop', //
-      'shell-settings', 'web-search', 'plugins', 'plugin-inventory', 'cordis', 'agent-team', 'forum', //
-      'community', 'ds-bot', 'notifications', 'workspaces', 'general', 'account', 'remote', 'phone', //
+      'shell-settings', 'web-search', 'plugins', 'plugin-inventory', 'cordis', 'agent-team', //
+      'ds-bot', 'notifications', 'workspaces', 'account', 'remote', 'phone', //
       'diagnostics', 'settings', 'appearance', 'pets', 'shared-links', 'engine-settings', //
       'all-features', 'background',
     };
