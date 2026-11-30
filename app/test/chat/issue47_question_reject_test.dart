@@ -81,6 +81,18 @@ void main() {
 
   for (final fails in [false, true]) {
     test('Host rejection ${fails ? 'failure keeps pending card' : 'ack removes pending via event'}', () async {
+      // The host events travel through the watch stream; under CI load the
+      // delivery can take longer than a fixed sleep, so wait for the state
+      // instead of guessing a duration. Bounded so a genuinely lost event
+      // still fails the test instead of hanging it.
+      Future<void> waitFor(bool Function() done) async {
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        while (!done()) {
+          if (DateTime.now().isAfter(deadline)) return;
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      }
+
       final client = QuestionClient()..fail = fails;
       final container = ProviderContainer(
         overrides: [
@@ -96,10 +108,14 @@ void main() {
         await client.close();
       });
       client.events.add(const UserQuestionRequestedEvent(request));
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await waitFor(() => container.read(chatProvider('s')).questions.length == 1);
       expect(container.read(chatProvider('s')).questions, hasLength(1));
       final ok = await container.read(chatProvider('s').notifier).rejectQuestion(request);
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await waitFor(
+        () =>
+            container.read(chatProvider('s')).questions.isEmpty ||
+            container.read(chatProvider('s')).error != null,
+      );
       expect(ok, !fails);
       final state = container.read(chatProvider('s'));
       if (fails) {
