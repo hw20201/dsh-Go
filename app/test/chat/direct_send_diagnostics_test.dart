@@ -410,6 +410,8 @@ void main() {
         expect(entries.values.join('\n'), isNot(contains('SYNTHETIC_')));
         expect(entries.values.join('\n'), isNot(contains(h.peer.carrier.prompts.single['requestId'])));
       }
+      await h.closeClients();
+      await tester.pump();
     });
   }
 
@@ -423,6 +425,8 @@ void main() {
     _failure(before, category: 'remote_other');
     expect(h.state.error, appL10n.stateSendFailed);
     expect(h.peer.carrier.prompts, hasLength(1));
+    await h.closeClients();
+    await tester.pump();
   });
 
   testWidgets('unknown custom errors do not acquire another toString read for diagnostics', (tester) async {
@@ -434,6 +438,8 @@ void main() {
     _failure(before, category: 'unknown');
     expect(error.stringReads, 1, reason: 'the existing chatErrorText debugPrint remains the only conversion');
     expect(h.state.error, appL10n.stateSendFailed);
+    await h.closeClients();
+    await tester.pump();
   });
 
   for (final sample in <(Object, String)>[
@@ -452,6 +458,8 @@ void main() {
       expect(h.state.error, isNot(contains('SYNTHETIC_')));
       expect(h.peer.carrier.prompts, hasLength(1));
       expect(h.counts, isEmpty);
+      await h.closeClients();
+      await tester.pump();
     });
   }
 
@@ -475,6 +483,8 @@ void main() {
       expect(await h.chat.send(_text), isTrue);
       expect(h.peer.carrier.prompts.last['requestId'], isNot(first));
       expect(h.counts, [UsageCount.turns, UsageCount.turns]);
+      await h.closeClients();
+      await tester.pump();
     });
   }
 
@@ -491,6 +501,8 @@ void main() {
       appL10n.stateActionReason(appL10n.stateAttachmentUploadFailed, appL10n.stateRemoteUploadLimit),
     );
     _failure(before, stage: 'attachment_upload', category: 'remote_other');
+    await h.closeClients();
+    await tester.pump();
   });
 
   testWidgets('failed image fallback upload reports its own unknown stage', (tester) async {
@@ -503,6 +515,8 @@ void main() {
     expect(h.peer.carrier.argsOf('fileUploads/upload'), hasLength(1));
     expect(h.state.pending, isEmpty);
     _failure(before, stage: 'attachment_upload', category: 'transport', unknown: true);
+    await h.closeClients();
+    await tester.pump();
   });
 
   testWidgets('successful image fallback retains both prompt calls and emits no failure', (tester) async {
@@ -517,6 +531,8 @@ void main() {
     expect(h.state.error, isNull);
     expect(h.counts, [UsageCount.turns]);
     expect(_added(before), isEmpty);
+    await h.closeClients();
+    await tester.pump();
   });
 
   testWidgets('empty input and normal success keep their original results and logging', (tester) async {
@@ -530,6 +546,8 @@ void main() {
     expect(h.state.error, isNull);
     expect(h.counts, [UsageCount.turns]);
     expect(_added(before), isEmpty);
+    await h.closeClients();
+    await tester.pump();
   });
 
   testWidgets('unsynchronized refusal and virtual sync deadline do not invent RPC failures', (tester) async {
@@ -544,6 +562,8 @@ void main() {
     expect(h.peer.carrier.prompts, isEmpty);
     expect(h.state.notice, appL10n.stateChatSyncRequired);
     expect(_added(before), isEmpty);
+    await h.closeClients();
+    await tester.pump();
   });
 
   for (final feedback in ['echo', 'inbox', 'claim', 'withdrawn', 'failed_pending', 'completed']) {
@@ -592,6 +612,8 @@ void main() {
         expect(h.state.pending.single.requestId, id);
         expect(h.state.pending.single.failed, isTrue, reason: 'keep the existing recovery card');
       }
+      await h.closeClients();
+      await tester.pump();
     });
   }
 
@@ -707,5 +729,7 @@ void main() {
     expect(appErrorLog.snapshot().last, same(record));
     expect(appErrorLog.snapshot(), isNot(contains(same(snapshot.first))));
     expect(snapshot, hasLength(40), reason: 'the pre-send snapshot remains unchanged');
+    await h.closeClients();
+    await tester.pump();
   });
 }

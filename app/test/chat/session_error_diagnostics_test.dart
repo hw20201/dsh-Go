@@ -86,6 +86,7 @@ void main() {
     final saved = exported.lastWhere((entry) => entry['source'] == 'session');
     expect(saved['message'], contains('permissionRules/decision'));
     expect(files.values.join('\n'), isNot(contains('fixture-session-secret')));
+    container.dispose();
   });
 
   testWidgets('terminal follow failure records the actual remote code and stack', (tester) async {
@@ -106,15 +107,17 @@ void main() {
     expect(state.streamLost, isTrue);
     expect(state.loading, isFalse);
     expect(state.error, isNot(contains('synthetic follow failure')));
+    container.dispose();
   });
 
   testWidgets('a deleted session is ordinary navigation, not a captured failure', (tester) async {
     final client = _Client();
-    _start(client);
+    final container = _start(client);
     final before = _sessionErrors();
     client.watches.single.addError(const DshRemoteException('session/not-found', 'synthetic deleted session'));
     await tester.pump();
     expect(_sessionErrors(), before);
+    container.dispose();
   });
 
   testWidgets('unsupported history is readable in the UI and retains its diagnostic', (tester) async {
@@ -135,6 +138,7 @@ void main() {
     expect(_sessionErrors().last.message, contains('session/format-unsupported'));
     expect(_sessionErrors().last.message, contains('permissionRules/decision'));
     expect(_sessionErrors().last.message, isNot(contains('fixture-format-secret')));
+    container.dispose();
   });
 
   testWidgets('a retired follow cannot add errors after the controller was invalidated', (tester) async {
@@ -149,5 +153,6 @@ void main() {
     await tester.pump(Duration.zero);
     expect(client.watches, hasLength(2));
     expect(_sessionErrors(), before);
+    container.dispose();
   });
 }
