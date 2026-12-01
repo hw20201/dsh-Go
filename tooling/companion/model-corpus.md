@@ -16,9 +16,15 @@ is needed. The JSON has a developer-report format, not the App adapter format.
 ## Exact code and input provenance
 
 The default stage is `app/assets/companion/stage.js`, pinned to the reviewed
-SHA-256 `57e6a570f6b51b091fcf3f649e47c2003a0c6ab85d459b77042a301aec1e37c1`
-(the Workshop cover pass adds a one-shot render mode outside the replayed slice.
-The previous stage `298b4fda879242c21220e653af74857b209bec7160eb51c3fab86ff019d41927` contained
+SHA-256 `23630d8eeb0c2ce2cc414b25de6c6c4de60a80c08a5812666a0d9ea43c5afceb`
+(upstream `c450157115f36ffe7ce9adcff2145fdd430d201b`). Since fork
+`51cb559a79760b166d1c971d6aa065aa569e62d6`, the changes add eased room/top/portrait
+placement, gesture-coordinate transforms and room-only pinch persistence, and
+reframing after adaptation or resize. Both replay slices (`STANDARD`…`encodePath`
+and `probeReport`…`let zones`) remain byte-identical. The prior stage
+`57e6a570f6b51b091fcf3f649e47c2003a0c6ab85d459b77042a301aec1e37c1`
+added the Workshop cover pass's one-shot render mode outside the replayed slice.
+The earlier stage `298b4fda879242c21220e653af74857b209bec7160eb51c3fab86ff019d41927` contained
 the companion performance pass: render rate, the water's motion and the float
 window's bounds; then dropping the redundant parameter snapshot in `tick` and the
 unused depth buffer;
@@ -28,7 +34,7 @@ the replayed `STANDARD`…`encodePath` slice differs from C906's stage
 and fit/set/add routing are unchanged. The earlier PR #753 stage was
 `25e103c70b5fffa9ebab580d645bd8cb9f0dcc3f818f16a33c47a65db448b22a`; the facts were first replayed against c76's
 `270b4721f5458cb75faf89ea2cb9321c404aa3800366cf0544e23b2830b22a8b`, with the
-same 356/432 result). Update the pin and this line together whenever the stage
+same 356/432 result. Update the pin and this line together whenever the stage
 changes.
 A byte change fails before evaluation. After inspecting a different trusted
 stage, a maintainer can explicitly provide its SHA:

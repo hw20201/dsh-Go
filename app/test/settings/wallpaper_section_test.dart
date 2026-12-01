@@ -174,10 +174,12 @@ void main() {
 
     testWidgets('a refused file says why; nothing changes', (tester) async {
       await pump(tester);
+      final l10n = tester.element(find.byType(WallpaperSection)).l10n;
       for (final (problem, text) in [
-        (LaunchImportProblem.tooLarge, '图片超过 15 MB'),
-        (LaunchImportProblem.unsupported, '支持 PNG、JPEG 和 WebP'),
-        (LaunchImportProblem.unreadable, '无法读取这张图片'),
+        (LaunchImportProblem.tooLarge, l10n.wallpaperTooLarge),
+        (LaunchImportProblem.overLimit, l10n.wallpaperOverLimit),
+        (LaunchImportProblem.unsupported, import.videos ? l10n.wallpaperUnsupportedMedia : l10n.wallpaperUnsupported),
+        (LaunchImportProblem.unreadable, l10n.wallpaperUnreadable),
       ]) {
         import.next = (null, problem);
         await tester.tap(find.byKey(const ValueKey('wallpaper-custom')));

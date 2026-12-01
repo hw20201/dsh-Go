@@ -78,6 +78,8 @@ const _rows = {
   'pet-display-when',
   'pet-overlay-shows',
   'pet-overlay-framing',
+  'feel-sounds',
+  'feel-launch-sound',
 };
 
 final _zh = lookupL10n(AppLocale.zhCN);
