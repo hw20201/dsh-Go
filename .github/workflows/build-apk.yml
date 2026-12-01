@@ -94,7 +94,8 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Build release APK (R8)
         working-directory: app
-        run: bash ../tooling/build-apk.sh --keep-daemon
+        # Licensed character assets stay outside Git; GitHub builds omit that pack.
+        run: bash ../tooling/build-apk.sh --keep-daemon --no-companion
       - name: Show APKs and hashes
         working-directory: app
         run: |
