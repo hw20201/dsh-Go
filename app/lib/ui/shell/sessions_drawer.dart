@@ -8,9 +8,9 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/bots_state.dart';
 import '../../state/connection_state.dart';
@@ -1076,7 +1076,7 @@ class _RoundButton extends StatelessWidget {
     if (hold != null) {
       button = GestureDetector(
         onLongPress: () {
-          unawaited(HapticFeedback.mediumImpact());
+          Feel.press();
           hold();
         },
         child: button,

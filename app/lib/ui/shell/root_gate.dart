@@ -130,7 +130,7 @@ class _RootGateState extends ConsumerState<RootGate> {
         StartupTrace.mark('first page');
         final launch = LaunchController.active.value;
         if (launch == null) return StartupTrace.finished();
-        launch.ready(waitsForEngine: false);
+        launch.ready();
       });
     }
     return AnimatedSwitcher(

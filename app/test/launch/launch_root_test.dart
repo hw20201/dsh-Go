@@ -4,6 +4,7 @@
 
 import 'package:dsh_app/app.dart';
 import 'package:dsh_app/launch/launch_state.dart';
+import 'package:dsh_app/launch/whale_motion.dart';
 import 'package:dsh_app/launch/startup_trace.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
@@ -181,8 +182,8 @@ void main() {
       ),
     );
     await tester.pump();
-    c.ready(waitsForEngine: false);
-    for (var elapsed = 0; elapsed < 2000; elapsed += 20) {
+    c.ready();
+    for (var elapsed = 0; elapsed < WhaleMotion.total.inMilliseconds + 400; elapsed += 20) {
       await tester.pump(const Duration(milliseconds: 20));
     }
     expect(runtime.starts, isEmpty);
@@ -208,7 +209,7 @@ void main() {
     // Providers settling at launch build the root again, mid-motion.
     await _rebuildRoot(tester);
     await _rebuildRoot(tester);
-    for (var t = 0; t < 2000; t += 20) {
+    for (var t = 0; t < WhaleMotion.total.inMilliseconds + 700; t += 20) {
       await tester.pump(const Duration(milliseconds: 20));
     }
     expect(LaunchController.active.value, isNull);

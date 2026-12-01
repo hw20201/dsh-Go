@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/app_mode_state.dart';
 import '../common/app_sheet.dart';
@@ -35,12 +36,17 @@ void openAppMode(BuildContext context, AppMode mode) {
   final navigator = Navigator.of(context);
   final closing = navigator.canPop();
   navigator.popUntil((route) => route.isFirst);
-  if (mode == AppMode.work) return;
+  if (mode == AppMode.work) {
+    feelAppMode(mode);
+    return;
+  }
   // The wave pictures the page under it as it starts: let the sheet and any page leave first.
   final settle = closing ? AppMotion.of(context, AppMotion.emphasized) : Duration.zero;
   unawaited(
     Future<void>.delayed(settle, () {
       if (!navigator.mounted) return;
+      // The swell under the wave's wind-up, the beat as it sets off.
+      feelAppMode(mode);
       unawaited(
         navigator.push(
           DistortionWaveRoute<void>(
@@ -54,6 +60,12 @@ void openAppMode(BuildContext context, AppMode mode) {
     }),
   );
 }
+
+/// The arrival of a mode: 工作 crisp, 伙伴小屋 a heartbeat.
+void feelAppMode(AppMode mode) => switch (mode) {
+  AppMode.work => Feel.moment(Haptic.modeWork, Cue.modeWork),
+  AppMode.companion => Feel.moment(Haptic.modeCompanion, Cue.modeCompanion),
+};
 
 String appModeLabel(L10n l10n, AppMode mode) => switch (mode) {
   AppMode.work => l10n.modeWork,

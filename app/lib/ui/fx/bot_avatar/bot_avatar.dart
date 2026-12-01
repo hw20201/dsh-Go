@@ -80,6 +80,10 @@ int _mixed(String s) {
 ///   几十到几百毫秒），烘好之前头像透明，好了淡入；之后同形状共用。
 /// - 系统要求减少动画时只画该状态的静止姿势，不循环、点击也不跳。
 class BotAvatar extends StatefulWidget {
+  /// Releases shared still frames when the system asks for memory. Avatars
+  /// already on screen keep their own image handles; pending bakes finish normally.
+  static void clearStillCache() => _StillCache.clear();
+
   const BotAvatar({
     super.key,
     this.id,
@@ -450,6 +454,13 @@ class _StillPainter extends CustomPainter {
 abstract final class _StillCache {
   static final _images = <String, ui.Image>{};
   static final _pending = <String, Future<ui.Image>>{};
+
+  static void clear() {
+    for (final image in _images.values) {
+      image.dispose();
+    }
+    _images.clear();
+  }
 
   static Future<ui.Image> get(String key, Future<ui.Image> Function() make) async {
     final cached = _images.remove(key);

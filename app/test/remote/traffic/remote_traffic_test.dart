@@ -17,6 +17,7 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/notify_state.dart' show callChatProvider, chatOnScreenProvider;
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/shell/home_shell.dart';
 import 'package:flutter/material.dart';
@@ -83,7 +84,9 @@ Future<_App> _open(WidgetTester tester) async {
       home: const HomeShell(),
       overrides: [
         localRuntimeProvider.overrideWith(
-          () => FakeRuntime(const LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: RuntimePhase.notInstalled))),
+          () => FakeRuntime(
+            const LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: RuntimePhase.notInstalled)),
+          ),
         ),
         relayBackendProvider.overrideWithValue(backend),
         networkKicksProvider.overrideWithValue(kicks.stream),
@@ -212,6 +215,101 @@ void main() {
     await app.wait(const Duration(minutes: 1), step: const Duration(seconds: 5));
     app.report('background 10 s during a turn');
     expect(app.meter.count('open session/follow'), 0);
+    await app.close();
+  });
+
+  for (final away in ['another conversation', 'another route']) {
+    testWidgets('$away quiets the retained running chat while the app stays foreground', (tester) async {
+      final app = await _open(tester);
+      final container = ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+      var left = false;
+      await app.host.runTurn('S0', () async {
+        if (!left) {
+          left = true;
+          if (away == 'another conversation') {
+            container.read(currentSessionProvider.notifier).select('S1');
+            await app.wait(const Duration(seconds: 20));
+            // Moving between other chats must not reset S0's grace period.
+            container.read(currentSessionProvider.notifier).select('S2');
+            await app.wait(const Duration(seconds: 11));
+          } else {
+            container.read(chatOnScreenProvider.notifier).set(false);
+            await app.wait(ChatController.quietAfter + const Duration(seconds: 1));
+          }
+          // Let completed SDK subscription-cancel futures leave the root zone;
+          // advancing fake time alone does not complete their continuations.
+          await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+          await tester.pump();
+          final follows = app.host
+              .streams('session/follow')
+              .map((s) => s.args['request']! as Map)
+              .where((request) => (request['address']! as Map)['sessionId'] == 'S0')
+              .toList();
+          expect(follows, hasLength(1));
+          expect(follows.single['assistantStream'], isNot(true));
+          app.meter.reset();
+        } else {
+          await app.wait(const Duration(seconds: 1));
+        }
+      });
+      app.report('foreground with $away');
+      expect(app.meter.count('item session/follow:assistant-stream'), 0);
+      expect(app.meter.count('item session/follow:event'), greaterThan(0));
+      expect(app.meter.count('open session/follow'), 0);
+      final retained = _chat(tester, 'S0');
+      expect(retained.running, isFalse);
+      expect(retained.turns, isNotEmpty);
+      app.meter.reset();
+      if (away == 'another conversation') {
+        container.read(currentSessionProvider.notifier).select('S0');
+      } else {
+        container.read(chatOnScreenProvider.notifier).set(true);
+      }
+      await app.wait(const Duration(seconds: 3));
+      expect(app.meter.count('open session/follow'), 1);
+      expect(app.meter.count('item session/follow:snapshot'), 1);
+      expect(_chat(tester, 'S0').syncing, isFalse);
+      await app.close();
+    });
+  }
+
+  testWidgets('a short foreground chat switch keeps the original follow', (tester) async {
+    final app = await _open(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+    app.meter.reset();
+    var left = false;
+    await app.host.runTurn('S0', () async {
+      if (!left) {
+        left = true;
+        container.read(currentSessionProvider.notifier).select('S1');
+        await app.wait(const Duration(seconds: 10));
+        expect(app.meter.count('open session/follow'), 1);
+        expect(app.meter.count('item session/follow:snapshot'), 1);
+        // Count the whole return: an unwanted S0 reopen must not be reset away.
+        app.meter.reset();
+        container.read(currentSessionProvider.notifier).select('S0');
+        await app.wait(const Duration(seconds: 1));
+      } else {
+        await app.wait(const Duration(seconds: 1));
+      }
+    });
+    expect(app.meter.count('item session/follow:assistant-stream'), greaterThan(0));
+    expect(app.meter.count('open session/follow'), 0);
+    expect(app.meter.count('item session/follow:snapshot'), 0);
+    await app.close();
+  });
+
+  testWidgets('a call keeps its conversation streaming when another chat is selected', (tester) async {
+    final app = await _open(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+    container.read(callChatProvider.notifier).set((host: container.read(activeHostProvider), sessionId: 'S0'));
+    container.read(currentSessionProvider.notifier).select('S1');
+    await app.wait(ChatController.quietAfter + const Duration(seconds: 1));
+    app.meter.reset();
+    await app.host.runTurn('S0', () => app.wait(const Duration(seconds: 1)));
+    expect(app.meter.count('item session/follow:assistant-stream'), greaterThan(0));
+    expect(app.meter.count('open session/follow'), 0);
+    container.read(callChatProvider.notifier).set(null);
     await app.close();
   });
 
