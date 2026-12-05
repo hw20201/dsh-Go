@@ -80,10 +80,6 @@ int _mixed(String s) {
 ///   几十到几百毫秒），烘好之前头像透明，好了淡入；之后同形状共用。
 /// - 系统要求减少动画时只画该状态的静止姿势，不循环、点击也不跳。
 class BotAvatar extends StatefulWidget {
-  /// Releases shared still frames when the system asks for memory. Avatars
-  /// already on screen keep their own image handles; pending bakes finish normally.
-  static void clearStillCache() => _StillCache.clear();
-
   const BotAvatar({
     super.key,
     this.id,
@@ -176,6 +172,9 @@ class BotAvatar extends StatefulWidget {
   final String? semanticLabel;
   final bool excludeFromSemantics;
 
+  /// Drops cached master images. Mounted avatars own separate handles.
+  static void clearStillCache() => _StillCache.clear();
+
   /// 按 id 选形状（稳定）。
   static BotAvatarType typeFor(String id) => BotAvatarType.values[_mixed(id) % BotAvatarType.values.length];
 
@@ -205,7 +204,6 @@ class _BotAvatarState extends State<BotAvatar> with SingleTickerProviderStateMix
   bool _listening = false;
   ui.Image? _still;
   String? _stillKey;
-  String? _stillPendingKey;
 
   BotAvatarType get _type => widget.type ?? (widget.id != null ? BotAvatar.typeFor(widget.id!) : BotAvatarType.clover);
 
@@ -293,49 +291,24 @@ class _BotAvatarState extends State<BotAvatar> with SingleTickerProviderStateMix
   }
 
   /* the still frame of the state, shared by every avatar that looks the same */
-  void _queueStillImage(BotAvatarLook look, double dpr) {
+  ui.Image? _stillImage(BotAvatarLook look, double dpr) {
     final key = '${look.id}|${widget.state.name}|${widget.size}|$dpr';
-    if (_stillKey == key && _still != null) return;
-    if (_stillPendingKey == key) return;
+    if (_stillKey == key && _still != null) return _still;
     _still?.dispose();
-    _still = null;
-    _stillKey = null;
-    _stillPendingKey = key;
-    SchedulerBinding.instance.addPostFrameCallback((_) => _bakeStill(key, look, dpr));
-  }
-
-  Future<void> _bakeStill(String key, BotAvatarLook look, double dpr) async {
-    if (!mounted || _stillPendingKey != key) return;
-    try {
-      final img = await _StillCache.get(key, () async {
-        final box = widget.size, full = box * botAvatarOverscan;
-        final rec = ui.PictureRecorder();
-        final c = Canvas(rec)..scale(dpr);
-        final rs = BotAvatarRenderState();
-        paintBotAvatar(c, box, BotAvatarPose.rest(widget.state), look, rs, dpr: dpr, still: true);
-        rs.dispose();
-        final pic = rec.endRecording();
-        try {
-          return await pic.toImage((full * dpr).ceil(), (full * dpr).ceil());
-        } finally {
-          pic.dispose();
-        }
-      });
-      if (!mounted || _stillPendingKey != key) {
-        img.dispose();
-        return;
-      }
-      _stillPendingKey = null;
-      setState(() {
-        _still = img;
-        _stillKey = key;
-      });
-    } catch (error, stack) {
-      if (_stillPendingKey == key) _stillPendingKey = null;
-      FlutterError.reportError(
-        FlutterErrorDetails(exception: error, stack: stack, library: 'bot avatar still-frame baking'),
-      );
-    }
+    _still = _StillCache.get(key, () {
+      final box = widget.size, full = box * botAvatarOverscan;
+      final rec = ui.PictureRecorder();
+      final c = Canvas(rec)..scale(dpr);
+      final rs = BotAvatarRenderState();
+      paintBotAvatar(c, box, BotAvatarPose.rest(widget.state), look, rs, dpr: dpr, still: true);
+      rs.dispose();
+      final pic = rec.endRecording();
+      final img = pic.toImageSync((full * dpr).ceil(), (full * dpr).ceil());
+      pic.dispose();
+      return img;
+    });
+    _stillKey = key;
+    return _still;
   }
 
   @override
@@ -375,11 +348,7 @@ class _BotAvatarState extends State<BotAvatar> with SingleTickerProviderStateMix
       _stillKey = null;
       painter = _LivePainter(live ? _sim.pose : BotAvatarPose.rest(widget.state), look, _rs, dpr, !live, _frame);
     } else {
-      _queueStillImage(look, dpr);
-      final still = _still;
-      painter = still == null
-          ? _LivePainter(BotAvatarPose.rest(widget.state), look, _rs, dpr, true, _frame)
-          : _StillPainter(still);
+      painter = _StillPainter(_stillImage(look, dpr)!);
     }
     Widget child = RepaintBoundary(
       child: CustomPaint(size: Size.square(box), painter: painter),
@@ -453,7 +422,6 @@ class _StillPainter extends CustomPainter {
 /// Still frames shared by every avatar that looks the same (a handle each).
 abstract final class _StillCache {
   static final _images = <String, ui.Image>{};
-  static final _pending = <String, Future<ui.Image>>{};
 
   static void clear() {
     for (final image in _images.values) {
@@ -462,31 +430,13 @@ abstract final class _StillCache {
     _images.clear();
   }
 
-  static Future<ui.Image> get(String key, Future<ui.Image> Function() make) async {
-    final cached = _images.remove(key);
-    if (cached != null) {
-      _images[key] = cached;
-      return cached.clone();
-    }
-    late final Future<ui.Image> future;
-    future = _pending.putIfAbsent(key, () async {
-      final image = await make();
-      put(key, image);
-      return image;
-    });
-    try {
-      return (await future).clone();
-    } finally {
-      if (identical(_pending[key], future)) _pending.remove(key);
-    }
-  }
-
-  static void put(String key, ui.Image image) {
-    final old = _images.remove(key);
-    old?.dispose();
-    _images[key] = image;
+  static ui.Image get(String key, ui.Image Function() make) {
+    var img = _images.remove(key);
+    img ??= make();
+    _images[key] = img;
     while (_images.length > 96) {
       _images.remove(_images.keys.first)!.dispose();
     }
+    return img.clone();
   }
 }

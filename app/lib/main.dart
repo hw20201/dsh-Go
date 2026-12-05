@@ -29,6 +29,8 @@ Future<void> _startApp() async {
   await Future.wait([AppLanguageController.load(), LaunchController.begin(), LocalPaths.load()]);
   unawaited(Feel.load());
   // MIT / OFL notices must ship with the APK, not just the sources.
+  // 声音与触感: the stored choices and the sounds, off the first frame's path.
+  unawaited(Feel.load());
   registerThirdPartyLicenses();
   registerFontLicenses();
   // The effects' shaders load now, so the first wave or metal word is not a plain fallback.
