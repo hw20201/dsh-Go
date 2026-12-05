@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 
+import 'package:dsh_client/dsh_client.dart';
 import 'package:dsh_remote/dsh_remote.dart' show RemoteTransportPolicy;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -336,6 +337,26 @@ class HostsController extends Notifier<HostsState> {
         return true;
       });
 
+  /// Replaces only the session cookie of an existing direct host, after a
+  /// token login minted a fresh one. Unlike [saveDirect], this never touches
+  /// the launch token or the Basic Auth password, so a cookie minted mid
+  /// connect cannot wipe a stored password.
+  Future<bool> updateDirectSessionCookie(
+    String id,
+    DshCookie cookie, {
+    DirectHostConfig? expected,
+    bool Function()? isCurrent,
+  }) => _writeDirect(() async {
+    await _loaded;
+    final current = state.directById(id);
+    if (current == null || (expected != null && !identical(expected, current)) || (isCurrent != null && !isCurrent())) {
+      return false;
+    }
+    await _secrets.write(DirectSecrets.sessionCookieKey(id), DirectSecrets.encodeSessionCookie(cookie));
+    ref.read(readListCredentialEpochProvider.notifier).advance();
+    return true;
+  });
+
   Future<void> _writeDirectSecrets(DirectHostConfig config, DirectSecrets secrets) async {
     Future<void> put(String key, String? value) async {
       if (value == null || value.isEmpty) {
@@ -350,6 +371,14 @@ class HostsController extends Notifier<HostsState> {
       DirectSecrets.basicAuthPasswordKey(config.id),
       config.basicAuthUser == null ? null : secrets.basicAuthPassword,
     );
+    // The session cookie is a cache, not a user-entered credential: a save
+    // that does not mention it (the host form, relay discovery) leaves the
+    // stored cookie alone instead of evicting it. It is only replaced after
+    // a token login mints a fresh one (see [updateDirectSessionCookie]).
+    final cookie = secrets.sessionCookie;
+    if (cookie != null) {
+      await _secrets.write(DirectSecrets.sessionCookieKey(config.id), DirectSecrets.encodeSessionCookie(cookie));
+    }
   }
 
   Future<DirectSecrets> loadDirectSecrets(String id) async {
@@ -364,6 +393,7 @@ class HostsController extends Notifier<HostsState> {
     return DirectSecrets(
       token: await get(DirectSecrets.tokenKey(id)),
       basicAuthPassword: await get(DirectSecrets.basicAuthPasswordKey(id)),
+      sessionCookie: DirectSecrets.tryParseSessionCookie(await get(DirectSecrets.sessionCookieKey(id))),
     );
   }
 
@@ -371,7 +401,11 @@ class HostsController extends Notifier<HostsState> {
   Future<void> removeDirect(String id) => _writeDirect(() async {
     await _loaded;
     await _persistDirect([...state.direct.where((h) => h.id != id)]);
-    for (final key in [DirectSecrets.tokenKey(id), DirectSecrets.basicAuthPasswordKey(id)]) {
+    for (final key in [
+      DirectSecrets.tokenKey(id),
+      DirectSecrets.basicAuthPasswordKey(id),
+      DirectSecrets.sessionCookieKey(id),
+    ]) {
       try {
         await _secrets.delete(key);
       } catch (_) {}

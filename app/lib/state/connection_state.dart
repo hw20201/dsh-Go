@@ -184,9 +184,10 @@ final sshTransportFactoryProvider = Provider<SshTransportFactory>((ref) => DartS
 /// Tests can replace direct login without opening a network connection.
 final directClientConnectorProvider = Provider<DirectClientConnector>(
   (ref) =>
-      ({required baseUri, required token, basicAuth}) => DshClient.connect(
+      ({required baseUri, token, cookie, basicAuth}) => DshClient.connect(
         baseUri: baseUri,
         token: token,
+        cookie: cookie,
         basicAuth: basicAuth,
         backgroundLists: true,
         startMux: false,
@@ -298,6 +299,8 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
         config: config,
         loadSecrets: () => ref.read(hostsProvider.notifier).loadDirectSecrets(config.id),
         refreshToken: ref.watch(directTokenRefresherProvider(config.id)),
+        saveSessionCookie: (cookie) =>
+            ref.read(hostsProvider.notifier).updateDirectSessionCookie(config.id, cookie, expected: config),
         connectClient: ref.read(directClientConnectorProvider),
         kicks: ref.read(networkKicksProvider),
       );
@@ -351,14 +354,13 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
             final sameUrl = ref.read(hostsProvider).directByUri(Uri.parse(credentials.url));
             if (sameUrl != null) {
               final oldSecrets = await ref.read(hostsProvider.notifier).loadDirectSecrets(sameUrl.id);
-              final linked = sameUrl.copyWith(
-                relayHostId: () => host.id,
-                relayServerUrl: () => server,
-              );
-              await ref.read(hostsProvider.notifier).saveDirect(
-                linked,
-                secrets: DirectSecrets(token: credentials.token, basicAuthPassword: oldSecrets.basicAuthPassword),
-              );
+              final linked = sameUrl.copyWith(relayHostId: () => host.id, relayServerUrl: () => server);
+              await ref
+                  .read(hostsProvider.notifier)
+                  .saveDirect(
+                    linked,
+                    secrets: DirectSecrets(token: credentials.token, basicAuthPassword: oldSecrets.basicAuthPassword),
+                  );
               return;
             }
             final config = DirectHostConfig(
