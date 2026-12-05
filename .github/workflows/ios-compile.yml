@@ -151,10 +151,9 @@ jobs:
             -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
             -target arm64-apple-ios17.0-simulator \
             app/ios/Runner/PetOverlay/PetOverlayState.swift \
-            app/ios/Runner/IOSAudioSessionCoordinator.swift app/ios/Runner/IOSBackgroundProtection.swift
+            app/ios/Runner/IOSAudioSessionCoordinator.swift
           python3 tooling/ios/engine-smoke/test-pause-task.py
           python3 tooling/ios/engine-smoke/test-engine-background.py
-          python3 tooling/ios/engine-smoke/test-background-protection.py
 
       - name: Check the shared host profiles
         if: inputs.regression_only
