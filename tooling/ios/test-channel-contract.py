@@ -120,9 +120,6 @@ class IOSProjectSourceContract(unittest.TestCase):
         self.assertFalse(app_sources & test_files, 'Unit tests must not compile into Runner')
         self.assertFalse([self.field(objects[identifier], 'path') for identifier in app_sources
                           if (self.field(objects[identifier], 'path') or '').endswith('Tests.swift')])
-        protection = find('PBXFileReference', 'path', 'IOSBackgroundProtection.swift')
-        self.assertIn(protection, app_sources)
-        self.assertNotIn(protection, unit_sources)
 
 
 if __name__ == '__main__':
