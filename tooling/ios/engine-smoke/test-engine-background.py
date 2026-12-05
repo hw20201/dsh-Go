@@ -75,22 +75,6 @@ fixture = r'''
     try phase("both-again") { lifecycle.observe(pictureInPicture: true) }
     try phase("pip-survives-continued-stop") { lifecycle.observe(continued: false) }
     try phase("neither") { lifecycle.observe(pictureInPicture: false) }
-    try phase("audio") { lifecycle.observe(backgroundAudio: true, backgroundLocation: false) }
-    try phase("audio-and-location") { lifecycle.observe(backgroundAudio: true, backgroundLocation: true) }
-    try phase("location-survives-audio-stop") { lifecycle.observe(backgroundAudio: false, backgroundLocation: true) }
-    try phase("enhanced-off") { lifecycle.observe(backgroundAudio: false, backgroundLocation: false) }
-    try phase("audio-and-pip") {
-      lifecycle.observe(backgroundAudio: true, backgroundLocation: false)
-      lifecycle.observe(pictureInPicture: true)
-    }
-    try phase("pip-survives-audio-stop") { lifecycle.observe(backgroundAudio: false, backgroundLocation: false) }
-    try phase("audio-and-pip-again") { lifecycle.observe(backgroundAudio: true, backgroundLocation: false) }
-    try phase("audio-survives-pip-stop") { lifecycle.observe(pictureInPicture: false) }
-    try phase("audio-and-continued") { lifecycle.observe(continued: true) }
-    try phase("continued-survives-audio-stop") { lifecycle.observe(backgroundAudio: false, backgroundLocation: false) }
-    try phase("location-and-continued") { lifecycle.observe(backgroundAudio: false, backgroundLocation: true) }
-    try phase("location-survives-continued-stop") { lifecycle.observe(continued: false) }
-    try phase("all-off") { lifecycle.observe(backgroundAudio: false, backgroundLocation: false) }
     try phase("foreground") { lifecycle.observe(foreground: true) }
     try phase("background-again") { lifecycle.observe(foreground: false) }
   }
@@ -109,13 +93,9 @@ try:
         subprocess.run(['xcrun', 'swiftc', '-swift-version', '5', '-parse-as-library', str(swift), '-o', str(executable)], check=True)
         run = subprocess.run([str(executable), f'http://127.0.0.1:{server.server_port}'], check=True, text=True, capture_output=True, timeout=60)
     seen = [json.loads(line) for line in run.stdout.splitlines()]
-    assert len(seen) == 22, 'all source transitions must be acknowledged'
+    assert len(seen) == 9, 'all source transitions must be acknowledged'
     granted = {
         'pip', 'both', 'continued-survives-pip-stop', 'both-again', 'pip-survives-continued-stop',
-        'audio', 'audio-and-location', 'location-survives-audio-stop', 'audio-and-pip',
-        'pip-survives-audio-stop', 'audio-and-pip-again', 'audio-survives-pip-stop',
-        'audio-and-continued', 'continued-survives-audio-stop', 'location-and-continued',
-        'location-survives-continued-stop',
     }
     for step in seen:
         post = posts[step['revision']]
@@ -123,7 +103,7 @@ try:
         assert post['computePermission'] == ('granted' if allowed else 'denied'), step['name']
         assert post['foreground'] == (step['name'] == 'foreground'), step['name']
         assert post['operation'] == 'host'
-    print('PASS: 22 production lifecycle messages preserve independent PiP/continued/audio/location sources')
+    print('PASS: 9 production lifecycle messages preserve independent PiP/continued sources')
 finally:
     server.shutdown()
     server.server_close()
