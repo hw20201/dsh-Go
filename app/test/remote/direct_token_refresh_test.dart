@@ -61,8 +61,8 @@ void main() {
           refreshes++;
           return 'new-token';
         },
-        connectClient: ({required baseUri, required token, basicAuth}) async {
-          attempts.add(token);
+        connectClient: ({required baseUri, token, cookie, basicAuth}) async {
+          attempts.add(token!);
           passwords.add(basicAuth?.password);
           if (token == 'old-token') throw const DshHttpException(401, 'rejected');
           return _client();
@@ -88,7 +88,7 @@ void main() {
             refreshes++;
             return refreshed;
           },
-          connectClient: ({required baseUri, required token, basicAuth}) async {
+          connectClient: ({required baseUri, token, cookie, basicAuth}) async {
             attempts++;
             throw const DshHttpException(401, 'rejected');
           },
@@ -110,7 +110,7 @@ void main() {
           refreshes++;
           return 'new-token';
         },
-        connectClient: ({required baseUri, required token, basicAuth}) async =>
+        connectClient: ({required baseUri, token, cookie, basicAuth}) async =>
             throw const DshHttpException(403, 'denied'),
       );
       addTearDown(link.close);
@@ -127,7 +127,7 @@ void main() {
           refreshes++;
           throw const HostLinkError(HostLinkErrorKind.unreachable, 'offline', retryable: true);
         },
-        connectClient: ({required baseUri, required token, basicAuth}) async =>
+        connectClient: ({required baseUri, token, cookie, basicAuth}) async =>
             throw const DshHttpException(401, 'rejected'),
       );
       addTearDown(link.close);
@@ -146,7 +146,7 @@ void main() {
           refreshing.complete();
           return token.future;
         },
-        connectClient: ({required baseUri, required token, basicAuth}) async {
+        connectClient: ({required baseUri, token, cookie, basicAuth}) async {
           attempts++;
           throw const DshHttpException(401, 'rejected');
         },
@@ -176,8 +176,8 @@ void main() {
           secretStoreProvider.overrideWithValue(secrets),
           relayBackendProvider.overrideWithValue(backend),
           networkKicksProvider.overrideWithValue(const Stream.empty()),
-          directClientConnectorProvider.overrideWithValue(({required baseUri, required token, basicAuth}) async {
-            attempts.add(token);
+          directClientConnectorProvider.overrideWithValue(({required baseUri, token, cookie, basicAuth}) async {
+            attempts.add(token!);
             expect(basicAuth?.password, 'password');
             if (token == 'old-token') throw const DshHttpException(401, 'rejected');
             return _client();

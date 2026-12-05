@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:dsh_client/dsh_client.dart';
 import 'package:dsh_remote/dsh_remote.dart' show normalizeServerUrl;
 
 /// Credentials received only from an authenticated Remote Host. Never log this
@@ -140,7 +142,7 @@ class DirectHostConfig {
 /// The secrets of one direct host: the DSH launch token and, when the server
 /// sits behind HTTP Basic Auth, that password. Never in SharedPreferences.
 class DirectSecrets {
-  const DirectSecrets({this.token, this.basicAuthPassword});
+  const DirectSecrets({this.token, this.basicAuthPassword, this.sessionCookie});
 
   /// DSH launch token (the `?token=` the server prints on start).
   final String? token;
@@ -148,6 +150,32 @@ class DirectSecrets {
   /// Password for [DirectHostConfig.basicAuthUser], if any.
   final String? basicAuthPassword;
 
+  /// Session cookie minted by `GET /?token=<launch token>` (see [DshCookie]):
+  /// bound to this host's authority, valid for 30 days by default, and it
+  /// survives `dsh web` restarts while the launch token changes every start.
+  /// A bearer credential like the token: secure storage only, never logged.
+  final DshCookie? sessionCookie;
+
   static String tokenKey(String hostId) => 'direct.$hostId.token';
   static String basicAuthPasswordKey(String hostId) => 'direct.$hostId.basicAuthPassword';
+  static String sessionCookieKey(String hostId) => 'direct.$hostId.sessionCookie';
+
+  /// The stored form of [cookie] (its JSON).
+  static String encodeSessionCookie(DshCookie cookie) => jsonEncode(cookie.toJson());
+
+  /// Parses a stored session cookie; null when the value is missing,
+  /// malformed, or not a `dsh-auth-` cookie, so a corrupt entry can never
+  /// log in as something else.
+  static DshCookie? tryParseSessionCookie(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final parsed = jsonDecode(raw);
+      if (parsed is! Map<String, Object?>) return null;
+      final cookie = DshCookie.fromJson(parsed);
+      if (!cookie.name.startsWith('dsh-auth-') || cookie.value.isEmpty || cookie.authority.isEmpty) return null;
+      return cookie;
+    } catch (_) {
+      return null;
+    }
+  }
 }
