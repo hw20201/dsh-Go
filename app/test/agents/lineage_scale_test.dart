@@ -58,13 +58,15 @@ void main() {
     expect(nodes[1].openable, isFalse);
     expect(nodes[1].state, AgentRunState.idle);
   });
-  test('depth and caller supplied seen set retain traversal boundaries', () {
+  test('deep lineage remains complete and caller supplied seen set prevents revisits', () {
     final sessions = <String, SessionSummary>{
       for (var i = 0; i < 12; i++) '$i': _summary('$i', parent: i == 0 ? null : '${i - 1}'),
     };
+    final expected = [for (var i = 1; i < 12; i++) '$i'];
     final nodes = buildLineage('0', sessions);
-    expect(nodes.single.flattened.map((n) => n.id), [for (var i = 1; i <= 9; i++) '$i']);
-    expect(buildLineage('0', sessions, depth: 9), isEmpty);
+    expect(nodes.single.flattened.map((n) => n.id), expected);
+    // The legacy depth argument no longer truncates real descendants.
+    expect(buildLineage('0', sessions, depth: 9).single.flattened.map((n) => n.id), expected);
     final seen = <String>{'0', '2'};
     expect(buildLineage('0', sessions, seen: seen).single.children, isEmpty);
     expect(seen, {'0', '1', '2'});

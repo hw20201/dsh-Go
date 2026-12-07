@@ -294,7 +294,8 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
   private(set) var failure: String?
   private var continuedProcessing = false
   private var pictureInPicture = false
-  var continued: Bool { continuedProcessing || pictureInPicture }
+  private var voiceCall = false
+  var continued: Bool { continuedProcessing || pictureInPicture || voiceCall }
   private var retryDelay = 1.0
   private var retry: DispatchWorkItem?
   private var task: URLSessionTask?
@@ -348,6 +349,12 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
     observed()
   }
 
+  func observe(voiceCall: Bool) {
+    guard voiceCall != self.voiceCall else { return }
+    self.voiceCall = voiceCall
+    observed()
+  }
+
   private func observed() {
     updateNative(foreground, continued)
     resetRetry()
@@ -374,7 +381,7 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
 
   func status() -> [String: Any?] {
     ["foreground": foreground, "continued": continued, "pictureInPicture": pictureInPicture,
-     "continuedProcessing": continuedProcessing, "revision": revision,
+     "continuedProcessing": continuedProcessing, "voiceCall": voiceCall, "revision": revision,
      "acknowledgedRevision": acknowledged < 0 ? nil : acknowledged, "error": failure]
   }
 
@@ -453,8 +460,8 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
     request.httpMethod = "POST"
     request.setValue(cookie, forHTTPHeaderField: "Cookie")
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    // Only actual system-backed execution counts: an active continued task or
-    // a playing, unsuspended PiP with its owned audio session. A setting alone does not.
+    // Only actual system-backed execution counts: an active voice call or continued
+    // task, or a playing, unsuspended PiP with its owned audio session. A setting alone does not.
     let foreground = self.foreground
     let continuous = !foreground && continued
     let body: [String: Any] = [
@@ -604,6 +611,24 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
       }
       let active = IOSPetOverlay.shared.isKeepingAlive
       queue.async { [self] in lifecycle.observe(pictureInPicture: active) }
+      IOSSpeechChannel.onBackgroundCallChanged = { [weak self] active in
+        guard let self else { return }
+        if !active, self.backgroundTask == .invalid, UIApplication.shared.applicationState == .background {
+          self.backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "dsh.engine.pause") { [weak self] in
+            self?.endBackgroundTask()
+          }
+        }
+        self.queue.async { [weak self] in
+          guard let self else { return }
+          self.lifecycle.observe(voiceCall: active)
+          if self.native?.currentState()["phase"] as? String != "running" {
+            DispatchQueue.main.async { [self] in self.endBackgroundTask() }
+          }
+          self.emitStatus()
+        }
+      }
+      let callActive = IOSSpeechChannel.isBackgroundCallActive
+      queue.async { [self] in lifecycle.observe(voiceCall: callActive) }
     }
     let center = NotificationCenter.default
     center.addObserver(

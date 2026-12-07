@@ -45,6 +45,9 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
   bool _obscureToken = true;
   bool _obscurePassword = true;
   bool _saving = false;
+  late bool _secretsLoaded = !_editing;
+  bool _loadingSecrets = false;
+  final _editedSecrets = <TextEditingController>{};
 
   /// A problem that isn't about one field (saving failed).
   String? _formError;
@@ -81,13 +84,17 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
   }
 
   Future<void> _loadSecrets() async {
+    if (_loadingSecrets) return;
+    setState(() {
+      _loadingSecrets = true;
+      _formError = null;
+    });
     final clean = jsonDecode(_clean) as Map<String, dynamic>;
     final controllers = [_token, _basicPassword];
     final initial = {for (final controller in controllers) controller: controller.text};
-    final edited = <TextEditingController>{};
     void trackEdits() {
       for (final controller in controllers) {
-        if (controller.text != initial[controller]) edited.add(controller);
+        if (controller.text != initial[controller]) _editedSecrets.add(controller);
       }
     }
 
@@ -96,7 +103,15 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
     }
     final DirectSecrets secrets;
     try {
-      secrets = await ref.read(hostsProvider.notifier).loadDirectSecrets(_id);
+      secrets = await ref.read(hostsProvider.notifier).loadDirectSecrets(_id, throwOnReadError: true);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _loadingSecrets = false;
+          _formError = context.l10n.remoteErrReadKey('$error');
+        });
+      }
+      return;
     } finally {
       for (final controller in controllers) {
         controller.removeListener(trackEdits);
@@ -104,17 +119,15 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
     }
     if (!mounted) return;
     setState(() {
+      _loadingSecrets = false;
+      _secretsLoaded = true;
       // Text edits (including paste and an explicit clear) win over a late
       // storage read. Selection-only changes still allow the initial load.
-      if (!edited.contains(_token)) _token.text = secrets.token ?? '';
-      if (!edited.contains(_basicPassword)) _basicPassword.text = secrets.basicAuthPassword ?? '';
+      if (!_editedSecrets.contains(_token)) _token.text = secrets.token ?? '';
+      if (!_editedSecrets.contains(_basicPassword)) _basicPassword.text = secrets.basicAuthPassword ?? '';
       // Hydrate only the original secret values in the clean baseline. Other
       // fields may have been edited while secure storage was being read.
-      _clean = jsonEncode({
-        ...clean,
-        'token': secrets.token ?? '',
-        'basicPassword': secrets.basicAuthPassword ?? '',
-      });
+      _clean = jsonEncode({...clean, 'token': secrets.token ?? '', 'basicPassword': secrets.basicAuthPassword ?? ''});
     });
   }
 
@@ -179,8 +192,7 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
     if (_errors.containsKey(field)) setState(() => _errors = {..._errors}..remove(field));
   }
 
-  DirectSecrets get _secrets =>
-      DirectSecrets(token: _token.text.trim(), basicAuthPassword: _basicPassword.text);
+  DirectSecrets get _secrets => DirectSecrets(token: _token.text.trim(), basicAuthPassword: _basicPassword.text);
 
   Future<void> _runTest() async {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -188,11 +200,7 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
     if (config == null) return;
     await _testSub?.cancel();
     await _test?.close();
-    final link = DirectHostLink(
-      config: config,
-      loadSecrets: () async => _secrets,
-      retryFirstOpen: false,
-    );
+    final link = DirectHostLink(config: config, loadSecrets: () async => _secrets, retryFirstOpen: false);
     _test = link;
     setState(() => _testStatus = const HostLinkStatus(HostLinkPhase.connecting, step: HostLinkStep.connect));
     _testSub = link.statuses.listen((s) {
@@ -259,9 +267,14 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
         ],
       ),
     );
-    if (ok != true) return;
-    await ref.read(hostsProvider.notifier).removeDirect(_id);
-    if (mounted) Navigator.of(context).pop();
+    if (ok != true || !mounted) return;
+    final removed = await ref.read(hostsProvider.notifier).removeDirect(_id);
+    if (!mounted) return;
+    if (!removed) {
+      setState(() => _formError = context.l10n.featuresDeleteFailed);
+      return;
+    }
+    Navigator.of(context).pop();
   }
 
   @override
@@ -334,7 +347,10 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
                         enableSuggestions: false,
                         enableIMEPersonalizedLearning: false,
                         keyboardType: TextInputType.visiblePassword,
-                        onChanged: (_) => _edited(_F.token),
+                        onChanged: (_) {
+                          _editedSecrets.add(_token);
+                          _edited(_F.token);
+                        },
                         decoration: InputDecoration(
                           error: _errors[_F.token] == null ? null : const SizedBox.shrink(),
                           suffixIcon: IconButton(
@@ -368,6 +384,7 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
                       label: l10n.remoteDirectBasicAuthPassword,
                       child: TextField(
                         controller: _basicPassword,
+                        onChanged: (_) => _editedSecrets.add(_basicPassword),
                         obscureText: _obscurePassword,
                         obscuringCharacter: '•',
                         autocorrect: false,
@@ -400,6 +417,10 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
                 child: Text(error, style: theme.textTheme.bodySmall?.copyWith(color: colors.danger)),
               ),
+            if (_editing && !_secretsLoaded)
+              Center(
+                child: TextButton(onPressed: _loadingSecrets ? null : _loadSecrets, child: Text(l10n.commonRetry)),
+              ),
             if (_editing)
               Center(
                 child: TextButton.icon(
@@ -429,7 +450,7 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
               children: [
                 Expanded(
                   child: FilledButton.tonalIcon(
-                    onPressed: testing || _saving ? null : _runTest,
+                    onPressed: testing || _saving || !_secretsLoaded ? null : _runTest,
                     icon: testing
                         ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(AppIcons.testConnection, size: 19),
@@ -438,7 +459,10 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton(onPressed: _saving ? null : _save, child: Text(l10n.commonSave)),
+                  child: FilledButton(
+                    onPressed: _saving || !_secretsLoaded ? null : _save,
+                    child: Text(l10n.commonSave),
+                  ),
                 ),
               ],
             ),

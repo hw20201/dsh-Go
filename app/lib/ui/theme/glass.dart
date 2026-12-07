@@ -8,6 +8,7 @@ import '../common/ui_trace.dart';
 import 'motion.dart';
 import 'shapes.dart';
 import 'surfaces.dart';
+import 'theme_style.dart';
 
 /// 玻璃表面:**模糊背后的内容 → 叠半透明填充 → 发丝描边 + 顶边高光 → 外投影**。
 ///
@@ -216,10 +217,15 @@ class _GlassSurfaceState extends State<GlassSurface> with SingleTickerProviderSt
   bool get _isStadium =>
       widget.stadium || (!widget.circle && widget.borderRadius == null && widget.tier == GlassTier.pill);
 
-  ShapeBorder get _shape {
+  ShapeBorder _shapeFor(DshThemeStyle themeStyle, TextDirection? textDirection) {
     if (widget.circle) return const CircleBorder();
     if (_isStadium) return const StadiumBorder();
-    return RoundedSuperellipseBorder(borderRadius: _radius);
+    if (themeStyle.pack == null) return RoundedSuperellipseBorder(borderRadius: _radius);
+    final resolved = _radius.resolve(textDirection);
+    final scaled = widget.borderRadius == null && widget.tier == GlassTier.card
+        ? BorderRadius.all(Radius.circular(themeStyle.cardRadius))
+        : resolved;
+    return themeStyle.shapeFor(scaled);
   }
 
   @override
@@ -234,6 +240,7 @@ class _GlassSurfaceState extends State<GlassSurface> with SingleTickerProviderSt
 
   Widget _buildGlass(BuildContext context, double settled, Widget? child) {
     final surfaces = DshSurfaces.of(context);
+    final themeStyle = DshThemeStyle.of(context);
     final s = widget.style ?? surfaces.glass(widget.tier);
     final reduce = _reduceBlur(surfaces);
     final useBlur = !reduce && (widget.blur ?? s.blurs);
@@ -241,21 +248,22 @@ class _GlassSurfaceState extends State<GlassSurface> with SingleTickerProviderSt
       uiTrace('glass', 'build', {'tier': widget.tier.name, 'blur': useBlur, 'grouped': widget.grouped});
     }
     final fill = useBlur ? Color.lerp(s.fallbackFill, s.fill, settled)! : (reduce || s.blurs ? s.fallbackFill : s.fill);
-    final shape = _shape;
     final textDirection = Directionality.maybeOf(context);
+    final shape = _shapeFor(themeStyle, textDirection);
+    final tappable = widget.onTap != null || widget.onLongPress != null;
 
     Widget content = child ?? const SizedBox.shrink();
     if (widget.padding != null) content = Padding(padding: widget.padding!, child: content);
-    if (widget.onTap != null || widget.onLongPress != null) {
-      // Press feedback on the content, not the glass: scaling a surface that
-      // blurs would re-sample what is behind it at a new size every frame.
+    if (tappable) {
+      // Scale only the content while blurring, so route motion keeps its cached
+      // backdrop. Opaque surfaces can scale as a complete shell below.
       content = Material(
         type: MaterialType.transparency,
         child: InkWell(
           customBorder: shape,
           onTap: widget.onTap,
           onLongPress: widget.onLongPress,
-          child: Pressable(behavior: HitTestBehavior.translucent, child: content),
+          child: useBlur ? Pressable(behavior: HitTestBehavior.translucent, child: content) : content,
         ),
       );
     }
@@ -280,7 +288,7 @@ class _GlassSurfaceState extends State<GlassSurface> with SingleTickerProviderSt
       content = widget.grouped
           ? BackdropFilter.grouped(filterConfig: config, enabled: sampling, child: content)
           : BackdropFilter(filterConfig: config, enabled: sampling, child: content);
-      content = _clip(content);
+      content = _clip(content, shape);
     }
 
     if (s.shadows.isNotEmpty) {
@@ -289,15 +297,21 @@ class _GlassSurfaceState extends State<GlassSurface> with SingleTickerProviderSt
         child: content,
       );
     }
+    if (tappable && !useBlur) {
+      content = Pressable(behavior: HitTestBehavior.translucent, child: content);
+    }
     return content;
   }
 
-  Widget _clip(Widget child) {
+  Widget _clip(Widget child, ShapeBorder shape) {
     if (widget.circle) return ClipOval(child: child);
     if (_isStadium) {
       return ClipRRect(borderRadius: const BorderRadius.all(Radius.circular(999)), child: child);
     }
-    return ClipRSuperellipse(borderRadius: _radius, child: child);
+    if (shape is RoundedSuperellipseBorder) {
+      return ClipRSuperellipse(borderRadius: shape.borderRadius, child: child);
+    }
+    return ClipPath(clipper: ShapeBorderClipper(shape: shape), child: child);
   }
 }
 

@@ -247,6 +247,39 @@ List<Override> agentsOverrides(
 }) => [
   hostSessionsProvider.overrideWithValue(sessions),
   teamProvider.overrideWith2((leadId) => FakeTeam(leadId, team)),
-  teamMessagesProvider.overrideWith((ref, leadId) async => TeamMessagesSnapshot(messages: messages)),
+  teamMessagesProvider.overrideWith((ref, leadId) => Stream.value(TeamMessagesSnapshot(messages: messages))),
   installedPluginsProvider.overrideWith(() => installed ?? FakeInstalled(const [])),
 ];
+
+/// DSH 0.2.2 separates the task board from the catalog. No `members` field.
+const externalId = 'external-review';
+
+Map<String, SessionSummary> sampleCatalogTeamSessions({bool enabled = true, bool tasks = true, bool unnamed = false}) {
+  final sessions = sampleAgentSessions();
+  final lead = sessions[parentId]!;
+  sessions[parentId] = _summary(
+    parentId,
+    values: {
+      ...lead.projections.values,
+      'agentTeam': {'enabled': enabled, 'tasks': tasks ? sampleTasks : const []},
+      'subagentCatalog': [
+        {'id': reviewerId, 'mode': 'continuable', if (!unnamed) 'name': 'reviewer', 'label': '审查改动'},
+        {'id': testsId, 'mode': 'continuable', 'name': 'tester', 'label': '补连点的测试'},
+        {'id': brokenId, 'mode': 'one-shot', 'label': '查 CI 日志'},
+        {'id': externalId, 'mode': 'external', 'name': 'remote', 'label': '外部审查'},
+      ],
+    },
+  );
+  final reviewer = sessions[reviewerId]!;
+  sessions[reviewerId] = _summary(
+    reviewerId,
+    parent: parentId,
+    values: {
+      ...reviewer.projections.values,
+      'subagentCatalog': [
+        {'id': nestedId, 'mode': 'continuable', 'name': 'checker', 'label': '对照官方文档'},
+      ],
+    },
+  );
+  return sessions;
+}

@@ -23,13 +23,18 @@ import '../providers/support.dart' show goldenTall, settle;
 import '../shell/golden_harness.dart' show goldenApp, loadGoldenFonts;
 import 'support.dart';
 
-List<Override> _overrides({TeamSnapshot? team, FakeInstalled? installed, String session = parentId}) => [
+List<Override> _overrides({
+  TeamSnapshot? team,
+  FakeInstalled? installed,
+  String session = parentId,
+  Map<String, SessionSummary>? sessions,
+}) => [
   activeConnectionProvider.overrideWithValue(AsyncData<HostConnection?>(fakeConnection)),
   currentSessionProvider.overrideWith(() => FixedSession(session)),
   modelCatalogProvider.overrideWith((ref) async => testCatalog),
   localSafeModeProvider.overrideWithValue(false),
   ...agentsOverrides(
-    sampleAgentSessions(withTeam: team != null),
+    sessions ?? sampleAgentSessions(withTeam: team != null),
     team: team,
     messages: sampleMessages(),
     installed: installed,
@@ -41,6 +46,7 @@ Future<ProviderContainer> _pump(
   TeamSnapshot? team,
   FakeInstalled? installed,
   Widget? home,
+  Map<String, SessionSummary>? sessions,
 }) async {
   await tester.runAsync(loadGoldenFonts);
   tester.view.devicePixelRatio = 2;
@@ -50,7 +56,7 @@ Future<ProviderContainer> _pump(
     goldenApp(
       home: home ?? const TeamPage(),
       brightness: Brightness.light,
-      overrides: _overrides(team: team, installed: installed),
+      overrides: _overrides(team: team, installed: installed, sessions: sessions),
     ),
   );
   await settle(tester);
@@ -102,6 +108,53 @@ void main() {
     expect(find.byType(TeamPage), findsNothing);
     expect(container.read(currentSessionProvider), testsId);
     expect(fakeConnection.client.subagentRoute(testsId)?.parentSessionId, parentId);
+  });
+
+  testWidgets('current catalog roster shows counts, activity, tasks and external read-only rows', (tester) async {
+    final sessions = sampleCatalogTeamSessions();
+    final team = sessions[parentId]!.projections.agentTeam!;
+    final container = await _pump(tester, team: team, sessions: sessions);
+    expect(find.text('6'), findsOneWidget);
+    expect(find.text('reviewer/checker'), findsOneWidget);
+    expect(find.text('1 位成员在工作'), findsOneWidget);
+    await tester.ensureVisible(find.text('remote'));
+    await tester.tap(find.text('remote'));
+    await settle(tester);
+    expect(container.read(currentSessionProvider), parentId);
+    expect(fakeConnection.client.subagentRoute(externalId), isNull);
+    final tasks = find.descendant(of: find.byWidgetPredicate((w) => w is SegmentedPill), matching: find.text('任务'));
+    await tester.ensureVisible(tasks);
+    await tester.tap(tasks);
+    await settle(tester);
+    expect(find.text('待办 · 2'), findsOneWidget);
+    expect(find.text('进行中 · 1'), findsOneWidget);
+    expect(find.text('完成 · 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a nested current member opens through its direct parent', (tester) async {
+    final sessions = sampleCatalogTeamSessions();
+    final container = await _pump(
+      tester,
+      team: sessions[parentId]!.projections.agentTeam!,
+      sessions: sessions,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: TextButton(onPressed: () => Navigator.of(context).push(TeamPage.route()), child: const Text('open')),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    await tester.tap(find.text('reviewer/checker'));
+    await settle(tester);
+    expect(find.byType(TeamPage), findsNothing);
+    expect(container.read(currentSessionProvider), nestedId);
+    expect(fakeConnection.client.subagentRoute(nestedId)?.parentSessionId, reviewerId);
+    expect(fakeConnection.client.subagentRoute(nestedId)?.mode, SubagentMode.continuable);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('team tabs have three equal segments without duplicate counts', (tester) async {

@@ -85,6 +85,14 @@ class RuntimeController private constructor(private val app: Context) {
     }
 
 
+    /** No engine origin is current; completion may only retire the prepared invocation in memory. */
+    internal fun <T> completePhoneSkill(origin: PhoneSkillOrigin, work: (Boolean) -> T): CompletableFuture<T> {
+        val result = CompletableFuture<T>()
+        try { result.complete(work(false)) }
+        catch (e: Exception) { result.completeExceptionally(e) }
+        return result
+    }
+
     internal fun readPhoneSkillBundle(origin: PhoneSkillOrigin, name: String, revision: String?,
         descriptors: Map<String, PhoneSkillRoute.Descriptor>,
         onDone: (PhoneSkillBundleReader.Read) -> Unit) {

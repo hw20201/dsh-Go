@@ -22,10 +22,11 @@ import 'support.dart';
 enum _Read { failed, closed, empty, message }
 
 class _Client extends DshClient {
-  _Client({this.prefix = 'SYNTHETIC', this.defaultRead = _Read.message})
+  _Client({this.prefix = 'SYNTHETIC', this.defaultRead = _Read.message, this.currentProtocol = false})
     : super(DshConnection(Uri.parse('http://127.0.0.1:9')));
 
   final String prefix;
+  final bool currentProtocol;
   _Read defaultRead;
   final modes = <String, _Read>{};
   final calls = <String, int>{};
@@ -40,7 +41,7 @@ class _Client extends DshClient {
       final mode = modes[sessionId] ?? defaultRead;
       if (mode == _Read.failed) throw StateError('SYNTHETIC member read failure');
       if (mode == _Read.closed) return;
-      final order = {parentId: 1, reviewerId: 3, testsId: 2}[sessionId]!;
+      final order = {parentId: 1, reviewerId: 3, testsId: 2, nestedId: 4, brokenId: 5}[sessionId]!;
       yield SessionSnapshotEvent.fromJson(sessionId, {
         'cursor': mode == _Read.empty ? -1 : order,
         'hasMore': false,
@@ -56,9 +57,12 @@ class _Client extends DshClient {
                   'id': 'm$order',
                   'role': 'user',
                   'content': [
+                    if (currentProtocol) {'type': 'text', 'text': 'Agent lead sent a message: '},
                     {'type': 'text', 'text': '$prefix $sessionId'},
                   ],
-                  'source': {'kind': 'team-message', 'senderId': parentId, 'senderName': 'lead'},
+                  'source': currentProtocol
+                      ? {'kind': 'agent-message', 'senderSessionId': parentId, 'form': 'relay'}
+                      : {'kind': 'team-message', 'senderId': parentId, 'senderName': 'lead'},
                 },
               },
             },
@@ -84,9 +88,11 @@ final _selectedConnection = NotifierProvider<_SelectedConnection, HostConnection
   () => throw UnimplementedError('test override required'),
 );
 
-Future<ProviderContainer> _open(WidgetTester tester, _Client client) async {
+Future<ProviderContainer> _open(WidgetTester tester, _Client client, {bool catalog = false}) async {
   addTearDown(client.close);
   usePhoneView(tester);
+  final sessions = catalog ? sampleCatalogTeamSessions() : sampleAgentSessions(withTeam: true);
+  final team = catalog ? sessions[parentId]!.projections.agentTeam! : sampleTeam();
   await tester.pumpWidget(
     goldenApp(
       brightness: Brightness.light,
@@ -97,8 +103,8 @@ Future<ProviderContainer> _open(WidgetTester tester, _Client client) async {
         currentSessionProvider.overrideWith(() => FixedSession(parentId)),
         modelCatalogProvider.overrideWith((ref) async => testCatalog),
         localSafeModeProvider.overrideWithValue(false),
-        hostSessionsProvider.overrideWithValue(sampleAgentSessions(withTeam: true)),
-        teamProvider.overrideWith2((leadId) => FakeTeam(leadId, sampleTeam())),
+        hostSessionsProvider.overrideWithValue(sessions),
+        teamProvider.overrideWith2((leadId) => FakeTeam(leadId, team)),
         installedPluginsProvider.overrideWith(() => FakeInstalled(const [])),
       ],
     ),
@@ -202,6 +208,19 @@ void main() {
     expect(find.text(appL10n.botsMessagesReadFailed), findsNothing);
     expect(find.text(appL10n.botsNoMemberMessages), findsNothing);
     _expectCalls(client, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('catalog-only board reads nested inboxes and skips external executions', (tester) async {
+    final client = _Client(currentProtocol: true);
+    await _open(tester, client, catalog: true);
+    expect(client.calls.keys.toSet(), {parentId, reviewerId, testsId, nestedId, brokenId});
+    expect(client.subagentRoute(nestedId)?.parentSessionId, reviewerId);
+    expect(client.subagentRoute(brokenId)?.mode, SubagentMode.oneShot);
+    expect(client.subagentRoute(externalId), isNull);
+    expect(find.text('SYNTHETIC $nestedId'), findsOneWidget);
+    expect(find.text(appL10n.botsMessagesReadFailed), findsNothing);
+    expect(client.finished, client.calls);
     expect(tester.takeException(), isNull);
   });
 

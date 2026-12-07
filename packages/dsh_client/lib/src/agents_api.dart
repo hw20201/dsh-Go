@@ -2,10 +2,10 @@
 ///
 /// * **Subagents** (`@deepseek-ai/dsh-client-ui-subagent`): the parent-owned
 ///   `subagentCatalog` projection, the child's `subagentTiming` and `subagent`
-///   identity projections, and continuing a continuable child through its
-///   exact parent (`subagents/prompt`, `subagents/interruptByParent`).
-/// * **Agent teams** (`@deepseek-ai/dsh-experimental-client-ui-agent-team`):
-///   the Lead Session's `agentTeam` projection (roster and shared task board)
+///   identity projections, browser continuation (`subagents/prompt`) and
+///   interruption (`subagents/interruptByUser`). Browsing retains the parent.
+/// * **Agent teams** (`@deepseek-ai/dsh-client-ui-agent-team`):
+///   the Lead Session's `agentTeam` task board (with historical roster support)
 ///   and the team messages members receive in their inboxes.
 ///
 /// A subagent Session is owned by subagent routing: `session/follow`,
@@ -46,13 +46,21 @@ enum SubagentMode {
   const SubagentMode(this.wire);
   final String wire;
 
-  static SubagentMode parse(Object? value) =>
-      values.firstWhere((m) => m.wire == value, orElse: () => SubagentMode.unknown);
+  static SubagentMode parse(Object? value) => values.firstWhere(
+    (m) => m.wire == value,
+    orElse: () => SubagentMode.unknown,
+  );
 }
 
 /// One direct child in a parent's `subagentCatalog` projection.
 class SubagentCatalogEntry {
-  const SubagentCatalogEntry({required this.id, required this.mode, this.label, this.createdAt});
+  const SubagentCatalogEntry({
+    required this.id,
+    required this.mode,
+    this.label,
+    this.name,
+    this.createdAt,
+  });
 
   static SubagentCatalogEntry? fromJson(Object? json) {
     final map = asMap(json);
@@ -63,6 +71,7 @@ class SubagentCatalogEntry {
       id: id,
       mode: SubagentMode.parse(map['mode']),
       label: label == null || label.isEmpty ? null : label,
+      name: asString(map['name']),
       createdAt: asEpochMs(map['createdAt']),
     );
   }
@@ -78,13 +87,21 @@ class SubagentCatalogEntry {
 
   /// Durable creation label (the `description` the parent gave the task).
   final String? label;
+
+  /// Stable name among this parent's children; absent on historical entries.
+  final String? name;
   final DateTime? createdAt;
 }
 
 /// The child's `subagentTiming` projection: active-turn time and whether the
 /// latest closed turn completed normally.
 class SubagentTiming {
-  const SubagentTiming({this.settled = Duration.zero, this.activeSince, this.activeThrough, this.lastTurnCompleted});
+  const SubagentTiming({
+    this.settled = Duration.zero,
+    this.activeSince,
+    this.activeThrough,
+    this.lastTurnCompleted,
+  });
 
   static SubagentTiming? fromJson(Object? json) {
     final map = asMap(json);
@@ -116,7 +133,8 @@ class SubagentTiming {
   Duration get total {
     final since = activeSince;
     final through = activeThrough;
-    if (since == null || through == null || through.isBefore(since)) return settled;
+    if (since == null || through == null || through.isBefore(since))
+      return settled;
     return settled + through.difference(since);
   }
 }
@@ -130,7 +148,10 @@ class SubagentIdentity {
     final map = asMap(json);
     if (map == null) return null;
     final label = asString(map['label'])?.trim();
-    return SubagentIdentity(SubagentMode.parse(map['mode']), label == null || label.isEmpty ? null : label);
+    return SubagentIdentity(
+      SubagentMode.parse(map['mode']),
+      label == null || label.isEmpty ? null : label,
+    );
   }
 
   final SubagentMode mode;
@@ -151,8 +172,11 @@ class SubagentAddress {
   final String childSessionId;
   final SubagentMode mode;
 
-  SubagentAddress withMode(SubagentMode mode) =>
-      SubagentAddress(parentSessionId: parentSessionId, childSessionId: childSessionId, mode: mode);
+  SubagentAddress withMode(SubagentMode mode) => SubagentAddress(
+    parentSessionId: parentSessionId,
+    childSessionId: childSessionId,
+    mode: mode,
+  );
 
   Map<String, Object?> toJson() => {
     'kind': 'subagent',
@@ -189,12 +213,15 @@ final class SubagentReadOnlyException implements Exception {
 /// Typed readers for the multi-agent projections.
 extension AgentProjections on SessionProjections {
   /// Direct children (`subagentCatalog`); null when the projection is absent.
-  List<SubagentCatalogEntry>? get subagentCatalog =>
-      has('subagentCatalog') ? SubagentCatalogEntry.listFrom(values['subagentCatalog']) : null;
+  List<SubagentCatalogEntry>? get subagentCatalog => has('subagentCatalog')
+      ? SubagentCatalogEntry.listFrom(values['subagentCatalog'])
+      : null;
 
-  SubagentTiming? get subagentTiming => SubagentTiming.fromJson(values['subagentTiming']);
+  SubagentTiming? get subagentTiming =>
+      SubagentTiming.fromJson(values['subagentTiming']);
 
-  SubagentIdentity? get subagentIdentity => SubagentIdentity.fromJson(values['subagent']);
+  SubagentIdentity? get subagentIdentity =>
+      SubagentIdentity.fromJson(values['subagent']);
 
   /// The Team rooted at this Session; null when the Agent Teams bundle is off
   /// (no such projection) or the value is unreadable.
@@ -208,7 +235,8 @@ extension AgentProjections on SessionProjections {
 final Expando<Map<String, SubagentAddress>> _routes = Expando('subagentRoutes');
 
 extension SubagentsApi on DshClient {
-  Map<String, SubagentAddress> get _table => _routes[this] ??= <String, SubagentAddress>{};
+  Map<String, SubagentAddress> get _table =>
+      _routes[this] ??= <String, SubagentAddress>{};
 
   /// Addresses [address]'s child through its parent from now on (follow,
   /// history, prompt, cancel). A known mode is never downgraded to unknown.
@@ -228,13 +256,15 @@ extension SubagentsApi on DshClient {
 
   /// The durable `address` for `session/follow` and `session/page`.
   Map<String, Object?> sessionAddressOf(String sessionId) =>
-      _table[sessionId]?.toJson() ?? {'kind': 'session', 'sessionId': sessionId};
+      _table[sessionId]?.toJson() ??
+      {'kind': 'session', 'sessionId': sessionId};
 
   /// After [error] from a plain-addressed read of [sessionId]: when the Host
   /// says the Session belongs to subagent routing, finds its parent in
   /// `session/list` and routes it. True when a new route was added (retry).
   Future<bool> adoptSubagentRoute(String sessionId, Object error) async {
-    if (error is! DshRemoteException || error.code != 'session/agent-busy') return false;
+    if (error is! DshRemoteException || error.code != 'session/agent-busy')
+      return false;
     if (_table.containsKey(sessionId)) return false;
     try {
       final sessions = await listSessions();
@@ -260,7 +290,8 @@ extension SubagentsApi on DshClient {
   /// Resolves an unknown route mode from the child's `subagent` identity.
   Future<SubagentAddress> resolveSubagentMode(SubagentAddress route) async {
     if (route.mode != SubagentMode.unknown) return route;
-    final identity = (await projections(route.childSessionId))?.subagentIdentity;
+    final identity = (await projections(route.childSessionId))
+        ?.subagentIdentity;
     if (identity == null || identity.mode == SubagentMode.unknown) return route;
     final resolved = route.withMode(identity.mode);
     routeSubagent(resolved);
@@ -285,13 +316,13 @@ extension SubagentsApi on DshClient {
       throw const SubagentReadOnlyException('一次性子代理只能查看记录');
     }
     final id = requestId ?? uuidV4();
-    try {
+    Future<void> deliver({bool legacy = false}) async {
       await rpc.call('subagents/prompt', {
         'request': {
           'requestId': id,
-          'parentSessionId': resolved.parentSessionId,
           'childSessionId': resolved.childSessionId,
-          'mode': SubagentMode.continuable.wire,
+          if (legacy) 'parentSessionId': resolved.parentSessionId,
+          if (legacy) 'mode': SubagentMode.continuable.wire,
           'delivery': mode.wire,
           'content': [
             if (text.isNotEmpty) {'type': 'text', 'text': text},
@@ -300,21 +331,54 @@ extension SubagentsApi on DshClient {
           'clientTimeZone': ?timeZone,
         },
       });
+    }
+
+    try {
+      try {
+        await deliver();
+      } on DshRemoteException catch (error) {
+        // Older codecs require the direct parent and mode. These validation
+        // refusals precede dispatch; never replay an unknown delivery outcome.
+        if (!const {
+          'gateway/arguments-invalid',
+          'gateway/input-invalid',
+        }.contains(error.code))
+          rethrow;
+        await deliver(legacy: true);
+      }
     } on DshRemoteException catch (e) {
       throw switch (e.code) {
-        'subagent/parent-unavailable' => const SubagentReadOnlyException('上级对话不在运行，回到上级对话后再继续'),
-        'subagent/not-resumable' => const SubagentReadOnlyException('这个子代理不能继续对话'),
+        'subagent/parent-unavailable' => const SubagentReadOnlyException(
+          '上级对话不在运行，回到上级对话后再继续',
+        ),
+        'subagent/not-resumable' => const SubagentReadOnlyException(
+          '这个子代理不能继续对话',
+        ),
         _ => e,
       };
     }
     return id;
   }
 
-  /// `subagents/interruptByParent`: stops a continuable child's current turn
-  /// (an idle or finished child is an accepted no-op).
+  /// Stops the child's current turn. An absent or idle child is an accepted
+  /// no-op. Legacy Hosts without the user endpoint retain parent routing.
   Future<void> interruptSubagent(SubagentAddress route) async {
     final resolved = await resolveSubagentMode(route);
     if (resolved.mode == SubagentMode.oneShot) return;
+    try {
+      await rpc.call('subagents/interruptByUser', {
+        'childSessionId': resolved.childSessionId,
+      });
+      return;
+    } on DshHttpException catch (error) {
+      if (error.statusCode != 404) rethrow;
+    } on DshRemoteException catch (error) {
+      if (!const {
+        'gateway/method-unavailable',
+        'gateway/invocation-unavailable',
+      }.contains(error.code))
+        rethrow;
+    }
     await rpc.call('subagents/interruptByParent', {
       'childSessionId': resolved.childSessionId,
       'parentSessionId': resolved.parentSessionId,
@@ -329,7 +393,13 @@ extension SubagentsApi on DshClient {
 
 /// One roster row of the `agentTeam` projection.
 class TeamMember {
-  const TeamMember({required this.id, required this.name, required this.lead, required this.phase, this.error});
+  const TeamMember({
+    required this.id,
+    required this.name,
+    required this.lead,
+    required this.phase,
+    this.error,
+  });
 
   static TeamMember? fromJson(Object? json) {
     final map = asMap(json);
@@ -384,7 +454,7 @@ class TeamTask {
       subject: asString(map['subject']) ?? id,
       description: asString(map['description']) ?? '',
       status: status,
-      ownerName: asString(map['ownerName']),
+      ownerName: asString(map['ownerName']) ?? asString(map['ownerId']),
       ready: map['ready'] == true,
       blockedBy: asStringList(map['blockedBy']),
       writeScopes: asStringList(map['writeScopes']),
@@ -413,22 +483,34 @@ class TeamTask {
 
 /// The `agentTeam` projection of a Lead Session.
 class TeamSnapshot {
-  const TeamSnapshot({this.members = const [], this.tasks = const [], this.failure});
+  const TeamSnapshot({
+    this.members = const [],
+    this.tasks = const [],
+    this.enabled = true,
+    this.failure,
+  });
 
   static TeamSnapshot? fromJson(Object? json) {
     final map = asMap(json);
     if (map == null) return null;
     return TeamSnapshot(
-      members: [for (final m in asListOrEmpty(map['members'])) ?TeamMember.fromJson(m)],
-      tasks: [for (final t in asListOrEmpty(map['tasks'])) ?TeamTask.fromJson(t)],
+      members: [
+        for (final m in asListOrEmpty(map['members'])) ?TeamMember.fromJson(m),
+      ],
+      tasks: [
+        for (final t in asListOrEmpty(map['tasks'])) ?TeamTask.fromJson(t),
+      ],
+      enabled: asBool(map['enabled']) ?? true,
       failure: asString(map['failure']),
     );
   }
 
   static const empty = TeamSnapshot();
 
+  /// Legacy roster only. Current Hosts publish members in `subagentCatalog`.
   final List<TeamMember> members;
   final List<TeamTask> tasks;
+  final bool enabled;
 
   /// The first rejected persisted Team record; members and tasks then stay at
   /// the last valid state.
@@ -465,7 +547,9 @@ class TeamMessage {
   /// Seq in the recipient's log.
   final int seq;
 
-  static final _prefix = RegExp(r'^Team message from (.+?):\s*$');
+  static final _prefix = RegExp(
+    r'^(?:Team message from (.+?):|Agent (.+?) sent a message:)\s*$',
+  );
 
   /// Reads a team message out of a recipient's `user/message`; null for
   /// anything else.
@@ -473,13 +557,17 @@ class TeamMessage {
     if (event is! UserMessageEvent) return null;
     final message = event.message;
     final source = message.source;
-    if (source.kind != 'agent-message' && source.kind != 'team-message') return null;
-    final texts = message.parts.whereType<TextPart>().map((p) => p.text).toList();
+    if (source.kind != 'agent-message' && source.kind != 'team-message')
+      return null;
+    final texts = message.parts
+        .whereType<TextPart>()
+        .map((p) => p.text)
+        .toList();
     String? name = asString(source.raw['senderName']);
     if (texts.isNotEmpty) {
       final match = _prefix.firstMatch(texts.first.trim());
       if (match != null) {
-        name ??= match.group(1);
+        name ??= match.group(1) ?? match.group(2);
         texts.removeAt(0);
       } else if (source.kind == 'agent-message' && name == null) {
         // A plain adjacent-agent message (subagent control), not a team one.
@@ -490,7 +578,9 @@ class TeamMessage {
     if (body.isEmpty) return null;
     return TeamMessage(
       recipientId: recipientId,
-      senderId: asString(source.raw['senderSessionId']) ?? asString(source.raw['senderId']),
+      senderId:
+          asString(source.raw['senderSessionId']) ??
+          asString(source.raw['senderId']),
       senderName: name,
       text: body,
       time: event.time,

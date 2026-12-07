@@ -5,7 +5,10 @@ import 'package:test/test.dart';
 
 import 'support/fake_dsh.dart';
 
-const fastMux = MuxOptions(readyTimeout: Duration(seconds: 2), retryCaps: [Duration(milliseconds: 20)]);
+const fastMux = MuxOptions(
+  readyTimeout: Duration(seconds: 2),
+  retryCaps: [Duration(milliseconds: 20)],
+);
 
 Map<String, Object?> ok(Object? value) => {'ok': true, 'value': value};
 
@@ -65,7 +68,12 @@ List<Object?> _list() => [
       'values': {
         'title': '修复登录',
         'subagentCatalog': [
-          {'mode': 'continuable', 'label': 'review the diff', 'id': _child, 'createdAt': 1792822153432},
+          {
+            'mode': 'continuable',
+            'label': 'review the diff',
+            'id': _child,
+            'createdAt': 1792822153432,
+          },
         ],
       },
     },
@@ -82,7 +90,11 @@ List<Object?> _list() => [
       'kind': 'cached',
       'asOfSeq': 21,
       'values': {
-        'subagent': {'mode': 'continuable', 'label': 'review the diff', 'seq': 0},
+        'subagent': {
+          'mode': 'continuable',
+          'label': 'review the diff',
+          'seq': 0,
+        },
         'subagentTiming': {'settledMs': 51, 'lastTurnCompleted': true},
       },
     },
@@ -96,7 +108,11 @@ void main() {
   tearDown(() async => host.close());
 
   Future<DshClient> connect() async {
-    final client = await DshClient.connect(baseUri: host.baseUri, token: FakeDsh.token, muxOptions: fastMux);
+    final client = await DshClient.connect(
+      baseUri: host.baseUri,
+      token: FakeDsh.token,
+      muxOptions: fastMux,
+    );
     addTearDown(client.close);
     return client;
   }
@@ -108,7 +124,10 @@ void main() {
       expect(catalog.single.id, _child);
       expect(catalog.single.mode, SubagentMode.continuable);
       expect(catalog.single.label, 'review the diff');
-      expect(catalog.single.createdAt, DateTime.fromMillisecondsSinceEpoch(1792822153432));
+      expect(
+        catalog.single.createdAt,
+        DateTime.fromMillisecondsSinceEpoch(1792822153432),
+      );
       final child = rows.last.projections;
       expect(child.subagentIdentity!.mode, SubagentMode.continuable);
       expect(child.subagentTiming!.lastTurnCompleted, isTrue);
@@ -126,7 +145,12 @@ void main() {
         'agentTeam': {
           'members': [
             {'id': _parent, 'name': 'lead', 'role': 'lead', 'phase': 'active'},
-            {'id': _child, 'name': 'reviewer', 'role': 'teammate', 'phase': 'active'},
+            {
+              'id': _child,
+              'name': 'reviewer',
+              'role': 'teammate',
+              'phase': 'active',
+            },
           ],
           'tasks': [
             {
@@ -151,8 +175,39 @@ void main() {
       expect(const SessionProjections(1, {}).agentTeam, isNull);
     });
 
+    test('current catalog names and task-only board keep mode and historical owners', () {
+      final projections = SessionProjections(5, {
+        'subagentCatalog': [
+          {
+            'id': _child,
+            'mode': 'continuable',
+            'name': 'reviewer',
+            'label': 'Check changes',
+          },
+        ],
+        'agentTeam': {
+          'enabled': false,
+          'tasks': [
+            {
+              'id': 'task-1',
+              'subject': 'Review',
+              'status': 'pending',
+              'ownerId': _child,
+            },
+          ],
+        },
+      });
+      expect(projections.subagentCatalog!.single.name, 'reviewer');
+      expect(projections.agentTeam!.enabled, isFalse);
+      expect(projections.agentTeam!.members, isEmpty);
+      expect(projections.agentTeam!.tasks.single.ownerName, _child);
+    });
+
     test('team messages: relay source with the Team prefix, not plain agent messages', () {
-      SessionLogEvent message(Map<String, Object?> source, List<String> texts) => SessionLogEvent.fromJson({
+      SessionLogEvent message(
+        Map<String, Object?> source,
+        List<String> texts,
+      ) => SessionLogEvent.fromJson({
         'seq': 7,
         'time': 1792822300000,
         'type': 'user/message',
@@ -168,7 +223,11 @@ void main() {
       final team = TeamMessage.fromEvent(
         _child,
         message(
-          {'kind': 'agent-message', 'form': 'relay', 'senderSessionId': _parent},
+          {
+            'kind': 'agent-message',
+            'form': 'relay',
+            'senderSessionId': _parent,
+          },
           ['Team message from lead:', 'Please review the login fix.'],
         ),
       )!;
@@ -178,17 +237,61 @@ void main() {
       expect(team.text, 'Please review the login fix.');
       expect(team.seq, 7);
 
+      final current = TeamMessage.fromEvent(
+        _child,
+        message(
+          {
+            'kind': 'agent-message',
+            'form': 'relay',
+            'senderSessionId': _parent,
+          },
+          [
+            'Agent reviewer/checker sent a message: ',
+            'Reviewed the nested changes.',
+          ],
+        ),
+      )!;
+      expect(current.senderName, 'reviewer/checker');
+      expect(current.text, 'Reviewed the nested changes.');
       expect(
         TeamMessage.fromEvent(
-          _parent,
-          message({'kind': 'agent-message', 'form': 'relay', 'senderSessionId': _child}, ['done, see diff']),
+          _child,
+          message(
+            {'kind': 'user'},
+            ['Agent reviewer sent a message: ', 'not a relay'],
+          ),
         ),
         isNull,
       );
-      expect(TeamMessage.fromEvent(_parent, message({'kind': 'user'}, ['hi'])), isNull);
+
+      expect(
+        TeamMessage.fromEvent(
+          _parent,
+          message(
+            {
+              'kind': 'agent-message',
+              'form': 'relay',
+              'senderSessionId': _child,
+            },
+            ['done, see diff'],
+          ),
+        ),
+        isNull,
+      );
+      expect(
+        TeamMessage.fromEvent(_parent, message({'kind': 'user'}, ['hi'])),
+        isNull,
+      );
       final legacy = TeamMessage.fromEvent(
         _parent,
-        message({'kind': 'team-message', 'senderId': _child, 'senderName': 'reviewer'}, ['looks good']),
+        message(
+          {
+            'kind': 'team-message',
+            'senderId': _child,
+            'senderName': 'reviewer',
+          },
+          ['looks good'],
+        ),
       )!;
       expect(legacy.senderName, 'reviewer');
       expect(legacy.text, 'looks good');
@@ -196,10 +299,12 @@ void main() {
   });
 
   group('routing', () {
-    test('a routed child follows, pages, prompts and stops through its parent', () async {
+    test('a current child browses through its parent and controls the child directly', () async {
       final requests = <Map<String, Object?>>[];
       host.onOpen = (socket, streamId, endpoint, payload) {
-        requests.add(((payload['args'] as Map)['request'] as Map).cast<String, Object?>());
+        requests.add(
+          ((payload['args'] as Map)['request'] as Map).cast<String, Object?>(),
+        );
         socket.item(streamId, _childSnapshot());
       };
       Map<String, Object?>? promptArgs;
@@ -209,7 +314,7 @@ void main() {
         promptArgs = args;
         return ok({'messageId': 'msg-9'});
       };
-      host.handlers['subagents/interruptByParent'] = (args) {
+      host.handlers['subagents/interruptByUser'] = (args) {
         interruptArgs = args;
         return ok({'accepted': true});
       };
@@ -220,10 +325,16 @@ void main() {
 
       final client = await connect();
       client.routeSubagent(
-        const SubagentAddress(parentSessionId: _parent, childSessionId: _child, mode: SubagentMode.continuable),
+        const SubagentAddress(
+          parentSessionId: _parent,
+          childSessionId: _child,
+          mode: SubagentMode.continuable,
+        ),
       );
       // An unknown mode never downgrades a known one.
-      client.routeSubagent(const SubagentAddress(parentSessionId: _parent, childSessionId: _child));
+      client.routeSubagent(
+        const SubagentAddress(parentSessionId: _parent, childSessionId: _child),
+      );
       expect(client.subagentRoute(_child)!.mode, SubagentMode.continuable);
 
       final first = Completer<SessionSnapshotEvent>();
@@ -240,98 +351,241 @@ void main() {
       });
 
       await client.history(_child, throughSeq: 0);
-      expect(((pageArgs!['request'] as Map)['address'] as Map)['kind'], 'subagent');
+      expect(
+        ((pageArgs!['request'] as Map)['address'] as Map)['kind'],
+        'subagent',
+      );
 
       final id = await client.prompt(_child, '再检查一遍', mode: PromptMode.steer);
       final request = promptArgs!['request'] as Map;
       expect(request['requestId'], id);
-      expect(request['parentSessionId'], _parent);
+      expect(request.containsKey('parentSessionId'), isFalse);
       expect(request['childSessionId'], _child);
-      expect(request['mode'], 'continuable');
+      expect(request.containsKey('mode'), isFalse);
       expect(request['delivery'], 'steer');
       expect(request['content'], [
         {'type': 'text', 'text': '再检查一遍'},
       ]);
-      expect(host.rpcCalls.any((c) => c['method'] == 'session/prompt'), isFalse);
+      expect(
+        host.rpcCalls.any((c) => c['method'] == 'session/prompt'),
+        isFalse,
+      );
 
       await client.cancel(_child);
-      expect(interruptArgs, {'childSessionId': _child, 'parentSessionId': _parent, 'mode': 'continuable'});
+      expect(interruptArgs, {'childSessionId': _child});
     });
 
-    test('an unrouted child is adopted from session/list after session/agent-busy', () async {
-      final addresses = <Object?>[];
-      host.onOpen = (socket, streamId, endpoint, payload) {
-        final address = ((payload['args'] as Map)['request'] as Map)['address'] as Map;
-        addresses.add(address);
-        if (address['kind'] == 'session') {
-          socket.send({
-            'type': 'error',
-            'streamId': streamId,
+    test('legacy validation and absent interrupt endpoint use exact parent compatibility', () async {
+      final prompts = <Map<String, Object?>>[];
+      host.handlers['subagents/prompt'] = (args) {
+        final request = (args['request'] as Map).cast<String, Object?>();
+        prompts.add(request);
+        if (!request.containsKey('parentSessionId')) {
+          return {
+            'ok': false,
             'error': {
-              'code': 'session/agent-busy',
-              'message': 'subagent Sessions require their durable parent address',
-              'details': {'reason': 'use subagent delivery for this child session'},
+              'code': 'gateway/input-invalid',
+              'message': 'parent required',
             },
-          });
-        } else {
-          socket.item(streamId, _childSnapshot());
+          };
         }
+        return ok({'messageId': request['requestId']});
       };
-      host.handlers['session/list'] = (_) => ok({'items': _list()});
-      final client = await connect();
-      final first = Completer<SessionSnapshotEvent>();
-      final sub = client
-          .watch(_child)
-          .listen(
-            (e) {
-              if (e is SessionSnapshotEvent && !first.isCompleted) first.complete(e);
-            },
-            onError: (Object e) {
-              if (!first.isCompleted) first.completeError(e);
-            },
-          );
-      addTearDown(sub.cancel);
-      final snapshot = await first.future.timeout(const Duration(seconds: 5));
-      expect(snapshot.header.origin, 'subagent');
-      expect(addresses.map((a) => (a as Map)['kind']), ['session', 'subagent']);
-      expect(client.subagentRoute(_child)!.mode, SubagentMode.continuable);
-    });
-
-    test('one-shot children and an offline parent refuse with a readable reason', () async {
-      host.handlers['subagents/prompt'] = (_) => {
+      host.handlers['subagents/interruptByUser'] = (_) => {
         'ok': false,
-        'error': {
-          'code': 'subagent/parent-unavailable',
-          'message': 'no live parent',
-          'details': {'parentSessionId': _parent},
-        },
+        'error': {'code': 'gateway/method-unavailable', 'message': 'old host'},
+      };
+      Map<String, Object?>? interrupt;
+      host.handlers['subagents/interruptByParent'] = (args) {
+        interrupt = args;
+        return ok({'accepted': true});
       };
       final client = await connect();
       client.routeSubagent(
-        const SubagentAddress(parentSessionId: _parent, childSessionId: 'once', mode: SubagentMode.oneShot),
+        const SubagentAddress(
+          parentSessionId: _parent,
+          childSessionId: _child,
+          mode: SubagentMode.continuable,
+        ),
       );
-      await expectLater(
-        client.prompt('once', 'hi'),
-        throwsA(isA<SubagentReadOnlyException>().having((e) => e.toString(), 'message', '一次性子代理只能查看记录')),
+      final id = await client.prompt(
+        _child,
+        'Keep the same identity',
+        requestId: 'request-legacy',
+        timeZone: 'Asia/Tokyo',
       );
-      // Unknown mode resolves through session/projections first.
-      host.handlers['session/projections'] = (_) => ok({
-        'kind': 'sequenced',
-        'asOfSeq': 3,
-        'values': {
-          'subagent': {'mode': 'continuable', 'label': 'x', 'seq': 0},
-        },
+      expect(id, 'request-legacy');
+      expect(prompts, hasLength(2));
+      expect(prompts.map((r) => r['requestId']), [id, id]);
+      expect(prompts.last['parentSessionId'], _parent);
+      expect(prompts.last['mode'], 'continuable');
+      expect(prompts.last['clientTimeZone'], 'Asia/Tokyo');
+      await client.cancel(_child);
+      expect(interrupt, {
+        'childSessionId': _child,
+        'parentSessionId': _parent,
+        'mode': 'continuable',
       });
-      client.routeSubagent(const SubagentAddress(parentSessionId: _parent, childSessionId: _child));
-      await expectLater(
-        client.prompt(_child, 'hi'),
-        throwsA(isA<SubagentReadOnlyException>().having((e) => e.message, 'message', contains('上级对话'))),
-      );
-      expect(client.subagentRoute(_child)!.mode, SubagentMode.continuable);
-      // A one-shot child has nothing to stop.
-      await client.cancel('once');
-      expect(host.rpcCalls.any((c) => c['method'] == 'subagents/interruptByParent'), isFalse);
     });
+
+    test('a business or uncertain control failure is never replayed', () async {
+      final client = await connect();
+      client.routeSubagent(
+        const SubagentAddress(
+          parentSessionId: _parent,
+          childSessionId: _child,
+          mode: SubagentMode.continuable,
+        ),
+      );
+      for (final code in [
+        'gateway/internal',
+        'gateway/cancelled',
+        'subagent/unauthorized',
+      ]) {
+        host.rpcCalls.clear();
+        host.handlers['subagents/prompt'] = (_) => {
+          'ok': false,
+          'error': {'code': code, 'message': 'rejected'},
+        };
+        await expectLater(
+          client.prompt(_child, 'Do not replay'),
+          throwsA(isA<DshRemoteException>()),
+        );
+        expect(
+          host.rpcCalls.where((c) => c['method'] == 'subagents/prompt'),
+          hasLength(1),
+        );
+      }
+      host.handlers['subagents/interruptByUser'] = (_) => {
+        'ok': false,
+        'error': {'code': 'gateway/internal', 'message': 'uncertain'},
+      };
+      await expectLater(
+        client.cancel(_child),
+        throwsA(isA<DshRemoteException>()),
+      );
+      expect(
+        host.rpcCalls.any((c) => c['method'] == 'subagents/interruptByParent'),
+        isFalse,
+      );
+    });
+
+    test(
+      'an unrouted child is adopted from session/list after session/agent-busy',
+      () async {
+        final addresses = <Object?>[];
+        host.onOpen = (socket, streamId, endpoint, payload) {
+          final address =
+              ((payload['args'] as Map)['request'] as Map)['address'] as Map;
+          addresses.add(address);
+          if (address['kind'] == 'session') {
+            socket.send({
+              'type': 'error',
+              'streamId': streamId,
+              'error': {
+                'code': 'session/agent-busy',
+                'message':
+                    'subagent Sessions require their durable parent address',
+                'details': {
+                  'reason': 'use subagent delivery for this child session',
+                },
+              },
+            });
+          } else {
+            socket.item(streamId, _childSnapshot());
+          }
+        };
+        host.handlers['session/list'] = (_) => ok({'items': _list()});
+        final client = await connect();
+        final first = Completer<SessionSnapshotEvent>();
+        final sub = client
+            .watch(_child)
+            .listen(
+              (e) {
+                if (e is SessionSnapshotEvent && !first.isCompleted)
+                  first.complete(e);
+              },
+              onError: (Object e) {
+                if (!first.isCompleted) first.completeError(e);
+              },
+            );
+        addTearDown(sub.cancel);
+        final snapshot = await first.future.timeout(const Duration(seconds: 5));
+        expect(snapshot.header.origin, 'subagent');
+        expect(addresses.map((a) => (a as Map)['kind']), [
+          'session',
+          'subagent',
+        ]);
+        expect(client.subagentRoute(_child)!.mode, SubagentMode.continuable);
+      },
+    );
+
+    test(
+      'one-shot children and an offline parent refuse with a readable reason',
+      () async {
+        host.handlers['subagents/prompt'] = (_) => {
+          'ok': false,
+          'error': {
+            'code': 'subagent/parent-unavailable',
+            'message': 'no live parent',
+            'details': {'parentSessionId': _parent},
+          },
+        };
+        final client = await connect();
+        client.routeSubagent(
+          const SubagentAddress(
+            parentSessionId: _parent,
+            childSessionId: 'once',
+            mode: SubagentMode.oneShot,
+          ),
+        );
+        await expectLater(
+          client.prompt('once', 'hi'),
+          throwsA(
+            isA<SubagentReadOnlyException>().having(
+              (e) => e.toString(),
+              'message',
+              '一次性子代理只能查看记录',
+            ),
+          ),
+        );
+        // Unknown mode resolves through session/projections first.
+        host.handlers['session/projections'] = (_) => ok({
+          'kind': 'sequenced',
+          'asOfSeq': 3,
+          'values': {
+            'subagent': {'mode': 'continuable', 'label': 'x', 'seq': 0},
+          },
+        });
+        client.routeSubagent(
+          const SubagentAddress(
+            parentSessionId: _parent,
+            childSessionId: _child,
+          ),
+        );
+        await expectLater(
+          client.prompt(_child, 'hi'),
+          throwsA(
+            isA<SubagentReadOnlyException>().having(
+              (e) => e.message,
+              'message',
+              contains('上级对话'),
+            ),
+          ),
+        );
+        expect(client.subagentRoute(_child)!.mode, SubagentMode.continuable);
+        // A one-shot child has nothing to stop.
+        await client.cancel('once');
+        expect(
+          host.rpcCalls.any(
+            (c) =>
+                c['method'] == 'subagents/interruptByParent' ||
+                c['method'] == 'subagents/interruptByUser',
+          ),
+          isFalse,
+        );
+      },
+    );
   });
 
   group('reasoning translation', () {
@@ -377,7 +631,8 @@ void main() {
     });
 
     test('fragments keep separators, split long paragraphs at spaces, leave the tail open', () {
-      const text = 'First paragraph.\n\nSecond one is a bit longer than ten.\n \nTail still gro';
+      const text =
+          'First paragraph.\n\nSecond one is a bit longer than ten.\n \nTail still gro';
       final running = reasoningFragments(text, running: true, maxTextChars: 16);
       expect(running.map((f) => f.text + f.suffix).join(), text);
       expect(running.first.text, 'First paragraph.');
@@ -388,7 +643,11 @@ void main() {
         expect(f.text.length, lessThanOrEqualTo(16));
       }
       final done = reasoningFragments(text, running: false, maxTextChars: 4000);
-      expect(done.map((f) => f.text), ['First paragraph.', 'Second one is a bit longer than ten.', 'Tail still gro']);
+      expect(done.map((f) => f.text), [
+        'First paragraph.',
+        'Second one is a bit longer than ten.',
+        'Tail still gro',
+      ]);
       expect(done.every((f) => f.complete), isTrue);
       expect(done[1].suffix, '\n \n');
     });

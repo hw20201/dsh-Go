@@ -13,7 +13,7 @@ import 'chat_error_text.dart';
 import 'connection_state.dart';
 import 'hosts_state.dart';
 import 'models_state.dart';
-import 'notify_state.dart' show viewedChatProvider;
+import 'notify_state.dart' show callChatProvider, viewedChatProvider;
 import 'run_pulse.dart';
 import 'sessions_state.dart';
 
@@ -506,6 +506,7 @@ class ChatController extends Notifier<ChatState> {
   Object _syncScope = Object();
   SessionFollowEpoch? _followEpoch;
   MuxGeneration? _snapshotGeneration;
+  SessionSnapshotEvent? _followSnapshot;
   bool _synchronized = false;
   bool _watchEnded = false;
   Completer<bool> _syncReady = Completer<bool>();
@@ -555,6 +556,16 @@ class ChatController extends Notifier<ChatState> {
 
   void _finishMoving(_ChatOperation operation, String requestId) {
     if (identical(_moving[requestId], operation)) _moving.remove(requestId);
+  }
+
+  /// The Host's current follow window, before it is merged with retained UI history.
+  SessionSnapshotEvent? get followSnapshot => _canControl ? _followSnapshot : null;
+
+  /// Only events delivered after this baseline. A rewind can leave newer rows in the UI.
+  Iterable<SessionLogEvent> get eventsAfterFollowSnapshot {
+    final snapshot = followSnapshot;
+    if (snapshot == null) return const [];
+    return _transcript.eventsFrom(snapshot.cursor + 1).takeWhile((event) => event.seq <= _transcript.cursor);
   }
 
   /// The loaded durable log and the session header (deliverables, artifacts:
@@ -636,8 +647,13 @@ class ChatController extends Notifier<ChatState> {
       final onScreen = viewedChatProvider.select(
         (target) => target?.host == host && target?.sessionId == sessionId,
       );
-      _onScreen(ref.read(onScreen), building: true);
-      ref.listen(onScreen, (_, visible) => _onScreen(visible));
+      final inCall = callChatProvider.select(
+        (target) => target?.host == host && target?.sessionId == sessionId,
+      );
+      bool liveNeeded() => ref.read(onScreen) || ref.read(inCall);
+      _onScreen(liveNeeded(), building: true);
+      ref.listen(onScreen, (_, _) => _onScreen(liveNeeded()));
+      ref.listen(inCall, (_, _) => _onScreen(liveNeeded()));
     }
     // Token speed and compaction for the activity pill (see run_pulse.dart).
     final pulse = ref.watch(runPulseProvider(sessionId));
@@ -913,6 +929,7 @@ class ChatController extends Notifier<ChatState> {
               // A replacement transcript may have the same sequence bounds.
               _lookupKey = null;
               _snapshotGeneration = client.mux.generation;
+              _followSnapshot = event;
               _synchronized = true;
               // One publication: no ready state containing the old inbox.
               _publish(freshSnapshot: true);
@@ -2361,16 +2378,16 @@ class ChatController extends Notifier<ChatState> {
       state = state.copyWith(error: appL10n.stateChatNoEarlierHistory);
       return null;
     }
-    return _forkAt(cut, action: action, operation: operation);
+    return _forkAt(cut, action: action, operation: operation, bumpTitle: false);
   }
 
-  Future<ForkOutcome?> _forkAt(int cut, {String? action, _ChatOperation? operation}) async {
+  Future<ForkOutcome?> _forkAt(int cut, {String? action, _ChatOperation? operation, bool bumpTitle = true}) async {
     final client = operation?.client ?? _client;
     if (client == null) return null;
     final owner = operation ?? _ChatOperation(ref, client, _syncScope);
     if (!_currentOperation(owner)) return null;
     try {
-      final outcome = await client.forkAt(sessionId, cut, sourceTitle: state.title);
+      final outcome = await client.forkAt(sessionId, cut, sourceTitle: state.title, bumpTitle: bumpTitle);
       return _currentOperation(owner) ? outcome : null;
     } catch (e) {
       if (!_currentOperation(owner)) return null;

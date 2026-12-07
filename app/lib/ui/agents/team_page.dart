@@ -60,14 +60,12 @@ class _TeamPageState extends ConsumerState<TeamPage> {
     setState(() => _enabling = false);
   }
 
-  void _open(String leadId, TeamMember member) {
-    if (member.lead) {
-      selectConversation(ref, member.id);
-    } else {
-      selectSubagent(
-        ref,
-        SubagentAddress(parentSessionId: leadId, childSessionId: member.id, mode: SubagentMode.continuable),
-      );
+  void _open(TeamMemberView view) {
+    if (!view.openable) return;
+    if (view.member.lead) {
+      selectConversation(ref, view.member.id);
+    } else if (view.address case final address?) {
+      selectSubagent(ref, address);
     }
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
@@ -88,7 +86,7 @@ class _TeamPageState extends ConsumerState<TeamPage> {
         ],
       );
     }
-    final leadId = ref.watch(subagentParentProvider(sessionId))?.address.parentSessionId ?? sessionId;
+    final leadId = teamLeadId(sessionId, ref.watch(hostSessionsProvider));
     final async = ref.watch(teamProvider(leadId));
     final team = async.value;
     if (team == null) {
@@ -112,7 +110,7 @@ class _TeamPageState extends ConsumerState<TeamPage> {
       team: team,
       tab: _tab,
       onTab: (tab) => setState(() => _tab = tab),
-      onOpen: (member) => _open(leadId, member),
+      onOpen: _open,
     );
   }
 }
@@ -176,13 +174,13 @@ class _TeamView extends ConsumerWidget {
   final TeamSnapshot team;
   final _TeamTab tab;
   final ValueChanged<_TeamTab> onTab;
-  final ValueChanged<TeamMember> onOpen;
+  final ValueChanged<TeamMemberView> onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final sessions = ref.watch(hostSessionsProvider);
-    final members = teamMembers(team, sessions);
+    final members = teamMembers(team, sessions, leadId: leadId);
     final leadTitle = sessions[leadId]?.title?.trim();
     final running = members.where((m) => m.running).length;
     final done = team.tasks.where((t) => t.status == 'completed').length;
@@ -305,7 +303,7 @@ class _MembersTab extends ConsumerWidget {
 
   final List<TeamMemberView> members;
   final String currentId;
-  final ValueChanged<TeamMember> onOpen;
+  final ValueChanged<TeamMemberView> onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -327,7 +325,9 @@ class _MembersTab extends ConsumerWidget {
                   builder: (context) {
                     final m = view.member;
                     final current = m.id == currentId;
-                    final duty = m.lead ? l10n.botsOwner : sessions[m.id]?.projections.subagentIdentity?.label;
+                    final duty = m.lead
+                        ? l10n.botsOwner
+                        : view.label ?? sessions[m.id]?.projections.subagentIdentity?.label;
                     final model = view.model == null ? null : modelShortName(view.model, catalog);
                     final failed = m.error != null;
                     return AgentRow(
@@ -340,7 +340,7 @@ class _MembersTab extends ConsumerWidget {
                       ),
                       tone: agentTone(view.state),
                       stateLabel: view.stateLabel,
-                      onTap: current || m.phase != 'active' ? null : () => onOpen(m),
+                      onTap: current || m.phase != 'active' || !view.openable ? null : () => onOpen(view),
                     );
                   },
                 ),
@@ -566,7 +566,7 @@ class _MessagesTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final async = ref.watch(teamMessagesProvider(leadId));
-    final snapshot = async.value;
+    final snapshot = async.isLoading ? null : async.value;
     final retry = async.isLoading ? null : () => ref.invalidate(teamMessagesProvider(leadId));
     // Same size and place as the empty inbox: both sit under the tabs.
     final failure = EmptyView(

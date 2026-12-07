@@ -60,6 +60,8 @@ tooling/build-apk.sh -f all          # 双架构本地验证；正式发版不�
 tooling/build-apk.sh --dry-run -f all   # 只打印要执行的命令
 ```
 
+`tooling/build-apk.sh --run` 构建可与正式版并列安装的预览版 DSH Run（包名 `io.github.ccch1mneyyy.dsh_app.run`）。脚本同时设置独立包名与 `DSH_UPDATE_CHANNEL=run`，更新只读取预览通道的 `/run/update.json`，不混用正式版的 GitHub、镜像或内测令牌。此选项仅用于 release，不能与 `--side` 或 `--beta` 同用，默认不加入求 star 提示。
+
 脚本把构建时间编成 versionCode，传给 `--build-number`，同时传 `--build-name` 和 `DSH_APP_VERSION`：
 
 ```text

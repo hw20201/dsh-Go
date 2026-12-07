@@ -60,6 +60,7 @@ class SubagentNode {
     this.title,
     this.timing,
     this.createdAt,
+    this.name,
     this.children = const [],
   });
 
@@ -75,6 +76,9 @@ class SubagentNode {
   final String? title;
   final SubagentTiming? timing;
   final DateTime? createdAt;
+
+  /// Full tree name, absent when this child or any ancestor has no name.
+  final String? name;
   final List<SubagentNode> children;
 
   /// External tasks have no local conversation.
@@ -111,7 +115,6 @@ List<SubagentNode> buildLineage(
   int depth = 0,
   Set<String>? seen,
 }) {
-  if (depth > 8) return const [];
   // Build once per snapshot traversal; even a leaf used to scan every host
   // session again. Keep this local so deletion/reparenting needs no cache invalidation.
   final childrenByParent = <String, List<SessionSummary>>{};
@@ -121,7 +124,7 @@ List<SubagentNode> buildLineage(
       (childrenByParent[parent] ??= []).add(session);
     }
   }
-  return _buildLineage(parentId, sessions, childrenByParent, depth, seen ?? <String>{parentId});
+  return _buildLineage(parentId, sessions, childrenByParent, depth, seen ?? <String>{parentId}, '');
 }
 
 List<SubagentNode> _buildLineage(
@@ -130,8 +133,8 @@ List<SubagentNode> _buildLineage(
   Map<String, List<SessionSummary>> childrenByParent,
   int depth,
   Set<String> visited,
+  String? parentName,
 ) {
-  if (depth > 8) return const [];
   final parent = sessions[parentId];
   final entries = <SubagentCatalogEntry>[...?parent?.projections.subagentCatalog];
   final named = {for (final e in entries) e.id};
@@ -147,12 +150,20 @@ List<SubagentNode> _buildLineage(
   }
   final nodes = <SubagentNode>[];
   for (final entry in entries) {
-    if (!visited.add(entry.id)) continue;
     final summary = sessions[entry.id];
+    // The durable catalog can outlive a removed/reparented Session. A listed
+    // Session with an explicit owner must still belong to this direct parent.
+    if (summary != null && (!summary.isSubagent || summary.parentSessionId != parentId)) continue;
+    if (!visited.add(entry.id)) continue;
     final identity = summary?.projections.subagentIdentity;
     final title = summary?.title?.trim();
     final label = entry.label ?? identity?.label ?? title;
     final mode = entry.mode == SubagentMode.unknown && identity != null ? identity.mode : entry.mode;
+    final name = parentName == null || entry.name == null
+        ? null
+        : parentName.isEmpty
+        ? entry.name
+        : '$parentName/${entry.name}';
     nodes.add(
       SubagentNode(
         id: entry.id,
@@ -163,7 +174,10 @@ List<SubagentNode> _buildLineage(
         title: title == null || title.isEmpty || title == label ? null : title,
         timing: summary?.projections.subagentTiming,
         createdAt: entry.createdAt,
-        children: _buildLineage(entry.id, sessions, childrenByParent, depth + 1, visited),
+        name: name,
+        children: mode == SubagentMode.external
+            ? const []
+            : _buildLineage(entry.id, sessions, childrenByParent, depth + 1, visited, name),
       ),
     );
   }
@@ -213,9 +227,23 @@ final subagentParentProvider = Provider.autoDispose.family<SubagentParent?, Stri
   );
 });
 
+/// The root of the durable subagent tree; ordinary Session forks start a new tree.
+String teamLeadId(String sessionId, Map<String, SessionSummary> sessions) {
+  var id = sessionId;
+  final seen = <String>{id};
+  while (true) {
+    final session = sessions[id];
+    if (session == null) break;
+    final parent = session.parentSessionId;
+    if (!session.isSubagent || parent == null || !seen.add(parent)) break;
+    id = parent;
+  }
+  return id;
+}
+
 /// What the chat header shows for the current conversation.
 class HeaderAgents {
-  const HeaderAgents({this.parent, this.children = 0, this.running = 0, this.team, this.leadId});
+  const HeaderAgents({this.parent, this.children = 0, this.running = 0, this.team, this.leadId, this.teammates = 0});
 
   /// Set in a subagent conversation: the breadcrumb back.
   final SubagentParent? parent;
@@ -227,6 +255,7 @@ class HeaderAgents {
   /// The Lead's team when the Agent Teams bundle is on.
   final TeamSnapshot? team;
   final String? leadId;
+  final int teammates;
 
   bool get isChild => parent != null;
   bool get hasTeam => team != null && leadId != null;
@@ -241,7 +270,7 @@ class HeaderAgents {
       other.children == children &&
       other.running == running &&
       other.leadId == leadId &&
-      other.team?.teammates.length == team?.teammates.length &&
+      other.teammates == teammates &&
       (other.team == null) == (team == null);
 
   @override
@@ -252,7 +281,7 @@ class HeaderAgents {
     children,
     running,
     leadId,
-    team?.teammates.length,
+    teammates,
     team == null,
   );
 }
@@ -262,16 +291,19 @@ final headerAgentsProvider = Provider.autoDispose.family<HeaderAgents, String>((
   if (sessions.isEmpty) return const HeaderAgents();
   final parent = ref.watch(subagentParentProvider(sessionId));
   final children = ref.watch(subagentLineageProvider(sessionId));
-  // Teammates are the Lead's direct children: a teammate's panel is the
-  // Lead's.
-  final leadId = parent?.address.parentSessionId ?? sessionId;
-  final team = sessions[leadId]?.projections.agentTeam;
+  final leadId = teamLeadId(sessionId, sessions);
+  final snapshot = sessions[leadId]?.projections.agentTeam;
+  final team = snapshot != null && (snapshot.enabled || snapshot.tasks.isNotEmpty) ? snapshot : null;
+  final members = team == null ? const <TeamMemberView>[] : teamMembers(team, sessions, leadId: leadId);
   return HeaderAgents(
     parent: parent,
     children: children.length,
-    running: children.where((c) => c.running).length,
+    running: team == null
+        ? children.where((c) => c.running).length
+        : members.where((m) => !m.member.lead && m.running).length,
     team: team,
     leadId: team == null ? null : leadId,
+    teammates: members.where((m) => !m.member.lead).length,
   );
 });
 
@@ -380,74 +412,99 @@ final teamProvider = NotifierProvider.autoDispose.family<TeamController, AsyncVa
   TeamController.new,
 );
 
-/// A roster row with its live activity.
+/// A roster row with its live activity and exact browsing route.
 class TeamMemberView {
-  const TeamMemberView({required this.member, required this.running, this.model, this.mode = SubagentMode.continuable});
+  const TeamMemberView({
+    required this.member,
+    required this.running,
+    this.model,
+    this.mode = SubagentMode.continuable,
+    this.address,
+    this.label,
+    this.runState,
+  });
 
   final TeamMember member;
   final bool running;
-
-  /// Model the member's next request uses (from its session hints).
   final ModelSelection? model;
   final SubagentMode mode;
+  final SubagentAddress? address;
+  final String? label;
+  final AgentRunState? runState;
 
-  /// `provisioning`/`failed` win over activity.
+  bool get openable => member.lead || (mode != SubagentMode.external && address != null);
+
+  /// Historical lifecycle failures win over current activity.
   AgentRunState get state => switch (member.phase) {
     'failed' => AgentRunState.failed,
-    _ when running || member.phase == 'provisioning' => AgentRunState.running,
-    _ => AgentRunState.idle,
+    'provisioning' => AgentRunState.running,
+    _ => runState ?? (running ? AgentRunState.running : AgentRunState.idle),
   };
 
   String get stateLabel => switch (member.phase) {
     'provisioning' => appL10n.statePreparing,
     'failed' => appL10n.commonFailed,
-    _ => running ? appL10n.commonRunning : appL10n.stateNotRunning,
+    _ => state.label,
   };
 }
 
-/// [team]'s roster with each member's activity from the session list.
-List<TeamMemberView> teamMembers(TeamSnapshot team, Map<String, SessionSummary> sessions) => [
-  for (final m in team.members)
-    TeamMemberView(
-      member: m,
-      running: sessions[m.id]?.running ?? false,
-      model: sessions[m.id]?.projections.nextModel,
-      mode: sessions[m.id]?.projections.subagentIdentity?.mode ?? SubagentMode.continuable,
-    ),
-];
+/// Current Hosts publish the task board and subagent tree separately. Preserve
+/// the old roster when supplied by a legacy Host; otherwise derive every row
+/// from catalog identity and the member Session's activity.
+List<TeamMemberView> teamMembers(TeamSnapshot team, Map<String, SessionSummary> sessions, {String? leadId}) {
+  if (team.members.isNotEmpty) {
+    final root = leadId ?? team.members.where((m) => m.lead).firstOrNull?.id;
+    final nodes = <String, SubagentNode>{
+      if (root != null)
+        for (final node in buildLineage(root, sessions).expand((n) => n.flattened)) node.id: node,
+    };
+    // A truly bare legacy roster has no parent metadata. Retain that old
+    // address only when neither the Session list nor any catalog names it.
+    // Known foreign roots and children below external nodes stay read-only.
+    final catalogIds = {
+      for (final session in sessions.values)
+        for (final entry in session.projections.subagentCatalog ?? const <SubagentCatalogEntry>[]) entry.id,
+    };
+    SubagentAddress? addressOf(TeamMember member) {
+      if (member.lead || root == null) return null;
+      final node = nodes[member.id];
+      if (node != null) return node.openable ? node.address : null;
+      if (sessions.containsKey(member.id) || catalogIds.contains(member.id)) return null;
+      return SubagentAddress(parentSessionId: root, childSessionId: member.id);
+    }
 
-/// One-shot read of a member's recent log (a follow snapshot, then closed).
-Future<List<SessionLogEvent>> _recentEvents(DshClient client, String sessionId) async {
-  final done = Completer<List<SessionLogEvent>>();
-  final sub = client
-      .watch(
-        sessionId,
-        options: const WatchOptions(
-          assistantStream: false,
-          turnWindow: null,
-          maxMessages: 200,
-          includeHostEvents: false,
-          includeConnectionEvents: false,
+    return [
+      for (final member in team.members)
+        TeamMemberView(
+          member: member,
+          running: sessions[member.id]?.running ?? false,
+          model: sessions[member.id]?.projections.nextModel,
+          mode:
+              nodes[member.id]?.mode ?? sessions[member.id]?.projections.subagentIdentity?.mode ?? SubagentMode.unknown,
+          address: addressOf(member),
         ),
-      )
-      .listen(
-        (event) {
-          if (event is SessionSnapshotEvent && !done.isCompleted) {
-            done.complete(event.events);
-          }
-        },
-        onError: (Object error) {
-          if (!done.isCompleted) done.completeError(error);
-        },
-        onDone: () {
-          if (!done.isCompleted) done.completeError(StateError('Team log closed before its snapshot'));
-        },
-      );
-  try {
-    return await done.future.timeout(const Duration(seconds: 20));
-  } finally {
-    unawaited(sub.cancel());
+    ];
   }
+  if (leadId == null) return const [];
+  final lead = sessions[leadId];
+  return [
+    TeamMemberView(
+      member: TeamMember(id: leadId, name: 'lead', lead: true, phase: 'active'),
+      running: lead?.running ?? false,
+      model: lead?.projections.nextModel,
+      runState: _stateOf(lead),
+    ),
+    for (final node in buildLineage(leadId, sessions).expand((n) => n.flattened))
+      TeamMemberView(
+        member: TeamMember(id: node.id, name: node.name ?? node.id, lead: false, phase: 'active'),
+        running: node.running,
+        model: sessions[node.id]?.projections.nextModel,
+        mode: node.mode,
+        address: node.openable ? node.address : null,
+        label: node.label,
+        runState: node.mode == SubagentMode.continuable && !node.running ? AgentRunState.idle : node.state,
+      ),
+  ];
 }
 
 /// Recent messages plus the members whose logs could not be read. A successful
@@ -459,47 +516,192 @@ class TeamMessagesSnapshot {
   final Set<String> unreadableMembers;
 }
 
-/// The team's messages, newest first: what every member received in its
-/// inbox (every message has exactly one recipient, so the union is the whole
-/// conversation between members). Re-read when activity changes.
-final teamMessagesProvider = FutureProvider.autoDispose.family<TeamMessagesSnapshot, String>((ref, leadId) async {
-  final conn = ref.watch(activeConnectionProvider).value;
-  final team = ref.watch(teamProvider(leadId)).value;
-  // A new turn anywhere in the team may have carried a message.
-  ref.watch(
-    hostSessionsProvider.select(
-      (s) =>
-          [for (final m in team?.members ?? const <TeamMember>[]) '${m.id}:${s[m.id]?.running}:${s[m.id]?.updatedAt}']
-              .join('|'),
-    ),
-  );
-  if (conn == null || team == null) return const TeamMessagesSnapshot();
-  final client = conn.client;
-  final out = <TeamMessage>[];
-  final unreadable = <String>{};
-  await Future.wait([
-    for (final m in team.members)
-      () async {
-        if (!m.lead) {
-          client.routeSubagent(SubagentAddress(parentSessionId: leadId, childSessionId: m.id));
+class _MemberInbox {
+  _MemberInbox(this.id, this.address);
+
+  final String id;
+  final SubagentAddress? address;
+  final messages = <int, TeamMessage>{};
+  bool pending = true;
+  bool hasSnapshot = false;
+  bool unreadable = false;
+  SessionFollowEpoch? epoch;
+  StreamSubscription<DshEvent>? subscription;
+  Timer? timeout;
+
+  bool record(SessionLogEvent event) {
+    final message = TeamMessage.fromEvent(id, event);
+    if (message == null) return false;
+    messages[event.seq] = message;
+    if (messages.length > 200) {
+      final oldest = messages.keys.reduce((a, b) => a < b ? a : b);
+      messages.remove(oldest);
+    }
+    return true;
+  }
+
+  void close() {
+    timeout?.cancel();
+    final sub = subscription;
+    if (sub != null) {
+      // A gated async* can fail while cancellation unwinds. This inbox is
+      // already retired, so its cleanup must not leak into the next Host.
+      unawaited(sub.cancel().catchError((Object _, StackTrace __) {}));
+    }
+  }
+}
+
+/// Owns one follow per browsable member for the lifetime of this Host view.
+/// Activity/task-board updates reconcile the roster without reopening logs.
+class _TeamInbox {
+  _TeamInbox(this.client);
+
+  final DshClient client;
+  final _members = <String, _MemberInbox>{};
+  final _output = StreamController<TeamMessagesSnapshot>();
+  bool _disposed = false;
+
+  Stream<TeamMessagesSnapshot> get stream => _output.stream;
+
+  void reconcile(List<TeamMemberView> roster) {
+    final desired = <String, SubagentAddress?>{};
+    for (final view in roster.where((m) => m.openable)) {
+      if (view.address case final address?) client.routeSubagent(address);
+      // routeSubagent preserves an already resolved mode when a catalog only
+      // says unknown. Compare the address the client will actually follow.
+      final effective = client.subagentRoute(view.member.id);
+      if (effective?.mode != SubagentMode.external) desired[view.member.id] = effective;
+    }
+    var removed = false;
+    for (final entry in _members.entries.toList()) {
+      if (!desired.containsKey(entry.key) || desired[entry.key] != entry.value.address) {
+        _members.remove(entry.key);
+        entry.value.close();
+        removed = true;
+      }
+    }
+    final added = <_MemberInbox>[];
+    for (final entry in desired.entries) {
+      if (_members.containsKey(entry.key)) continue;
+      final inbox = _MemberInbox(entry.key, entry.value);
+      _members[entry.key] = inbox;
+      added.add(inbox);
+    }
+    for (final inbox in added) {
+      inbox.timeout = Timer(const Duration(seconds: 20), () => _failed(inbox));
+      try {
+        inbox.subscription = client
+            .watch(
+              inbox.id,
+              options: const WatchOptions(
+                assistantStream: false,
+                turnWindow: null,
+                maxMessages: 200,
+                includeHostEvents: false,
+                includeConnectionEvents: false,
+                includeSyncEvents: true,
+              ),
+            )
+            .listen(
+              (event) => _onEvent(inbox, event),
+              onError: (Object _, StackTrace __) => _failed(inbox),
+              onDone: () {
+                if (inbox.pending) _failed(inbox);
+              },
+              cancelOnError: true,
+            );
+      } catch (_) {
+        _failed(inbox);
+      }
+    }
+    if (removed || added.isNotEmpty || _members.isEmpty) _publish();
+  }
+
+  bool _current(_MemberInbox inbox) => !_disposed && identical(_members[inbox.id], inbox);
+
+  void _failed(_MemberInbox inbox) {
+    if (!_current(inbox)) return;
+    inbox.timeout?.cancel();
+    inbox.pending = false;
+    inbox.hasSnapshot = false;
+    inbox.unreadable = true;
+    _publish();
+  }
+
+  void _onEvent(_MemberInbox inbox, DshEvent event) {
+    if (!_current(inbox)) return;
+    switch (event) {
+      case SessionSyncEvent(:final epoch):
+        inbox.epoch = epoch;
+        inbox.hasSnapshot = false;
+      case SessionSnapshotEvent():
+        if (event.sessionId != inbox.id || event.followEpoch?.isCurrent == false) return;
+        inbox.epoch = event.followEpoch;
+        inbox.timeout?.cancel();
+        if (!event.isResync) inbox.messages.clear();
+        for (final row in event.events) {
+          inbox.record(row);
         }
-        try {
-          for (final e in await _recentEvents(client, m.id)) {
-            final message = TeamMessage.fromEvent(m.id, e);
-            if (message != null) out.add(message);
-          }
-        } catch (_) {
-          // Preserve the readable members, without presenting a partial result
-          // (or all failed reads) as a complete, successfully empty inbox.
-          unreadable.add(m.id);
-        }
-      }(),
-  ]);
-  out.sort((a, b) => b.time.compareTo(a.time));
-  return TeamMessagesSnapshot(
-    messages: List.unmodifiable(out),
-    unreadableMembers: Set.unmodifiable(unreadable),
-  );
+        inbox.pending = false;
+        inbox.hasSnapshot = true;
+        inbox.unreadable = false;
+        _publish();
+      case SessionLogEvent():
+        if (!inbox.hasSnapshot || inbox.epoch?.isCurrent == false) return;
+        if (inbox.record(event)) _publish();
+      default:
+        break;
+    }
+  }
+
+  void _publish() {
+    if (_disposed || _members.values.any((m) => m.pending)) return;
+    final messages = [for (final inbox in _members.values) ...inbox.messages.values];
+    messages.sort((a, b) {
+      final time = b.time.compareTo(a.time);
+      if (time != 0) return time;
+      // Sequences are local to recipients. The recipient id gives different
+      // logs a deterministic order without inventing a global sequence.
+      final recipient = a.recipientId.compareTo(b.recipientId);
+      return recipient != 0 ? recipient : b.seq.compareTo(a.seq);
+    });
+    _output.add(
+      TeamMessagesSnapshot(
+        messages: List.unmodifiable(messages),
+        unreadableMembers: Set.unmodifiable({
+          for (final inbox in _members.values)
+            if (inbox.unreadable) inbox.id,
+        }),
+      ),
+    );
+  }
+
+  void dispose() {
+    _disposed = true;
+    for (final inbox in _members.values) {
+      inbox.close();
+    }
+    _members.clear();
+    unawaited(_output.close());
+  }
+}
+
+/// The team's live inbox union, newest first. Each Host build owns its follows;
+/// retired Host/member callbacks cannot publish into the next build.
+final teamMessagesProvider = StreamProvider.autoDispose.family<TeamMessagesSnapshot, String>((ref, leadId) {
+  final client = ref.watch(activeConnectionProvider.select((c) => c.value?.client));
+  if (client == null) return Stream.value(const TeamMessagesSnapshot());
+  final inbox = _TeamInbox(client);
+  ref.onDispose(inbox.dispose);
+  void reconcile() {
+    final team = ref.read(teamProvider(leadId)).value;
+    inbox.reconcile(team == null ? const [] : teamMembers(team, ref.read(hostSessionsProvider), leadId: leadId));
+  }
+
+  ref.listen(teamProvider(leadId), (_, __) => reconcile());
+  ref.listen(hostSessionsProvider, (_, __) => reconcile());
+  reconcile();
+  return inbox.stream;
 });
 
 // -----------------------------------------------------------------------------

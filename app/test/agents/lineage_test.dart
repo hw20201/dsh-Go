@@ -236,11 +236,11 @@ void main() {
       final arrow = tester.getRect(find.byIcon(AppIcons.back));
       final label = tester.getRect(find.text('修复登录重复提交'));
       expect(key.height, closeTo(44, 0.01));
-      expect(arrow.left - key.left, closeTo(HeaderBackKey.padding, 0.01));
-      expect(key.right - label.right, closeTo(HeaderBackKey.padding, 0.01));
+      expect(arrow.left - key.left, closeTo(HeaderBackPill.padding, 0.01));
+      expect(key.right - label.right, closeTo(HeaderBackPill.padding, 0.01));
       expect(arrow.center.dy, closeTo(key.center.dy, 0.5));
       expect(label.center.dy, closeTo(key.center.dy, 0.5));
-      expect(key.width, lessThanOrEqualTo(HeaderBackKey.maxWidth + 0.01));
+      expect(key.width, lessThanOrEqualTo(HeaderBackPill.maxWidth + 0.01));
       // 12 from the screen edge, like the drawer key it replaces.
       expect(key.left, closeTo(12, 0.01));
     });
