@@ -113,6 +113,16 @@ class _DelayedDiscovery extends FakeProviderBackend {
   }
 }
 
+class _DelayedUserAgent extends FakeProviderBackend {
+  _DelayedUserAgent() : super(profiles: const [_headerProfile]);
+
+  Completer<ProviderUserAgentInfo?>? readback;
+
+  @override
+  Future<ProviderUserAgentInfo?> userAgent({String? provider}) =>
+      readback?.future ?? super.userAgent(provider: provider);
+}
+
 const _headerProfile = ProviderProfile(
   route: 'custom-header-gateway',
   displayName: 'Header gateway',
@@ -219,6 +229,152 @@ void main() {
   });
 
   group('request headers', () {
+    testWidgets('late UA confirmation cannot appear or pop the form after switching Host', (tester) async {
+      final original = _DelayedUserAgent()..supportsUserAgent = true;
+      FakeProviderBackend active = original;
+      await _open(tester, original, existing: CustomProvider.fromProfile(_headerProfile), backendFor: () => active);
+      await _openHeaders(tester);
+      await tester.enterText(_headerField('name'), 'User-Agent');
+      await tester.enterText(_headerField('value'), 'saved-agent/1');
+      original.readback = Completer<ProviderUserAgentInfo?>();
+      await tester.tap(find.text('保存'));
+      await tester.pump();
+      expect(original.callNames.where((name) => name == 'update'), hasLength(1));
+      final container = ProviderScope.containerOf(tester.element(find.byType(ProviderFormPage)));
+      active = FakeProviderBackend(profiles: const [_headerProfile]);
+      container.invalidate(providerBackendProvider);
+      await tester.pump();
+      original.readback!.complete(const ProviderUserAgentInfo(effectiveUserAgent: 'saved-agent/1'));
+      await settle(tester);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(ProviderFormPage), findsOneWidget);
+      expect(active.callNames.where((name) => name == 'update'), isEmpty);
+    });
+
+    testWidgets('dismissing a UA confirmation after switching Host does not pop the form', (tester) async {
+      final original = FakeProviderBackend(profiles: const [_headerProfile])..supportsUserAgent = true;
+      FakeProviderBackend active = original;
+      await _open(tester, original, existing: CustomProvider.fromProfile(_headerProfile), backendFor: () => active);
+      await _openHeaders(tester);
+      await tester.enterText(_headerField('name'), 'User-Agent');
+      await tester.enterText(_headerField('value'), 'saved-agent/1');
+      await tester.tap(find.text('保存'));
+      await settle(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      final container = ProviderScope.containerOf(tester.element(find.byType(ProviderFormPage)));
+      active = FakeProviderBackend(profiles: const [_headerProfile]);
+      container.invalidate(providerBackendProvider);
+      await tester.pump();
+      await tester.tap(find.text('完成'));
+      await settle(tester);
+      expect(find.byType(ProviderFormPage), findsOneWidget);
+      expect(active.callNames.where((name) => name == 'update'), isEmpty);
+    });
+
+    testWidgets('an edited stored UA is revalidated when Host UA support disappears', (tester) async {
+      const profile = ProviderProfile(
+        route: 'custom-ua', api: 'openai-completions', baseUrl: 'https://gw.example.com/v1',
+        models: [ProviderModelSpec(id: 'm1')], headers: {'User-Agent': 'old-agent'},
+      );
+      final backend = FakeProviderBackend(profiles: const [profile])..supportsUserAgent = true;
+      await _open(tester, backend, existing: CustomProvider.fromProfile(profile));
+      await _openHeaders(tester);
+      await tester.enterText(_headerField('value'), 'new-agent');
+      final container = ProviderScope.containerOf(tester.element(find.byType(ProviderFormPage)));
+      backend.supportsUserAgent = false;
+      container.invalidate(providerUserAgentProvider(profile.route));
+      await settle(tester);
+      await tester.tap(find.text('保存'));
+      await settle(tester);
+      expect(find.text('这台主机不支持自定义 User-Agent，请移除此新增请求头或安装主机 UA 扩展后重试'), findsOneWidget);
+      expect(backend.callNames.where((name) => name == 'update'), isEmpty);
+      final field = tester.widget<TextField>(find.descendant(of: _headerField('value'), matching: find.byType(TextField)));
+      expect(field.readOnly, isFalse);
+    });
+
+    testWidgets('supported Host uses draft UA for discovery and confirms the saved effective value', (tester) async {
+      final backend = FakeProviderBackend(discoverResult: discovered)..supportsUserAgent = true;
+      await _open(tester, backend);
+      await _type(tester, 'Base URL', 'https://gw.example.com/v1');
+      await _type(tester, 'API Key', 'sk-test');
+      await _openHeaders(tester);
+      expect(find.textContaining('当前主机支持按渠道设置'), findsOneWidget);
+      await _addHeader(tester, 'uSeR-aGeNt', 'personal-agent/1.0');
+      await _tapVisible(tester, find.text('获取模型'));
+      expect(backend.calls.firstWhere((call) => call.$1 == 'discover').$2['headers'], {
+        'uSeR-aGeNt': 'personal-agent/1.0',
+      });
+      await tester.tap(find.text('添加 3 个模型'));
+      await settle(tester);
+      await tester.tap(find.text('保存'));
+      await settle(tester);
+      expect(backend.profiles.single.headers, {'uSeR-aGeNt': 'personal-agent/1.0'});
+      expect(find.text('主机生效 UA：personal-agent/1.0'), findsOneWidget);
+      expect(find.text('result: custom-gw-example'), findsNothing);
+      await tester.tap(find.text('完成'));
+      await settle(tester);
+      expect(find.text('result: custom-gw-example'), findsOneWidget);
+    });
+
+    testWidgets('supported Host unlocks a stored UA and removal confirms the engine default', (tester) async {
+      const profile = ProviderProfile(
+        route: 'custom-ua',
+        api: 'openai-completions',
+        baseUrl: 'https://gw.example.com/v1',
+        models: [ProviderModelSpec(id: 'm1')],
+        headers: {'USER-AGENT': 'old-agent'},
+      );
+      final backend = FakeProviderBackend(profiles: const [profile])..supportsUserAgent = true;
+      await _open(tester, backend, existing: CustomProvider.fromProfile(profile));
+      await _openHeaders(tester);
+      final field = tester.widget<TextField>(
+        find.descendant(of: _headerField('value'), matching: find.byType(TextField)),
+      );
+      expect(field.readOnly, isFalse);
+      await tester.enterText(_headerField('value'), 'edited-agent');
+      await _tapVisible(tester, find.text('获取模型'));
+      expect(backend.calls.last.$2['headers'], {'USER-AGENT': 'edited-agent'});
+      await _tapVisible(tester, find.text('删除'));
+      await tester.tap(find.text('保存'));
+      await settle(tester);
+      expect(backend.profiles.single.headers, isEmpty);
+      expect(find.text('主机生效 UA：deepseek-harness/test'), findsOneWidget);
+      await tester.tap(find.text('完成'));
+      await settle(tester);
+      expect(find.text('result: custom-ua'), findsOneWidget);
+    });
+
+    testWidgets('UA support read failure stays retryable and does not claim an old Host', (tester) async {
+      final backend = FakeProviderBackend()..userAgentError = StateError('connection unavailable');
+      await _open(tester, backend);
+      await _openHeaders(tester);
+      expect(find.text('无法读取这台主机的 UA 支持情况，请重试。'), findsOneWidget);
+      expect(find.textContaining('这台主机不支持按渠道设置'), findsNothing);
+      backend.userAgentError = null;
+      backend.supportsUserAgent = true;
+      await _tapVisible(tester, find.text('重试'));
+      expect(find.textContaining('当前主机支持按渠道设置'), findsOneWidget);
+    });
+
+    testWidgets('successful save with failed UA readback reports saved state without repeating the write', (
+      tester,
+    ) async {
+      final backend = FakeProviderBackend(profiles: const [_headerProfile])..supportsUserAgent = true;
+      await _open(tester, backend, existing: CustomProvider.fromProfile(_headerProfile));
+      await _openHeaders(tester);
+      await tester.enterText(_headerField('name'), 'User-Agent');
+      await tester.enterText(_headerField('value'), 'agent/2');
+      backend.userAgentError = StateError('disconnected after settings write');
+      await tester.tap(find.text('保存'));
+      await settle(tester);
+      expect(backend.profiles.single.headers, {'User-Agent': 'agent/2'});
+      expect(find.text('渠道已保存，但未能读取主机生效 UA。请在渠道详情重试。'), findsOneWidget);
+      expect(backend.callNames.where((name) => name == 'update'), hasLength(1));
+      await tester.tap(find.text('完成'));
+      await settle(tester);
+      expect(find.text('result: custom-header-gateway'), findsOneWidget);
+    });
+
     testWidgets('stored reserved headers stay read-only while an adjacent header changes', (tester) async {
       const profile = ProviderProfile(
         route: 'custom-reserved-header',
@@ -281,7 +437,7 @@ void main() {
       await _openHeaders(tester);
       await tester.enterText(_headerField('name'), 'USER-AGENT');
       await _tapVisible(tester, find.text('获取模型'));
-      expect(find.text('User-Agent 由引擎设置，请移除此请求头'), findsOneWidget);
+      expect(find.text('这台主机不支持自定义 User-Agent，请移除此新增请求头或安装主机 UA 扩展后重试'), findsOneWidget);
       await tester.tap(find.text('保存'));
       await settle(tester);
       expect(backend.callNames.where((name) => name != 'read'), isEmpty);

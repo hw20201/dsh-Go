@@ -62,6 +62,8 @@ class FakeProviderBackend implements ProviderBackend {
   bool supported;
   bool writable;
   Map<String, String> diagnosticsByRoute;
+  bool supportsUserAgent = false;
+  Object? userAgentError;
   int revision = 3;
 
   /// Answer of [discover]; [discoverError] wins when set. [discoverFor] picks
@@ -104,6 +106,21 @@ class FakeProviderBackend implements ProviderBackend {
 
   @override
   Future<Map<String, String>> diagnostics() async => diagnosticsByRoute;
+
+  @override
+  Future<ProviderUserAgentInfo?> userAgent({String? provider}) async {
+    if (userAgentError case final error?) throw error;
+    if (!supportsUserAgent) return null;
+    final headers = profiles.where((p) => p.route == provider).firstOrNull?.headers ?? const <String, String>{};
+    String? configured;
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() == 'user-agent') configured = entry.value;
+    }
+    return ProviderUserAgentInfo(
+      effectiveUserAgent: configured?.trim() ?? 'deepseek-harness/test',
+      configuredUserAgent: configured,
+    );
+  }
 
   @override
   Future<ProviderSettings> create(ProviderProfile profile) async {

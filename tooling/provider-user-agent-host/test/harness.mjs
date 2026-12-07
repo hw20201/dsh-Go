@@ -1,0 +1,11 @@
+// Built only by `node build.mjs --test`; never shipped in the installable bundle.
+export { Context } from '@deepseek-ai/cordis'
+export { TypertRegistry } from '@deepseek-ai/dsh-typert-registry'
+export { TypertGatewayService } from '@deepseek-ai/dsh-api-gateway'
+export { userAgent, LlmRuntime } from '@deepseek-ai/dsh-llm'
+export { PiAiAdapter } from '@dsh-go/pi-ai-upstream/adapter'
+export { resolveProfiles } from '@dsh-go/pi-ai-upstream/config'
+export { discoverModels } from '@dsh-go/pi-ai-upstream/discovery'
+export { apply, Config, name, inject } from '../src/index.mjs'
+export { applyProviderAttribution, describeProviderUserAgent } from '../src/headers.mjs'
+export { registerProviderUserAgent, describeInvocation } from '../src/service.mjs'

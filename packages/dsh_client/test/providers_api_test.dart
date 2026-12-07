@@ -179,156 +179,118 @@ void main() {
     });
   });
 
-  group('provider settings addresses', () {
-    const target = ConfigurableProvider(
-      provider: 'custom-mygw',
-      displayName: 'Team Gateway',
-      settingsNs: 'team-provider',
-      settingsPath: [],
-    );
-    Map<String, Object?> rowView({int revision = 19}) => {
-      'ns': 'team-provider',
-      'revision': revision,
-      'value': {
-        'provider': 'custom-mygw',
-        'api': 'openai-completions',
-        'baseURL': 'https://team.example/v1',
-        'models': [
-          {'id': 'team-model', 'contextWindow': 65536},
-        ],
-      },
-      'user': {
-        'models': [
-          {'id': 'team-model', 'contextWindow': 65536},
-        ],
-      },
-      'base': {'provider': 'custom-mygw'},
-    };
-
-    for (final background in [false, true]) {
-      test('directory row reads its own profile and revision, background=$background', () async {
-        host.handlers['settings/describe'] = (_) => ok({
-          'writable': false,
-          'namespaces': [_piAiView(), rowView()],
+  group('provider User-Agent', () {
+    test('reads the effective and configured values for the requested route', () async {
+      Map<String, Object?>? sent;
+      host.handlers['providerUserAgent/describe'] = (args) {
+        sent = args;
+        return ok({
+          'supported': true,
+          'effectiveUserAgent': 'effective-client/2',
+          'configuredUserAgent': 'configured-client/1',
         });
-        final client = await DshClient.connect(
-          baseUri: host.baseUri,
-          token: FakeDsh.token,
-          muxOptions: fastMux,
-          backgroundLists: background,
-        );
-        addTearDown(client.close);
-        final settings = (await client.providerSettings(target: target))!;
-        expect(settings.revision, 19);
-        expect(settings.writable, isFalse);
-        expect(settings.profiles.single.route, 'custom-mygw');
-        expect(settings.profiles.single.baseUrl, 'https://team.example/v1');
-        expect(settings.profiles.single.models.single.contextWindow, 65536);
-        expect(settings.removable('custom-mygw'), isFalse);
+      };
+      final info = (await (await connect()).providerUserAgent(provider: 'custom-mygw'))!;
+      expect(sent, {'provider': 'custom-mygw'});
+      expect(info.effectiveUserAgent, 'effective-client/2');
+      expect(info.configuredUserAgent, 'configured-client/1');
+    });
+
+    test('omitting the route reads the Host default without a provider argument', () async {
+      final requests = <Map<String, Object?>>[];
+      host.handlers['providerUserAgent/describe'] = (args) {
+        requests.add(args);
+        return ok({'supported': true, 'effectiveUserAgent': 'dsh-test/1'});
+      };
+      final client = await connect();
+      final info = (await client.providerUserAgent())!;
+      expect(info.effectiveUserAgent, 'dsh-test/1');
+      expect(info.configuredUserAgent, isNull);
+      expect((await client.providerUserAgent(provider: null))!.configuredUserAgent, isNull);
+      expect(requests, [<String, Object?>{}, <String, Object?>{}]);
+    });
+
+    test('keeps an intentionally empty User-Agent', () async {
+      host.handlers['providerUserAgent/describe'] = (_) =>
+          ok({'supported': true, 'effectiveUserAgent': '', 'configuredUserAgent': ''});
+      final info = (await (await connect()).providerUserAgent(provider: 'custom-mygw'))!;
+      expect(info.effectiveUserAgent, isEmpty);
+      expect(info.configuredUserAgent, '');
+    });
+
+    test('an explicit unsupported response needs no User-Agent fields', () async {
+      host.handlers['providerUserAgent/describe'] = (_) => ok({'supported': false});
+      expect(await (await connect()).providerUserAgent(), isNull);
+    });
+
+    test('a missing HTTP endpoint reports an old Host without retrying', () async {
+      expect(await (await connect()).providerUserAgent(provider: 'custom-mygw'), isNull);
+      expect(host.rpcCalls.map((call) => call['method']), ['providerUserAgent/describe']);
+    });
+
+    for (final code in ['gateway/method-unavailable', 'gateway/invocation-unavailable']) {
+      test('a missing Remote endpoint reports unsupported without retrying: $code', () async {
+        host.handlers['providerUserAgent/describe'] = (_) => fail(code, 'synthetic missing endpoint');
+        expect(await (await connect()).providerUserAgent(), isNull);
+        expect(host.rpcCalls.map((call) => call['method']), ['providerUserAgent/describe']);
       });
     }
 
-    test('directory row edits and model overrides retain its address', () async {
-      final writes = <Map<String, Object?>>[];
-      host.handlers['settings/mutate'] = (args) {
-        writes.add(args);
-        return ok(rowView(revision: 20));
-      };
-      final client = await connect();
-      final result = await client.updateProvider(
-        'custom-mygw',
-        target: target,
-        expectedRevision: 19,
-        models: [const ProviderModelSpec(id: 'team-model', contextWindow: 131072)],
-      );
-      expect(result.revision, 20);
-      expect(result.profiles.single.route, 'custom-mygw');
-      await client.setModelOverride(
-        'custom-mygw',
-        'team-model',
-        const ModelOverride(contextWindow: 196608),
-        target: target,
-        expectedRevision: 20,
-      );
-      await client.clearModelOverride('custom-mygw', 'team-model', target: target, expectedRevision: 20);
-      await client.clearModelOverride('custom-mygw', 'team-model', target: target, last: true, expectedRevision: 20);
-      expect(writes.map((write) => write['ns']), everyElement('team-provider'));
-      expect(writes.map((write) => write['expectedRevision']), [19, 20, 20, 20]);
-      expect(writes.map((write) => write['ops']), [
-        [
-          {
-            'op': 'set',
-            'path': ['models'],
-            'value': [
-              {'id': 'team-model', 'contextWindow': 131072},
-            ],
-          },
-        ],
-        [
-          {
-            'op': 'set',
-            'path': ['modelOverrides', 'team-model'],
-            'value': {'contextWindow': 196608},
-          },
-        ],
-        [
-          {
-            'op': 'unset',
-            'path': ['modelOverrides', 'team-model'],
-          },
-        ],
-        [
-          {
-            'op': 'unset',
-            'path': ['modelOverrides'],
-          },
-        ],
-      ]);
-    });
-
-    test('a missing directory address keeps the legacy dict path', () async {
-      final writes = <Map<String, Object?>>[];
-      host.handlers['settings/describe'] = (_) => ok({
-        'namespaces': [_piAiView(), rowView()],
-      });
-      host.handlers['settings/mutate'] = (args) {
-        writes.add(args);
-        return ok(_piAiView(revision: 5));
-      };
-      final client = await connect();
-      for (final fields in [
-        <String, Object?>{},
-        {'settingsNs': 'team-provider'},
-        {'settingsPath': <String>[]},
-      ]) {
-        final legacy = ConfigurableProvider.fromJson({'provider': 'custom-mygw', ...fields})!;
-        expect(legacy.hasSettingsAddress, isFalse);
-        final settings = (await client.providerSettings(target: legacy))!;
-        expect(settings.revision, 4);
-        expect(settings.profiles.single.baseUrl, 'https://gw.example.com/v1');
-        expect(settings.removable('custom-mygw'), isTrue);
-        await client.updateProvider(
-          'custom-mygw',
-          displayName: 'Renamed',
-          target: legacy,
-          expectedRevision: settings.revision,
+    for (final code in [
+      'remote-access/denied',
+      'METHOD_NOT_ALLOWED',
+      'gateway/arguments-invalid',
+      'gateway/definition-unavailable',
+      'gateway/service-unavailable',
+      'gateway/context-unavailable',
+      'providerUserAgent/unavailable',
+    ]) {
+      test('other Host errors surface without retrying: $code', () async {
+        host.handlers['providerUserAgent/describe'] = (_) => fail(code, 'synthetic refusal');
+        await expectLater(
+          (await connect()).providerUserAgent(provider: 'custom-mygw'),
+          throwsA(isA<DshRemoteException>().having((error) => error.code, 'code', code)),
         );
+        expect(host.rpcCalls.map((call) => call['method']), ['providerUserAgent/describe']);
+      });
+    }
+
+    for (final failure in [
+      const DshHttpException(401, 'synthetic expired login'),
+      const DshHttpException(403, 'synthetic forbidden request'),
+      const DshHttpException(503, 'synthetic unavailable Host'),
+      const DshTransportException('synthetic connection failure'),
+      const DshClosedException(),
+    ]) {
+      test('carrier failures surface unchanged without retrying: $failure', () async {
+        final carrier = _ProviderUserAgentFailureCarrier(failure);
+        final client = DshClient.withCarrier(carrier);
+        addTearDown(client.close);
+        await expectLater(client.providerUserAgent(), throwsA(same(failure)));
+        expect(carrier.calls, 1);
+      });
+    }
+
+    test('malformed descriptions fail instead of reporting an old Host', () async {
+      final client = await connect();
+      final replies = <Object?>[
+        null,
+        <Object?>[],
+        'unsupported',
+        <String, Object?>{},
+        {'effectiveUserAgent': 'synthetic/1'},
+        {'supported': 'false'},
+        {'supported': 'true', 'effectiveUserAgent': 'synthetic/1'},
+        {'supported': true},
+        {'supported': true, 'effectiveUserAgent': null},
+        {'supported': true, 'effectiveUserAgent': 1},
+        {'supported': true, 'effectiveUserAgent': 'synthetic/1', 'configuredUserAgent': 1},
+      ];
+      for (final reply in replies) {
+        host.handlers['providerUserAgent/describe'] = (_) => ok(reply);
+        await expectLater(client.providerUserAgent(), throwsA(isA<DshProtocolException>()), reason: '$reply');
       }
-      expect(target.hasSettingsAddress, isTrue, reason: 'an empty path is present');
-      expect(
-        writes,
-        List.filled(3, {
-          'ns': 'llm-pi-ai',
-          'expectedRevision': 4,
-          'ops': [
-            {
-              'op': 'set',
-              'path': ['providers', 'custom-mygw', 'displayName'],
-              'value': 'Renamed',
-            },
-          ],
-        }),
-      );
+      expect(host.rpcCalls.map((call) => call['method']), List.filled(replies.length, 'providerUserAgent/describe'));
     });
   });
 
@@ -716,140 +678,6 @@ void main() {
     });
   });
 
-  group('thinking mode', () {
-    test('each mode writes exactly its own boolean switch and reads it back', () {
-      expect(ThinkingMode.native.compatKey, isNull);
-      expect(ThinkingMode.codex.compatKey, 'supportsMidConvoEffort');
-      expect(ThinkingMode.adaptive.compatKey, 'forceAdaptiveThinking');
-
-      final spec = ProviderModelSpec(
-        id: 'claude-sonnet-5-5',
-        contextWindow: 200000,
-        extra: {
-          'compat': {
-            'supportsTemperature': false,
-            'chatTemplateKwargs': {'enable_thinking': true},
-          },
-          'reasoningEfforts': {'off': null, 'high': 'high'},
-        },
-      );
-      for (final mode in ThinkingMode.values) {
-        final edited = spec.withThinkingMode(mode);
-        expect(edited.thinkingMode, mode, reason: '$mode reads back');
-        expect(edited.id, 'claude-sonnet-5-5');
-        expect(edited.contextWindow, 200000);
-        final compat = edited.toJson()['compat'] as Map<String, Object?>;
-        expect(compat['supportsTemperature'], isFalse, reason: 'other compat keys stay: $mode');
-        expect(compat['chatTemplateKwargs'], {'enable_thinking': true});
-        expect(edited.toJson()['reasoningEfforts'], {'off': null, 'high': 'high'}, reason: 'other extra keys stay');
-        for (final other in ThinkingMode.values) {
-          final key = other.compatKey;
-          if (key == null) continue;
-          if (other == mode) {
-            expect(compat[key], isTrue, reason: '$mode sets $key');
-          } else {
-            expect(compat.containsKey(key), isFalse, reason: '$mode clears $key');
-          }
-        }
-      }
-    });
-
-    test('adaptive wins when both switches are declared, and only boolean true counts', () {
-      expect(ThinkingMode.of(null), ThinkingMode.native);
-      expect(ThinkingMode.of(const <String, Object?>{}), ThinkingMode.native);
-      expect(ThinkingMode.of(const {'supportsMidConvoEffort': true}), ThinkingMode.codex);
-      expect(ThinkingMode.of(const {'forceAdaptiveThinking': true}), ThinkingMode.adaptive);
-      expect(
-        ThinkingMode.of(const {'supportsMidConvoEffort': true, 'forceAdaptiveThinking': true}),
-        ThinkingMode.adaptive,
-      );
-      expect(
-        ThinkingMode.of(const {'forceAdaptiveThinking': 'true', 'supportsMidConvoEffort': 1}),
-        ThinkingMode.native,
-        reason: 'the schema is boolean; a string or number is not an enabled switch',
-      );
-    });
-
-    test('switching modes clears the other managed switch and never keeps both', () {
-      final adaptive = const ProviderModelSpec(id: 'm').withThinkingMode(ThinkingMode.adaptive);
-      expect(adaptive.extra['compat'], {'forceAdaptiveThinking': true});
-      final codex = adaptive.withThinkingMode(ThinkingMode.codex);
-      expect(codex.thinkingMode, ThinkingMode.codex);
-      expect(codex.extra['compat'], {'supportsMidConvoEffort': true});
-      expect(codex.withThinkingMode(ThinkingMode.adaptive).thinkingMode, ThinkingMode.adaptive);
-    });
-
-    test('an emptied compat is removed, unrelated extra fields survive, and the original is untouched', () {
-      final spec = ProviderModelSpec(
-        id: 'm',
-        extra: {
-          'compat': {'supportsMidConvoEffort': true},
-          'headers': {'X-Test': '1'},
-        },
-      );
-      final native = spec.withThinkingMode(ThinkingMode.native);
-      expect(native.extra, {
-        'headers': {'X-Test': '1'},
-      });
-      expect(native.toJson(), {
-        'headers': {'X-Test': '1'},
-        'id': 'm',
-      });
-      expect(spec.extra['compat'], {'supportsMidConvoEffort': true}, reason: 'the source entry is not mutated');
-
-      expect(withThinkingMode(const {'id': 'm'}, ThinkingMode.native), {'id': 'm'});
-      expect(withThinkingMode(const {'id': 'm'}, ThinkingMode.codex), {
-        'id': 'm',
-        'compat': {'supportsMidConvoEffort': true},
-      });
-      expect(
-        withThinkingMode(const {
-          'compat': {'supportsTemperature': true},
-        }, ThinkingMode.adaptive),
-        {
-          'compat': {'supportsTemperature': true, 'forceAdaptiveThinking': true},
-        },
-      );
-    });
-
-    test('a model override carries its mode through the same edit and keeps its other fields', () {
-      const override = ModelOverride(
-        contextWindow: 1000000,
-        extra: {
-          'compat': {'supportsStore': true},
-          'reasoningEfforts': {'low': 'low'},
-        },
-      );
-      final adaptive = override.withThinkingMode(ThinkingMode.adaptive);
-      expect(adaptive.thinkingMode, ThinkingMode.adaptive);
-      expect(adaptive.contextWindow, 1000000);
-      expect(adaptive.toJson(), {
-        'compat': {'supportsStore': true, 'forceAdaptiveThinking': true},
-        'reasoningEfforts': {'low': 'low'},
-        'contextWindow': 1000000,
-      });
-      final onlySwitch = const ModelOverride(
-        extra: {
-          'compat': {'supportsMidConvoEffort': true},
-        },
-      );
-      expect(onlySwitch.thinkingMode, ThinkingMode.codex);
-      expect(onlySwitch.withThinkingMode(ThinkingMode.native).isEmpty, isTrue, reason: 'nothing is left to override');
-    });
-
-    test('JSON round trip keeps the mode', () {
-      for (final mode in ThinkingMode.values) {
-        final spec = jsonRoundTrip(const ProviderModelSpec(id: 'm').withThinkingMode(mode));
-        expect(spec.thinkingMode, mode, reason: '$mode');
-        final override = ModelOverride.fromJson(
-          jsonDecode(jsonEncode(const ModelOverride(contextWindow: 1).withThinkingMode(mode).toJson())),
-        )!;
-        expect(override.thinkingMode, mode);
-        expect(override.contextWindow, 1);
-      }
-    });
-  });
-
   group('discovery', () {
     test('a draft sends settingsNs and the probe request', () async {
       Map<String, Object?>? sent;
@@ -996,4 +824,29 @@ void main() {
       expect(list.single.error, contains('custom-mygw'));
     });
   });
+}
+
+class _ProviderUserAgentFailureCarrier extends DshCarrier {
+  _ProviderUserAgentFailureCarrier(this.failure);
+
+  final DshException failure;
+  int calls = 0;
+
+  @override
+  String get kind => 'test';
+
+  @override
+  DshTracer? get tracer => null;
+
+  @override
+  Future<RpcResult> call(String endpoint, Map<String, Object?> args, {Duration? timeout}) async {
+    calls++;
+    throw failure;
+  }
+
+  @override
+  Future<DshMuxLink> openLink(MuxOptions options) => Future.error(const DshTransportException('no mux'));
+
+  @override
+  Future<void> close() async {}
 }

@@ -72,7 +72,23 @@ void main() {
         expect(providerHeadersError([MapEntry(name, 'value')]), isNotNull, reason: name);
       }
       expect(providerHeadersError(const [MapEntry('X-Team', 'one'), MapEntry('x-team', 'two')]), '请求头名称重复（不区分大小写）');
-      expect(providerHeadersError(const [MapEntry('UsEr-AgEnT', 'override')]), 'User-Agent 由引擎设置，请移除此请求头');
+      expect(
+        providerHeadersError(const [MapEntry('UsEr-AgEnT', 'override')]),
+        '这台主机不支持自定义 User-Agent，请移除此新增请求头或安装主机 UA 扩展后重试',
+      );
+    });
+
+    test('UA support changes only the reserved-name rule', () {
+      expect(providerHeadersError(const [MapEntry('User-Agent', '')], allowUserAgent: true), isNull);
+      expect(providerHeadersError(const [MapEntry('user-agent', 'agent/1')], allowUserAgent: true), isNull);
+      expect(
+        providerHeadersError(const [
+          MapEntry('User-Agent', 'one'),
+          MapEntry('user-agent', 'two'),
+        ], allowUserAgent: true),
+        isNotNull,
+      );
+      expect(providerHeadersError(const [MapEntry('User-Agent', 'bad\nvalue')], allowUserAgent: true), isNotNull);
     });
 
     test('rejects values that the Fetch client cannot send', () {
