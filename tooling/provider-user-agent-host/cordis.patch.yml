@@ -1,0 +1,3 @@
+# Keep the original id: settings and directory ownership remain llm-pi-ai.
+- id: llm-pi-ai
+  name: '@dsh-go/provider-user-agent-host'

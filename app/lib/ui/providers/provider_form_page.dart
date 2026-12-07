@@ -24,6 +24,7 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'provider_model_page.dart';
+import 'provider_user_agent.dart';
 import 'provider_widgets.dart';
 
 /// What a model added here starts as: most current models take images and
@@ -67,12 +68,16 @@ class ProviderFormPage extends ConsumerStatefulWidget {
 enum _F { baseUrl, key, headers, models }
 
 class _HeaderDraft {
-  _HeaderDraft(this.name, this.value, {this.locked = false});
+  _HeaderDraft(this.name, this.value, {this.locked = false}) : originalName = name, originalValue = value;
 
   final key = UniqueKey();
   final bool locked;
+  final String originalName;
+  final String originalValue;
   String name;
   String value;
+
+  bool get unchanged => name == originalName && value == originalValue;
 }
 
 class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldPaste<ProviderFormPage> {
@@ -127,21 +132,34 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
         for (final entry in (_editing?.headers ?? const <String, String>{}).entries) [entry.key, entry.value],
       ]);
 
+  bool get _supportsUserAgent {
+    final state = ref.read(providerUserAgentProvider(_editing?.id));
+    return !state.isLoading && !state.hasError && state.value != null;
+  }
+
+  bool _headerLocked(_HeaderDraft header) => header.locked && header.unchanged && !_supportsUserAgent;
+
   String? _headersError() {
     // Existing settings can come from a newer or differently configured Host.
     // An unrelated edit must not rewrite or reject those stored fields.
     if (!_headersEdited) return null;
-    return providerHeadersError([
+    final rows = [
       for (final header in _headers)
-        if (!header.locked) MapEntry(header.name, header.value),
-    ]);
+        if (!_headerLocked(header)) MapEntry(header.name, header.value),
+    ];
+    if (!_supportsUserAgent && rows.any((row) => isReservedProviderHeader(row.key.trim()))) {
+      final state = ref.read(providerUserAgentProvider(_editing?.id));
+      if (state.isLoading) return context.l10n.engineProviderUserAgentChecking;
+      if (state.hasError) return context.l10n.engineProviderUserAgentReadFailed;
+    }
+    return providerHeadersError(rows, allowUserAgent: _supportsUserAgent);
   }
 
   Map<String, String>? _headersForRequest() {
     if (!_headersEdited) return null;
     final headers = {
       for (final header in _headers)
-        if (header.name.trim().isNotEmpty) (header.locked ? header.name : header.name.trim()): header.value,
+        if (header.name.trim().isNotEmpty) (_headerLocked(header) ? header.name : header.name.trim()): header.value,
     };
     return mapEquals(headers, _editing?.headers ?? const {}) ? null : headers;
   }
@@ -336,8 +354,17 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     );
     setState(() => _saving = true);
     try {
+      final backend = ref.read(providerBackendProvider)!;
+      bool isCurrent() => mounted && identical(ref.read(providerBackendProvider), backend);
+      final hadUserAgent = _editing?.headers.keys.any(isReservedProviderHeader) ?? false;
       final id = await ref.read(providerActionsProvider).save(draft, existing: _editing);
-      if (mounted) Navigator.of(context).pop(id);
+      if (!isCurrent()) return;
+      final headers = draft.headers ?? _editing?.headers ?? const <String, String>{};
+      final userAgent = headers.entries.where((entry) => isReservedProviderHeader(entry.key)).firstOrNull;
+      if (hadUserAgent || userAgent != null) {
+        await confirmProviderUserAgent(context, backend, id, expected: userAgent?.value, isCurrent: isCurrent);
+      }
+      if (isCurrent()) Navigator.of(context).pop(id);
     } on ProviderFailure catch (failure) {
       if (!mounted) return;
       setState(() {
@@ -370,6 +397,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     final backend = ref.watch(providerBackendProvider);
     // Keeps the read-back alive: its revision guards the edit, its ids the create.
     final snapshot = ref.watch(customProvidersProvider).value;
+    ref.watch(providerUserAgentProvider(_editing?.id));
     final keyStored = switch (_editing) {
       final p? => snapshot?.keyStored(p) ?? p.apiKeyEnv != null,
       null => false,
@@ -488,6 +516,10 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                           style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
                         ),
                       ),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: ProviderUserAgentStatus(providerId: _editing?.id),
+                      ),
                       if (_errors[_F.headers] case final error?)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 16),
@@ -499,10 +531,10 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                           children: [
                             FormFieldBlock(
                               label: l10n.engineProviderHeaderName,
-                              helper: header.locked ? l10n.engineProviderHeaderLocked : null,
+                              helper: _headerLocked(header) ? l10n.engineProviderHeaderLocked : null,
                               trailing: FormSmallButton(
                                 label: l10n.commonDelete,
-                                onPressed: _saving || header.locked
+                                onPressed: _saving || _headerLocked(header)
                                     ? null
                                     : () => _editHeaders(() => _headers.remove(header)),
                               ),
@@ -510,11 +542,13 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                                 key: ValueKey('provider-header-name-$index'),
                                 initialValue: header.name,
                                 enabled: !_saving,
-                                readOnly: header.locked,
+                                readOnly: _headerLocked(header),
                                 autocorrect: false,
                                 enableSuggestions: true,
                                 textInputAction: TextInputAction.next,
-                                onChanged: header.locked ? null : (value) => _editHeaders(() => header.name = value),
+                                onChanged: _headerLocked(header)
+                                    ? null
+                                    : (value) => _editHeaders(() => header.name = value),
                                 decoration: const InputDecoration(hintText: 'x-opencode-session'),
                               ),
                             ),
@@ -524,11 +558,13 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                                 key: ValueKey('provider-header-value-$index'),
                                 initialValue: header.value,
                                 enabled: !_saving,
-                                readOnly: header.locked,
+                                readOnly: _headerLocked(header),
                                 autocorrect: false,
                                 enableSuggestions: true,
                                 textInputAction: TextInputAction.next,
-                                onChanged: header.locked ? null : (value) => _editHeaders(() => header.value = value),
+                                onChanged: _headerLocked(header)
+                                    ? null
+                                    : (value) => _editHeaders(() => header.value = value),
                               ),
                             ),
                           ],

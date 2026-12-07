@@ -1,0 +1,33 @@
+{
+  "name": "@dsh-go/provider-user-agent-host",
+  "version": "0.1.0",
+  "description": "Per-route User-Agent policy for DSH pi-ai providers, with a read-only capability query",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "main": "./lib/index.mjs",
+  "exports": { ".": "./lib/index.mjs", "./package.json": "./package.json" },
+  "files": ["lib/index.mjs", "cordis.patch.yml", "README.md", "README.en.md", "LICENSE", "THIRD_PARTY_NOTICES.md"],
+  "engines": { "node": ">=24.9.0", "dsh": "=0.2.2-rc.5" },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs --test && node --test test/*.test.mjs",
+    "prepack": "node build.mjs"
+  },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-attachment": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-brand": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-launch-environment": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-timeout": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-typert-registry": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-util-values": "0.2.2-rc.5",
+    "@deepseek-ai/schemastery": "3.19.0",
+    "@earendil-works/pi-ai": "1.7.0"
+  },
+  "devDependencies": { "esbuild": "0.25.12" }
+}

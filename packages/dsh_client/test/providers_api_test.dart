@@ -179,6 +179,121 @@ void main() {
     });
   });
 
+  group('provider User-Agent', () {
+    test('reads the effective and configured values for the requested route', () async {
+      Map<String, Object?>? sent;
+      host.handlers['providerUserAgent/describe'] = (args) {
+        sent = args;
+        return ok({
+          'supported': true,
+          'effectiveUserAgent': 'effective-client/2',
+          'configuredUserAgent': 'configured-client/1',
+        });
+      };
+      final info = (await (await connect()).providerUserAgent(provider: 'custom-mygw'))!;
+      expect(sent, {'provider': 'custom-mygw'});
+      expect(info.effectiveUserAgent, 'effective-client/2');
+      expect(info.configuredUserAgent, 'configured-client/1');
+    });
+
+    test('omitting the route reads the Host default without a provider argument', () async {
+      final requests = <Map<String, Object?>>[];
+      host.handlers['providerUserAgent/describe'] = (args) {
+        requests.add(args);
+        return ok({'supported': true, 'effectiveUserAgent': 'dsh-test/1'});
+      };
+      final client = await connect();
+      final info = (await client.providerUserAgent())!;
+      expect(info.effectiveUserAgent, 'dsh-test/1');
+      expect(info.configuredUserAgent, isNull);
+      expect((await client.providerUserAgent(provider: null))!.configuredUserAgent, isNull);
+      expect(requests, [<String, Object?>{}, <String, Object?>{}]);
+    });
+
+    test('keeps an intentionally empty User-Agent', () async {
+      host.handlers['providerUserAgent/describe'] = (_) =>
+          ok({'supported': true, 'effectiveUserAgent': '', 'configuredUserAgent': ''});
+      final info = (await (await connect()).providerUserAgent(provider: 'custom-mygw'))!;
+      expect(info.effectiveUserAgent, isEmpty);
+      expect(info.configuredUserAgent, '');
+    });
+
+    test('an explicit unsupported response needs no User-Agent fields', () async {
+      host.handlers['providerUserAgent/describe'] = (_) => ok({'supported': false});
+      expect(await (await connect()).providerUserAgent(), isNull);
+    });
+
+    test('a missing HTTP endpoint reports an old Host without retrying', () async {
+      expect(await (await connect()).providerUserAgent(provider: 'custom-mygw'), isNull);
+      expect(host.rpcCalls.map((call) => call['method']), ['providerUserAgent/describe']);
+    });
+
+    for (final code in ['gateway/method-unavailable', 'gateway/invocation-unavailable']) {
+      test('a missing Remote endpoint reports unsupported without retrying: $code', () async {
+        host.handlers['providerUserAgent/describe'] = (_) => fail(code, 'synthetic missing endpoint');
+        expect(await (await connect()).providerUserAgent(), isNull);
+        expect(host.rpcCalls.map((call) => call['method']), ['providerUserAgent/describe']);
+      });
+    }
+
+    for (final code in [
+      'remote-access/denied',
+      'METHOD_NOT_ALLOWED',
+      'gateway/arguments-invalid',
+      'gateway/definition-unavailable',
+      'gateway/service-unavailable',
+      'gateway/context-unavailable',
+      'providerUserAgent/unavailable',
+    ]) {
+      test('other Host errors surface without retrying: $code', () async {
+        host.handlers['providerUserAgent/describe'] = (_) => fail(code, 'synthetic refusal');
+        await expectLater(
+          (await connect()).providerUserAgent(provider: 'custom-mygw'),
+          throwsA(isA<DshRemoteException>().having((error) => error.code, 'code', code)),
+        );
+        expect(host.rpcCalls.map((call) => call['method']), ['providerUserAgent/describe']);
+      });
+    }
+
+    for (final failure in [
+      const DshHttpException(401, 'synthetic expired login'),
+      const DshHttpException(403, 'synthetic forbidden request'),
+      const DshHttpException(503, 'synthetic unavailable Host'),
+      const DshTransportException('synthetic connection failure'),
+      const DshClosedException(),
+    ]) {
+      test('carrier failures surface unchanged without retrying: $failure', () async {
+        final carrier = _ProviderUserAgentFailureCarrier(failure);
+        final client = DshClient.withCarrier(carrier);
+        addTearDown(client.close);
+        await expectLater(client.providerUserAgent(), throwsA(same(failure)));
+        expect(carrier.calls, 1);
+      });
+    }
+
+    test('malformed descriptions fail instead of reporting an old Host', () async {
+      final client = await connect();
+      final replies = <Object?>[
+        null,
+        <Object?>[],
+        'unsupported',
+        <String, Object?>{},
+        {'effectiveUserAgent': 'synthetic/1'},
+        {'supported': 'false'},
+        {'supported': 'true', 'effectiveUserAgent': 'synthetic/1'},
+        {'supported': true},
+        {'supported': true, 'effectiveUserAgent': null},
+        {'supported': true, 'effectiveUserAgent': 1},
+        {'supported': true, 'effectiveUserAgent': 'synthetic/1', 'configuredUserAgent': 1},
+      ];
+      for (final reply in replies) {
+        host.handlers['providerUserAgent/describe'] = (_) => ok(reply);
+        await expectLater(client.providerUserAgent(), throwsA(isA<DshProtocolException>()), reason: '$reply');
+      }
+      expect(host.rpcCalls.map((call) => call['method']), List.filled(replies.length, 'providerUserAgent/describe'));
+    });
+  });
+
   group('write', () {
     late List<Map<String, Object?>> mutations;
 
@@ -709,4 +824,29 @@ void main() {
       expect(list.single.error, contains('custom-mygw'));
     });
   });
+}
+
+class _ProviderUserAgentFailureCarrier extends DshCarrier {
+  _ProviderUserAgentFailureCarrier(this.failure);
+
+  final DshException failure;
+  int calls = 0;
+
+  @override
+  String get kind => 'test';
+
+  @override
+  DshTracer? get tracer => null;
+
+  @override
+  Future<RpcResult> call(String endpoint, Map<String, Object?> args, {Duration? timeout}) async {
+    calls++;
+    throw failure;
+  }
+
+  @override
+  Future<DshMuxLink> openLink(MuxOptions options) => Future.error(const DshTransportException('no mux'));
+
+  @override
+  Future<void> close() async {}
 }

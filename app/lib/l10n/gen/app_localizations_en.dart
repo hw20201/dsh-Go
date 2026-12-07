@@ -9083,10 +9083,47 @@ class L10nEn extends L10n {
   String get engineProviderHeaderInvalidName => 'Use letters, digits, or HTTP token symbols only—no spaces or colons';
 
   @override
-  String get engineProviderHeaderReserved => 'User-Agent is set by the engine; remove this header';
+  String get engineProviderHeaderReserved =>
+      'This Host cannot customize User-Agent. Remove this new header or install the Host UA extension and retry.';
 
   @override
-  String get engineProviderHeaderLocked => 'Managed by the engine; the existing setting is preserved';
+  String get engineProviderHeaderLocked => 'This Host cannot edit UA yet; the existing setting is preserved';
+
+  @override
+  String get engineProviderUserAgentChecking => 'Checking Host UA support…';
+
+  @override
+  String get engineProviderUserAgentSupported =>
+      'This Host supports per-provider User-Agent. Its effective value will be checked after saving.';
+
+  @override
+  String get engineProviderUserAgentUnsupported =>
+      'This Host does not support per-provider User-Agent. Install the matching Host UA extension and retry. Other headers remain editable.';
+
+  @override
+  String get engineProviderUserAgentReadFailed => 'Could not read UA support from this Host. Please retry.';
+
+  @override
+  String get engineProviderUserAgentDefault => 'Using the Host default UA';
+
+  @override
+  String get engineProviderUserAgentCustom => 'Using this provider’s custom UA';
+
+  @override
+  String get engineProviderUserAgentEmpty => '(empty)';
+
+  @override
+  String engineProviderUserAgentEffective(String value) {
+    return 'Effective Host UA: $value';
+  }
+
+  @override
+  String get engineProviderUserAgentMismatch =>
+      'The provider was saved, but the effective Host UA differs from your input. Refresh the provider details and check again.';
+
+  @override
+  String get engineProviderUserAgentSavedReadFailed =>
+      'The provider was saved, but its effective Host UA could not be read. Retry from the provider details.';
 
   @override
   String get engineProviderHeaderDuplicate => 'Header names must be unique (case-insensitive)';

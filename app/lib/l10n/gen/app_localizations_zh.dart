@@ -8602,10 +8602,42 @@ class L10nZh extends L10n {
   String get engineProviderHeaderInvalidName => '名称仅限英文字母、数字和 HTTP 符号，不能含空格或冒号';
 
   @override
-  String get engineProviderHeaderReserved => 'User-Agent 由引擎设置，请移除此请求头';
+  String get engineProviderHeaderReserved => '这台主机不支持自定义 User-Agent，请移除此新增请求头或安装主机 UA 扩展后重试';
 
   @override
-  String get engineProviderHeaderLocked => '由引擎管理，保留现有配置';
+  String get engineProviderHeaderLocked => '这台主机尚不支持修改 UA，保留现有配置';
+
+  @override
+  String get engineProviderUserAgentChecking => '正在读取主机的 UA 支持情况…';
+
+  @override
+  String get engineProviderUserAgentSupported => '当前主机支持按渠道设置 User-Agent；保存后会核对主机生效值。';
+
+  @override
+  String get engineProviderUserAgentUnsupported => '这台主机不支持按渠道设置 User-Agent。请安装匹配的主机 UA 扩展后重试；其他请求头仍可编辑。';
+
+  @override
+  String get engineProviderUserAgentReadFailed => '无法读取这台主机的 UA 支持情况，请重试。';
+
+  @override
+  String get engineProviderUserAgentDefault => '使用主机默认 UA';
+
+  @override
+  String get engineProviderUserAgentCustom => '使用渠道自定义 UA';
+
+  @override
+  String get engineProviderUserAgentEmpty => '（空值）';
+
+  @override
+  String engineProviderUserAgentEffective(String value) {
+    return '主机生效 UA：$value';
+  }
+
+  @override
+  String get engineProviderUserAgentMismatch => '渠道已保存，但主机生效 UA 与填写值不同，请在渠道详情刷新后检查。';
+
+  @override
+  String get engineProviderUserAgentSavedReadFailed => '渠道已保存，但未能读取主机生效 UA。请在渠道详情重试。';
 
   @override
   String get engineProviderHeaderDuplicate => '请求头名称重复（不区分大小写）';

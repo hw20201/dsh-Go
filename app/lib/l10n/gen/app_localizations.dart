@@ -16125,14 +16125,74 @@ abstract class L10n {
   /// No description provided for @engineProviderHeaderReserved.
   ///
   /// In zh, this message translates to:
-  /// **'User-Agent 由引擎设置，请移除此请求头'**
+  /// **'这台主机不支持自定义 User-Agent，请移除此新增请求头或安装主机 UA 扩展后重试'**
   String get engineProviderHeaderReserved;
 
   /// No description provided for @engineProviderHeaderLocked.
   ///
   /// In zh, this message translates to:
-  /// **'由引擎管理，保留现有配置'**
+  /// **'这台主机尚不支持修改 UA，保留现有配置'**
   String get engineProviderHeaderLocked;
+
+  /// No description provided for @engineProviderUserAgentChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取主机的 UA 支持情况…'**
+  String get engineProviderUserAgentChecking;
+
+  /// No description provided for @engineProviderUserAgentSupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前主机支持按渠道设置 User-Agent；保存后会核对主机生效值。'**
+  String get engineProviderUserAgentSupported;
+
+  /// No description provided for @engineProviderUserAgentUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台主机不支持按渠道设置 User-Agent。请安装匹配的主机 UA 扩展后重试；其他请求头仍可编辑。'**
+  String get engineProviderUserAgentUnsupported;
+
+  /// No description provided for @engineProviderUserAgentReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取这台主机的 UA 支持情况，请重试。'**
+  String get engineProviderUserAgentReadFailed;
+
+  /// No description provided for @engineProviderUserAgentDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用主机默认 UA'**
+  String get engineProviderUserAgentDefault;
+
+  /// No description provided for @engineProviderUserAgentCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用渠道自定义 UA'**
+  String get engineProviderUserAgentCustom;
+
+  /// No description provided for @engineProviderUserAgentEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'（空值）'**
+  String get engineProviderUserAgentEmpty;
+
+  /// No description provided for @engineProviderUserAgentEffective.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机生效 UA：{value}'**
+  String engineProviderUserAgentEffective(String value);
+
+  /// No description provided for @engineProviderUserAgentMismatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'渠道已保存，但主机生效 UA 与填写值不同，请在渠道详情刷新后检查。'**
+  String get engineProviderUserAgentMismatch;
+
+  /// No description provided for @engineProviderUserAgentSavedReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'渠道已保存，但未能读取主机生效 UA。请在渠道详情重试。'**
+  String get engineProviderUserAgentSavedReadFailed;
 
   /// No description provided for @engineProviderHeaderDuplicate.
   ///

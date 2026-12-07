@@ -22,6 +22,7 @@ export 'package:dsh_client/dsh_client.dart'
         ProviderApi,
         ProviderModelSpec,
         ProviderProfile,
+        ProviderUserAgentInfo,
         deriveProviderKeyRef,
         piAiDefaultContextWindow,
         piAiDefaultMaxTokens,
@@ -233,12 +234,12 @@ class ProviderDraft {
 
 // ── Validation ───────────────────────────────────────────────────────────────
 
-/// The engine supplies request attribution; the form does not edit it.
+/// Hosts without the per-route UA extension keep ownership of User-Agent.
 bool isReservedProviderHeader(String name) => name.toLowerCase() == 'user-agent';
 
 /// HTTP field names and values accepted by the engine's Fetch client.
 /// Empty rows are ignored; empty values are valid. Names are case-insensitive.
-String? providerHeadersError(Iterable<MapEntry<String, String>> rows) {
+String? providerHeadersError(Iterable<MapEntry<String, String>> rows, {bool allowUserAgent = false}) {
   final names = <String>{};
   for (final row in rows) {
     final name = row.key.trim();
@@ -246,7 +247,7 @@ String? providerHeadersError(Iterable<MapEntry<String, String>> rows) {
     if (!RegExp(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$").hasMatch(name)) {
       return appL10n.engineProviderHeaderInvalidName;
     }
-    if (isReservedProviderHeader(name)) return appL10n.engineProviderHeaderReserved;
+    if (!allowUserAgent && isReservedProviderHeader(name)) return appL10n.engineProviderHeaderReserved;
     if (!names.add(name.toLowerCase())) return appL10n.engineProviderHeaderDuplicate;
     if (row.value.codeUnits.any((unit) => unit != 9 && (unit < 32 || unit == 127 || unit > 255))) {
       return appL10n.engineProviderHeaderInvalidValue;
@@ -453,6 +454,19 @@ final providerBackendProvider = Provider<ProviderBackend?>((ref) {
   final conn = ref.watch(readListLiveConnectionProvider);
   if (conn == null) return null;
   return ClientProviderBackend(conn.client, isLocal: conn.isLocal, hostLabel: conn.label);
+});
+
+/// The Host's effective UA is queried independently of the saved header map.
+/// A transport failure remains an error; only a missing endpoint means unsupported.
+final providerUserAgentProvider = FutureProvider.autoDispose.family<ProviderUserAgentInfo?, String?>((
+  ref,
+  route,
+) async {
+  final backend = ref.watch(providerBackendProvider);
+  if (backend == null) return null;
+  final sub = backend.changes.listen((_) => ref.invalidateSelf());
+  ref.onDispose(() => unawaited(sub.cancel()));
+  return backend.userAgent(provider: route);
 });
 
 /// The active engine's custom providers, re-read whenever the engine says
@@ -664,6 +678,7 @@ class ProviderActions {
     } finally {
       _ref
         ..invalidate(customProvidersProvider)
+        ..invalidate(providerUserAgentProvider(id))
         // Model edits keep the route set as it was, so the engine announces no
         // adapter change; the picker re-reads its thinking levels now.
         ..invalidate(modelCatalogProvider);
