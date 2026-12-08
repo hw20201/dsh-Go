@@ -16,11 +16,9 @@
 //              three falling               it failed
 //              a swell, then a beat        arriving (the launch)
 //
-// The sounds keep the same beats (tool/make_feel_sounds.py), so what you hear
-// and what you feel land together. Android plays the beats as composition
-// primitives or a waveform (feel/FeelPlugin.kt), iOS as a Core Haptics pattern
-// (Runner/FeelChannel.swift); without either, each beat is the nearest of
-// Flutter's own HapticFeedback.
+// Android plays the beats as composition primitives or a waveform (feel/FeelPlugin.kt),
+// iOS as a Core Haptics pattern (Runner/FeelChannel.swift); without either,
+// each beat is the nearest of Flutter's own HapticFeedback.
 
 import 'package:flutter/foundation.dart';
 

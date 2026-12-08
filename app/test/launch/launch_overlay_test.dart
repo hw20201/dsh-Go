@@ -282,7 +282,7 @@ void main() {
       expect(c.phase, LaunchPhase.gone);
     });
 
-    testWidgets('its sound goes with it when it is tapped away mid-motion, and is played once', (tester) async {
+    testWidgets('its haptic stops when tapped away mid-motion and is played once', (tester) async {
       const feel = MethodChannel('dsh/feel');
       final felt = <String>[];
       final messenger = tester.binding.defaultBinaryMessenger;
@@ -296,13 +296,13 @@ void main() {
       });
       Feel.debugReset(native: true);
       final c = await played(tester);
-      // Remounted mid-motion: the picture plays on, the haptic and sound don't start again.
+      // Remounted mid-motion: the picture plays on, the haptic does not start again.
       await tester.pumpWidget(KeyedSubtree(key: UniqueKey(), child: launchApp(c)));
       await tester.pump(const Duration(milliseconds: 200));
       c.skip();
       await tester.pump();
       expect(c.phase, LaunchPhase.leaving);
-      expect(felt, ['haptic launch', 'play launch', 'stop launch']);
+      expect(felt, ['haptic launch', 'stop launch']);
       await _finish(tester, c);
     });
 

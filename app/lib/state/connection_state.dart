@@ -8,7 +8,6 @@ import '../l10n/l10n.dart';
 import '../remote/direct/direct_link.dart';
 import '../remote/link_status.dart';
 import '../remote/network_watch.dart';
-import '../remote/relay/relay_backend.dart';
 import '../remote/ssh/ssh_link.dart';
 import '../remote/ssh/ssh_transport.dart';
 import '../runtime/runtime_bridge.dart';
@@ -20,27 +19,26 @@ import 'hosts_state.dart';
 import 'permission_default_repair.dart';
 import 'provider_backend.dart';
 import 'provider_keys.dart';
-import 'read_list_epoch.dart';
 import 'settings_state.dart';
 
-/// A connected DSH host: the on-device engine, an SSH host, a relay device or a direct server.
+/// A connected DSH host: the on-device engine, an SSH host or a direct server.
 class HostConnection {
   const HostConnection({
     required this.client,
-    this._label,
+    String? label,
     required this.isLocal,
     this.kind = HostKind.local,
     this.hostId,
     this.name,
     this.workingDirectory,
-  });
+  }) : _label = label;
 
   final DshClient client;
 
   /// A fixed label (tests); null builds it from [kind] and [name].
   final String? _label;
 
-  /// The host's own name (SSH / relay); null for 本机 or when not known.
+  /// The host's own name (SSH / direct); null for 本机 or when not known.
   final String? name;
 
   /// Shown in the chat header: "本机", "电脑 · SSH", "家里的 Mac · 远程".
@@ -214,61 +212,6 @@ final sshLinkFactoryProvider = Provider<SshLinkFactory>(
   },
 );
 
-/// Reuses the normal Host link for credential refresh, without changing the
-/// active host or its selected Remote transport policy. The subscription keeps
-/// the link alive only until this request ends.
-final directTokenRefresherProvider = Provider.autoDispose.family<DirectTokenRefresher, String>(_directTokenRefresher);
-
-DirectTokenRefresher _directTokenRefresher(Ref ref, String id) {
-  return (rejectedToken) async {
-    final config = ref.read(hostsProvider).directById(id);
-    final hostId = config?.relayHostId;
-    final server = ref.read(relayServerProvider) ?? defaultRelayServer;
-    if (config == null || hostId == null || (config.relayServerUrl != null && config.relayServerUrl != server)) {
-      return null;
-    }
-    final backend = ref.read(relayBackendProvider);
-    if (backend is! RelayDirectConfigBackend) return null;
-    final configBackend = backend as RelayDirectConfigBackend;
-    final current = ref.read(activeHostProvider);
-    if (current.kind == HostKind.relay && current.id != hostId) return null;
-    if (!configBackend.canRefreshDirectConfig(hostId)) return null;
-    final credentialEpoch = ref.read(readListCredentialEpochProvider);
-    bool owns() =>
-        ref.mounted &&
-        (ref.read(relayServerProvider) ?? defaultRelayServer) == server &&
-        identical(ref.read(relayBackendProvider), backend) &&
-        identical(ref.read(hostsProvider).directById(id), config);
-    bool maySave() => owns() && ref.read(readListCredentialEpochProvider) == credentialEpoch;
-    try {
-      final subscription = ref.container.listen(hostLinkProvider(HostRef.relay(hostId)), (_, _) {});
-      try {
-        final link = subscription.read();
-        if (link == null) return null;
-        final client = await link.open();
-        if (!owns()) return null;
-        final credentials = await configBackend.readDirectConfig(client);
-        if (!maySave() || credentials == null || Uri.parse(credentials.url) != config.uri) return null;
-        if (credentials.token == rejectedToken) return null;
-        final saved = await ref
-            .read(hostsProvider.notifier)
-            .updateDirectToken(id, credentials.token, expected: config, isCurrent: maySave);
-        return owns() && saved ? credentials.token : null;
-      } finally {
-        subscription.close();
-      }
-    } on HostLinkError {
-      rethrow;
-    } catch (_) {
-      throw HostLinkError(
-        HostLinkErrorKind.loginFailed,
-        appL10n.remoteErrDshTokenRejected,
-        detail: 'DIRECT_CONFIG_REFRESH_FAILED',
-      );
-    }
-  };
-}
-
 /// The live link to a remote host; null for 本机 or an unknown host. Kept while
 /// something watches it (the active connection, a status row); closed after.
 final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, host) {
@@ -298,7 +241,6 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
       final link = DirectHostLink(
         config: config,
         loadSecrets: () => ref.read(hostsProvider.notifier).loadDirectSecrets(config.id),
-        refreshToken: ref.watch(directTokenRefresherProvider(config.id)),
         saveSessionCookie: (cookie) =>
             ref.read(hostsProvider.notifier).updateDirectSessionCookie(config.id, cookie, expected: config),
         connectClient: ref.read(directClientConnectorProvider),
@@ -311,83 +253,8 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
       ref.onDispose(() => unawaited(link.close()));
       return link;
     case HostKind.relay:
-      final backend = ref.watch(relayBackendProvider);
-      final link = RelayHostLink(
-        backend: backend,
-        hostId: host.id,
-        // Fresh presence straight from the server (the account list on the
-        // remote page refreshes on its own).
-        resolveHost: () async {
-          final hosts = await backend.listHosts(refresh: true);
-          for (final h in hosts) {
-            if (h.id == host.id) return h;
-          }
-          return null;
-        },
-        kicks: ref.read(networkKicksProvider),
-        // Pull the host's direct-connection config once, on first setup.
-        // Reconnects stay quiet: once a direct entry exists for this Relay
-        // host, we never ask again here (a token refresh after a DSH
-        // restart is driven by a 401 on the direct path, not by reconnects).
-        onConnected: (client) async {
-          if (backend is! RelayDirectConfigBackend) return;
-          final configBackend = backend as RelayDirectConfigBackend;
-          final server = ref.read(relayServerProvider) ?? defaultRelayServer;
-          final existing = ref.read(hostsProvider).directByRelayHostId(host.id, serverUrl: server);
-          if (existing != null) return;
-          final credentialEpoch = ref.read(readListCredentialEpochProvider);
-          try {
-            final credentials = await configBackend.readDirectConfig(client);
-            if (!ref.mounted ||
-                credentials == null ||
-                !identical(ref.read(relayBackendProvider), backend) ||
-                (ref.read(relayServerProvider) ?? defaultRelayServer) != server ||
-                ref.read(readListCredentialEpochProvider) != credentialEpoch) {
-              return;
-            }
-            if (ref.read(hostsProvider).directByRelayHostId(host.id, serverUrl: server) != null) return;
-            // A hand-entered entry for the same server already exists: link
-            // it to this Relay host instead of adding a duplicate. Its saved
-            // Basic Auth (if any) is carried over untouched, so the linked
-            // entry keeps working through an nginx gate; a fresh token alone
-            // would fail there with a 401 that looks like a token rejection.
-            final sameUrl = ref.read(hostsProvider).directByUri(Uri.parse(credentials.url));
-            if (sameUrl != null) {
-              final oldSecrets = await ref.read(hostsProvider.notifier).loadDirectSecrets(sameUrl.id);
-              final linked = sameUrl.copyWith(relayHostId: () => host.id, relayServerUrl: () => server);
-              await ref
-                  .read(hostsProvider.notifier)
-                  .saveDirect(
-                    linked,
-                    secrets: DirectSecrets(token: credentials.token, basicAuthPassword: oldSecrets.basicAuthPassword),
-                  );
-              return;
-            }
-            final config = DirectHostConfig(
-              id: DirectHostConfig.newId(),
-              name: host.name ?? host.id,
-              baseUri: credentials.url,
-              relayHostId: host.id,
-              relayServerUrl: server,
-            );
-            await ref.read(hostsProvider.notifier).saveDirect(config, secrets: DirectSecrets(token: credentials.token));
-          } catch (_) {
-            // Initial discovery is optional; a direct login failure reports
-            // refresh errors explicitly instead of silently looping.
-          }
-        },
-      );
-      _observeRemoteLink(ref, link, host.kind);
-      final statuses = link.statuses.listen((status) {
-        if (status.phase == HostLinkPhase.failed && status.error?.kind == HostLinkErrorKind.notLoggedIn) {
-          unawaited(ref.read(relayAccountProvider.notifier).recheck());
-        }
-      });
-      ref.onDispose(() {
-        unawaited(statuses.cancel());
-        unawaited(link.close());
-      });
-      return link;
+      // Historical identifiers must never reconnect through the retired service.
+      return null;
   }
 });
 
@@ -445,7 +312,7 @@ final hostNameProvider = Provider.autoDispose.family<String?, HostRef>((ref, hos
     HostKind.local => appL10n.commonThisPhone,
     HostKind.ssh => ref.watch(hostsProvider.select((s) => s.sshById(host.id)?.name)),
     HostKind.direct => ref.watch(hostsProvider.select((s) => s.directById(host.id)?.name)),
-    HostKind.relay => ref.watch(relayAccountProvider.select((a) => a.value?.hostById(host.id)?.name)) ?? host.name,
+    HostKind.relay => host.name,
   };
 });
 
@@ -756,6 +623,6 @@ AsyncValue<HostConnection?> _connectionForHost(Ref ref, HostRef host) {
       if (!loaded) return const AsyncLoading();
       return ref.watch(remoteConnectionProvider(host));
     case HostKind.relay:
-      return ref.watch(remoteConnectionProvider(host));
+      return const AsyncData(null);
   }
 }

@@ -2,45 +2,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:dsh_client/dsh_client.dart';
-import 'package:dsh_remote/dsh_remote.dart' show normalizeServerUrl;
-
-/// Credentials received only from an authenticated Remote Host. Never log this
-/// object or include its token in preferences, traces or error messages.
-class DirectConnectionCredentials {
-  const DirectConnectionCredentials({required this.url, required this.token});
-
-  final String url;
-  final String token;
-
-  static DirectConnectionCredentials? tryParse(Object? value) {
-    if (value is! Map) return null;
-    final url = value['url'];
-    final token = value['token'];
-    if (url is! String || url.length > 4096 || token is! String || token.trim().isEmpty || token.length > 4096) {
-      return null;
-    }
-    final uri = Uri.tryParse(url);
-    if (uri == null ||
-        (uri.scheme != 'https' && uri.scheme != 'http') ||
-        uri.host.isEmpty ||
-        uri.userInfo.isNotEmpty ||
-        uri.hasQuery ||
-        uri.hasFragment) {
-      return null;
-    }
-    try {
-      // As for the Remote server, HTTP is accepted only on private networks.
-      normalizeServerUrl(uri.origin);
-    } on ArgumentError {
-      return null;
-    }
-    var normalizedUrl = uri.toString();
-    while (normalizedUrl.endsWith('/')) {
-      normalizedUrl = normalizedUrl.substring(0, normalizedUrl.length - 1);
-    }
-    return DirectConnectionCredentials(url: normalizedUrl, token: token.trim());
-  }
-}
 
 /// One saved direct DSH host: a server URL, reached the way DSH Mobile does
 /// (plain HTTP/WebSocket to the server, no SSH, no relay). Persisted as JSON
@@ -70,11 +31,10 @@ class DirectHostConfig {
   /// if any. The password lives in the secret store; null means no Basic Auth.
   final String? basicAuthUser;
 
-  /// The trusted Remote Host this direct entry was synced from, if any.
+  /// Historical Remote association, retained only for saved JSON compatibility.
   final String? relayHostId;
 
-  /// The Remote server origin for that association. Legacy unscoped entries
-  /// can refresh only when the trusted Host confirms the exact saved URL.
+  /// Historical Remote server origin; it no longer triggers credential refresh.
   final String? relayServerUrl;
 
   /// The address as the client dials it (no trailing slash).

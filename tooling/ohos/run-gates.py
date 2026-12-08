@@ -1566,33 +1566,17 @@ def main():
     g.run('flutter-keyboard-geometry-analyze', lambda: g.flutter('analyze', '--no-pub', 'lib/diagnostics/system_ime_evidence.dart', 'lib/diagnostics/diagnostics_channel.dart', 'lib/diagnostics/diagnostics_markdown.dart'),
           cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=300)
     g.run('flutter-consumers', lambda: g.flutter('test', '--no-pub', '--reporter', 'json', '--concurrency=1', *flutter_tests), cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=300, tests=['app/' + x for x in flutter_tests], scope='Actual Linux Flutter engine and Dart consumers; not OHOS AOT/device')
-    g.run('diagnostic-cancel-wire', lambda: g.node(s / (rt + 'automatic-diagnostics-cancel-wire.mjs')),
-          env=lambda: {**g.common(), 'OHOS_TEST_ZLIB_ADDON': str(o / 'zlib.node'),
-                       'OHOS_DIAGNOSTIC_SOURCE_ROOT': str(s), 'OHOS_CANCEL_OWNER_WIRE': str(o / 'diagnostic-cancel-wire.json')},
-          needs=('tools', 'native-zlib-build'), timeout=60, tests=[rt + 'automatic-diagnostics-cancel-wire.mjs'],
-          scope='Two increasing-time snapshots from actual OH diagnostic ETS and Linux persistence; explicit HiAppEvent boundary, no phone fault claim')
-    g.run('flutter-diagnostic-cancel-state', lambda: g.flutter('test', '--no-pub', '--reporter', 'json', '--concurrency=1',
-          '../runtime/tests/ohos/automatic-diagnostics-cancel-state_test.dart'),
-          cwd=g.flutter_source / 'app', env=lambda: {**g.flutter_env, 'OHOS_CANCEL_OWNER_WIRE': str(o / 'diagnostic-cancel-wire.json')},
-          needs=('flutter-input-identity', 'diagnostic-cancel-wire'), timeout=300,
-          tests=[rt + 'automatic-diagnostics-cancel-state_test.dart'],
-          scope='Actual OH provider/sender and DshClient loopback HTTP cancellation ownership; same-epoch new check and Android/default compatibility, zero model requests')
-    g.run('flutter-diagnostic-cancel-state-analyze', lambda: g.flutter('analyze', '--no-pub', 'lib/diagnostics/automatic_diagnostics.dart'),
-          cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=180,
-          tests=['app/lib/diagnostics/automatic_diagnostics.dart', rt + 'automatic-diagnostics-cancel-state_test.dart'],
-          scope='Real Flutter analyzer for the OH cancellation state guard and actual-provider finite tests')
     g.run('flutter-diagnostic-evidence', lambda: g.flutter('test', '--no-pub', '--reporter', 'json', '--concurrency=1', '../runtime/tests/ohos/diagnostic-evidence-data_test.dart',
-          'test/diagnostics/automatic_diagnostics_test.dart', 'test/diagnostics/diagnostics_sections_test.dart',
-          'test/diagnostics/automatic_diagnostics_provider_test.dart', 'test/diagnostics/voice_diagnostics_test.dart'),
+          'test/diagnostics/diagnostics_sections_test.dart', 'test/diagnostics/voice_diagnostics_test.dart'),
           cwd=g.flutter_source / 'app', env=lambda: {**g.flutter_env, 'OHOS_DIAGNOSTIC_EVIDENCE_WIRE': str(o / 'diagnostic-evidence/wire.json')},
           needs=('flutter-input-identity', 'diagnostic-evidence'), timeout=300,
           tests=[rt + 'diagnostic-evidence-data_test.dart'] + ['app/test/diagnostics/' + name for name in
-          ['automatic_diagnostics_test.dart', 'diagnostics_sections_test.dart', 'automatic_diagnostics_provider_test.dart', 'voice_diagnostics_test.dart']],
-          scope='Actual Flutter MethodChannel, OH fault facts, automatic-analysis checkpoint and existing Android diagnostics contracts; real ETS wire; no phone fault delivery or model request')
+          ['diagnostics_sections_test.dart', 'voice_diagnostics_test.dart']],
+          scope='Actual Flutter MethodChannel, OH fault facts and existing Android diagnostics contracts; real ETS wire; no phone fault delivery or model request')
     g.run('flutter-diagnostic-evidence-analyze', lambda: g.flutter('analyze', '--no-pub', 'lib/diagnostics/diagnostics_channel.dart',
-          'lib/diagnostics/automatic_diagnostics.dart', 'lib/diagnostics/diagnostics_sections.dart'),
+          'lib/diagnostics/diagnostics_sections.dart'),
           cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=180,
-          scope='Real Flutter analyzer for the three changed diagnostic data/protocol files')
+          scope='Real Flutter analyzer for the retained diagnostic data/protocol files')
     g.run('flutter-picture-shortcut-data', lambda: g.flutter('test', '--no-pub', '--reporter', 'json', '../runtime/tests/ohos/picture_shortcut_data_test.dart'), cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=120, tests=[rt + 'picture_shortcut_data_test.dart'], scope='Actual unchanged Dart picture-shortcut consumer and channel serialization; explicit native boundary, no UI enablement or phone result')
     g.run('flutter-clipboard-consumer', lambda: g.flutter('test', '--no-pub', '--reporter', 'json', 'test/runtime/ohos_clipboard_consumer_test.dart'), cwd=g.flutter_source / 'app',
           env={**g.flutter_env, 'OHOS_CLIPBOARD_WIRE': str(o / 'clipboard-settlement/after-observations.json')}, needs=('flutter-input-identity', 'clipboard-settlement'), timeout=120,

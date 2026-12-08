@@ -146,10 +146,8 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            // sherpa_onnx_android_* 1.13.4 and ORT Android 1.27.0 each ship an ORT 1.27.0
-            // (sherpa's own build): either serves both, with the same exports.
-            pickFirsts += "**/libonnxruntime.so"
-            // Dart uses the Sherpa C API; the C++ wrapper has no app consumer.
+            // sherpa-onnx 1.13.4 supplies ORT and the C API used by Dart streaming ASR.
+            // The C++ wrapper has no app consumer.
             excludes += "lib/*/libsherpa-onnx-cxx-api.so"
         }
         // BouncyCastle's Picnic signature tables (1.2 MB compressed): nothing here registers the PQC provider.
@@ -208,18 +206,7 @@ flutter {
     source = "../.."
 }
 
-// Local JVM tests need the desktop JNI library, not Android's classes.jar.
-configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
-    exclude(group = "com.microsoft.onnxruntime", module = "onnxruntime-android")
-}
-
 dependencies {
-    // MIT. 1.27.0 exactly: sherpa-onnx 1.13.4 (pubspec.yaml) links ORT 1.27.0's symbols.
-    // 1.23.2 crashed on Snapdragon 8 Elite with Android 16 (SME, onnxruntime#27884).
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.27.0")
-    // Pairing scanner initialization remains deferred until the scanner opens.
-    implementation("com.google.mlkit:common:18.11.0")
-    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.27.0")
     testImplementation("junit:junit:4.13.2")
     // Android stubs do not implement JSONObject in local JVM upgrade tests.
     testImplementation("org.json:json:20240303")

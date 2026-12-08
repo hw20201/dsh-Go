@@ -51,16 +51,6 @@ DiagnosticsSnapshot snapshot({List<String> engine = const [], Map<String, Object
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('automatic facts exclude all free-form content, logs, credentials and paths', () {
-    final facts = diagnosticsAnalysisFacts(snapshot(engine: ['PRIVATE_ENGINE']));
-    final text = jsonEncode(facts);
-    expect(text, isNot(contains('PRIVATE_')));
-    expect(facts['app'], {'versionName': '1.0.16', 'versionCode': 123});
-    expect(text, contains('playback_opening'));
-    expect(text, contains('package:dsh_app/speech/call/voice_call.dart:1:2'));
-    expect((facts['evidence'] as Map)['availability'], containsPair('processExits', 'unsupported'));
-  });
-
   test('all six tool sections are separately bounded valid JSON and preserve newest evidence', () {
     final location = 'package:dsh_app/${'a' * 105}.dart:1234567:1234567';
     final input = snapshot(

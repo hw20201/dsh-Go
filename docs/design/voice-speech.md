@@ -1,4 +1,6 @@
-# 朗读、语音输入与语音通话
+# 朗读、语音输入与语音通话（历史设计）
+
+> 当前 fork 已移除 AI 通话、TTS 朗读和伙伴小屋；本文保留为历史设计，不代表当前入口或分发内容。语音输入、sherpa-onnx 流式 ASR 和按需下载的识别模型仍保留，当前接入见 [voice-input.md](voice-input.md) 与 [streaming-asr.md](streaming-asr.md)。原判停用的 Silero VAD、smart-turn 模型及 Java ONNX Runtime 链已退役；ASR 使用的 ONNX Runtime C 库继续由 sherpa-onnx 提供。
 
 2026-11-13 DeepSeek 开放平台发布了语音接口（[语音合成](https://api-docs.deepseek.com/zh-cn/guides/tts)、[语音识别](https://api-docs.deepseek.com/zh-cn/guides/asr)，参考实现 [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo) 的 `src/services/speech/`）。这份设计把它接进 dsh-go：默认用用户登录的 DeepSeek 账号付费，免配置；每个地方都能换成别的渠道。
 

@@ -18,7 +18,6 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../remote/support/fake_relay.dart';
 import '../remote/support/fake_ssh.dart';
 import '../shell/golden_harness.dart';
 import 'local_optional_support.dart';
@@ -47,7 +46,6 @@ void main() {
     List<Override> remote() => [
       secretStoreProvider.overrideWithValue(secrets),
       networkKicksProvider.overrideWithValue(const Stream.empty()),
-      relayBackendProvider.overrideWithValue(FakeRelayBackend()),
       sshTransportFactoryProvider.overrideWithValue(server.connect),
       hostLinkStatusProvider.overrideWith((ref, host) => Stream.value(HostLinkStatus.idle)),
     ];

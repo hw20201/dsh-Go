@@ -104,9 +104,9 @@ class _LaunchPreviewPageState extends State<LaunchPreviewPage> {
     _timer?.cancel();
     _c.removeListener(_follow);
     // Closed early (back): no timer left behind, the picture's player is released, and the launch's
-    // sound and haptic stop with it (the overlay under this page has already let go of the
+    // haptic stops with it (the overlay under this page has already let go of the
     // controller, so it doesn't hear it go).
-    if (_c.phase != LaunchPhase.gone && _c.launchFelt) Feel.hush(Cue.launch);
+    if (_c.phase != LaunchPhase.gone && _c.launchFelt) Feel.hush(Haptic.launch);
     _c.gone();
     super.dispose();
   }

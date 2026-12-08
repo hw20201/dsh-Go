@@ -762,23 +762,6 @@ abstract final class Spots {
     title: (l) => l.feelStreamHaptics,
     keywords: (l) => l.searchKwFeelHaptics,
   );
-  // HarmonyOS has no player for them yet (lib/feel/feel.dart).
-  static final feelSounds = SettingSpot(
-    'feel-sounds',
-    page: SettingsPageId.interface,
-    title: (l) => l.feelSounds,
-    keywords: (l) => l.searchKwFeelSounds,
-    androidOnly: true,
-    iosToo: true,
-  );
-  static final feelLaunchSound = SettingSpot(
-    'feel-launch-sound',
-    page: SettingsPageId.interface,
-    title: (l) => l.feelLaunchSound,
-    keywords: (l) => l.searchKwFeelLaunchSound,
-    androidOnly: true,
-    iosToo: true,
-  );
   static final quickPanel = SettingSpot(
     'quick-panel',
     page: SettingsPageId.interface,
@@ -903,20 +886,6 @@ abstract final class Spots {
     keywords: (l) => l.searchKwRemoteAutoConnect,
   );
 
-  static final remoteSessionBackup = SettingSpot(
-    'remote-session-backup',
-    page: SettingsPageId.remote,
-    title: (l) => l.backupTitle,
-    keywords: (l) => l.backupSearchKeywords,
-  );
-
-  static final remoteCompactHistory = SettingSpot(
-    'remote-compact-history',
-    page: SettingsPageId.remote,
-    title: (l) => l.remoteCompactHistory,
-    keywords: (l) => l.searchKwRemoteCompactHistory,
-  );
-
   // 引擎参数 and its pages (drawn from the engine's schema).
   static final subagentDepth = SettingSpot(
     'subagent-depth',
@@ -962,12 +931,6 @@ abstract final class Spots {
     title: (l) => l.updateAutoCheck,
     keywords: (l) => l.searchKwUpdateAuto,
   );
-  static final star = SettingSpot(
-    'star',
-    page: SettingsPageId.about,
-    title: (l) => l.starSettingsTitle,
-    keywords: (l) => l.searchKwStar,
-  );
   static final licenses = SettingSpot(
     'licenses',
     page: SettingsPageId.about,
@@ -1003,8 +966,6 @@ final _rows = <SettingSpot>[
   Spots.chatSuggestions,
   Spots.feelHaptics,
   Spots.feelStreamHaptics,
-  Spots.feelSounds,
-  Spots.feelLaunchSound,
   Spots.quickPanel,
   Spots.tableTint,
   Spots.refreshRate,
@@ -1023,14 +984,11 @@ final _rows = <SettingSpot>[
   Spots.chatLogUpload,
   Spots.addSshHost,
   Spots.remoteAutoConnect,
-  Spots.remoteCompactHistory,
-  Spots.remoteSessionBackup,
   Spots.subagentDepth,
   Spots.parallelCalls,
   Spots.commandTimeout,
   Spots.version,
   Spots.updateCheck,
   Spots.updateAuto,
-  Spots.star,
   Spots.licenses,
 ];

@@ -1,6 +1,6 @@
 # 端上流式识别后端
 
-仅提供服务与 provider，界面、自动发消息和通话控制器由调用方接入。
+当前保留给语音输入的实时预览使用；AI 通话及其神经判停已退役。下文的 `call` PCM source 是保留的协议枚举，不代表存在通话入口。
 
 ## 接入
 
@@ -37,17 +37,11 @@ WavRecorder 的 48/44.1 kHz 回退来源连续分帧并重采样到 16 kHz / 20 
 
 ## 一份 ORT
 
-精确固定 `sherpa_onnx: 1.13.4` 和四个 `sherpa_onnx_android_*: 1.13.4`，它们带的 ORT 是 1.27.0，配合 A 的 ORT Android 1.27.0（只打包一份 `libonnxruntime.so`，两边导出的符号一致）。原来的 1.23.2 在骁龙 8 Elite（SM8850/8845）+ Android 16 上会走 CPU 不支持的 SME 指令，进通话就 SIGILL 闪退（microsoft/onnxruntime#27884，1.24.4 修复）。
-实际比较官方 pub 包和 Maven AAR，两种应用 ABI 的 `libonnxruntime.so` 完全相同：
+精确固定 `sherpa_onnx: 1.13.4` 和 `sherpa_onnx_android_*: 1.13.4`。Android ASR 通过 Dart FFI 调用 sherpa 的 C API，由它加载随包的 ONNX Runtime 1.27.0 C 库 `libonnxruntime.so`。
 
-| ABI | SHA256 |
-|---|---|
-| arm64-v8a | `e40f09d07dc53726b8bfbf48a7907673b8f86718a057655a62790a39874a7302` |
-| x86_64 | `972c17c056eaae946a415d9efdd8018b729639974df075e495f0092441478fb7` |
+原神经判停的 Java Maven 依赖 `com.microsoft.onnxruntime:onnxruntime-android` 已移除，不再需要为 Java JNI 与 sherpa 两个来源设置 `pickFirsts`。每个 APK 仍按自身 ABI 打包 sherpa C API 与 ORT，未使用的 sherpa C++ wrapper 排除。移除 Java 链不等于能删 ORT；sherpa 的 C API 仍直接依赖它。
 
-因此 Gradle `pickFirsts` 对相同库去重，每个应用 ABI 只打入一份 ORT，JNI 与 Dart FFI 共用。
-不能单独升级任一 pin：旧 sherpa 1.12.20 依赖 ELF 符号版本 `VERS_1.17.1`，实测不能直接用新 ORT；
-smart-turn 的 IR10 又不能用 ORT1.17.1。升级时必须重新核对实际 `.so` 与模型推理。
+升级时应重新核对实际 pub 产物、目标 ABI、动态链接与模型推理。旧版与 Maven AAR 对照的摘要不是当前分发库的证据，不能沿用。
 
 ## 验证入口
 

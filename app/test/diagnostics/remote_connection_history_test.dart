@@ -5,7 +5,6 @@ import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
 import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
 import 'package:dsh_app/diagnostics/diagnostics_markdown.dart';
 import 'package:dsh_app/remote/link_status.dart';
-import 'package:dsh_app/remote/relay/dsh_remote_backend.dart';
 import 'package:dsh_app/remote/ssh/ssh_link.dart';
 import 'package:dsh_app/remote/ssh/ssh_transport.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
@@ -15,7 +14,6 @@ import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/voice_settings.dart';
 import 'package:dsh_client/dsh_client.dart';
-import 'package:dsh_remote/dsh_remote.dart' as remote;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,7 +23,7 @@ import '../remote/support/wait.dart';
 import 'support/zip_reader.dart';
 
 const _ssh = HostRef.ssh('private-ssh-id');
-const _relay = HostRef.relay('private-relay-id');
+const _direct = HostRef.direct('private-direct-id');
 const _sshConfig = SshHostConfig(
   id: 'private-ssh-id',
   name: 'private-host-name',
@@ -53,7 +51,17 @@ class _Active extends ActiveHostController {
 
 class _Hosts extends HostsController {
   @override
-  HostsState build() => HostsState(loaded: true, ssh: [_sshConfig]);
+  HostsState build() => HostsState(
+    loaded: true,
+    ssh: [_sshConfig],
+    direct: [
+      const DirectHostConfig(
+        id: 'private-direct-id',
+        name: 'private-direct-host',
+        baseUri: 'https://private-direct.example/dsh',
+      ),
+    ],
+  );
 }
 
 class _Runtime extends LocalRuntimeController {
@@ -349,9 +357,9 @@ void main() {
       link.emit(
         HostLinkStatus(
           HostLinkPhase.connected,
-          path: RelayPath.relay,
+          path: RelayPath.direct,
           network: RemoteNetworkStatus(
-            path: RelayPath.relay,
+            path: RelayPath.direct,
             roundTripTime: Duration(milliseconds: i),
           ),
         ),
@@ -423,14 +431,14 @@ void main() {
     final first = _ManualLink();
     final second = _ManualLink();
     final f = _Fixture(first);
-    f.links[_relay] = second;
+    f.links[_direct] = second;
     await f.container.pump();
     first.emit(const HostLinkStatus(HostLinkPhase.connecting, step: HostLinkStep.verifyHostKey));
     first.emit(const HostLinkStatus(HostLinkPhase.connecting, step: HostLinkStep.startDsh));
-    f.select(_relay);
+    f.select(_direct);
     await f.container.pump();
     expect(_events(f.snapshot), hasLength(1));
-    expect(f.snapshot['host'], 'relay');
+    expect(f.snapshot['host'], 'direct');
     f.select(_ssh);
     await f.container.pump();
     final events = _events(f.snapshot);
@@ -442,11 +450,11 @@ void main() {
   test('host changes without an intermediate rebuild retire the old history', () async {
     final link = _ManualLink();
     final f = _Fixture(link);
-    f.links[_relay] = _ManualLink();
+    f.links[_direct] = _ManualLink();
     await f.container.pump();
     link.emit(const HostLinkStatus(HostLinkPhase.connecting, step: HostLinkStep.verifyHostKey));
     link.emit(const HostLinkStatus(HostLinkPhase.connecting, step: HostLinkStep.startDsh));
-    f.select(_relay);
+    f.select(_direct);
     f.select(_ssh);
     await f.container.pump();
     final events = _events(f.snapshot);
@@ -458,7 +466,7 @@ void main() {
   test('host changes in an observation gap cannot revive a still-owned link history', () async {
     final link = _ManualLink();
     final f = _Fixture(link);
-    f.links[_relay] = _ManualLink();
+    f.links[_direct] = _ManualLink();
     // A normal status consumer may keep the actual link alive while the
     // active-connection consumer is absent.
     final statusRow = f.container.listen(hostLinkStatusProvider(_ssh), (_, _) {});
@@ -468,7 +476,7 @@ void main() {
     f.stopObserving();
     await f.container.pump();
     expect(f.snapshot, _unobserved);
-    f.select(_relay);
+    f.select(_direct);
     f.select(_ssh);
     expect(f.snapshot, _unobserved);
     link.emit(const HostLinkStatus(HostLinkPhase.reconnecting, attempt: 62));
@@ -585,7 +593,7 @@ void main() {
     for (final private in [
       'private-host',
       'private-ssh',
-      'private-relay',
+      'private-direct',
       'private-user',
       'private-path',
       'private-fingerprint',
@@ -600,28 +608,38 @@ void main() {
   });
 
   for (final (code, expected, kind, retryable) in [
-    ('HARNESS_VERSION_INCOMPATIBLE', 'remoteHarnessVersionIncompatible', HostLinkErrorKind.other, false),
-    ('PROTOCOL_MISMATCH', 'remoteProtocolMismatch', HostLinkErrorKind.other, false),
-    ('PEER_IDENTITY_MISMATCH', 'remotePeerIdentityMismatch', HostLinkErrorKind.hostKeyMismatch, false),
-    ('RPC_TIMEOUT', 'remoteRpcTimeout', HostLinkErrorKind.unreachable, true),
-    ('TOKEN_EXPIRED', 'remoteTokenExpired', HostLinkErrorKind.notLoggedIn, false),
-    ('private-protocol-code token=private-token', 'unknown', HostLinkErrorKind.other, false),
+    (HostLinkDiagnosticCode.sshTunnelRefused, 'sshTunnelRefused', HostLinkErrorKind.tunnelFailed, true),
+    (HostLinkDiagnosticCode.sshTunnelTimedOut, 'sshTunnelTimedOut', HostLinkErrorKind.tunnelFailed, true),
+    (HostLinkDiagnosticCode.sshTransportEnded, 'sshTransportEnded', HostLinkErrorKind.unreachable, true),
+    (HostLinkDiagnosticCode.sshKeepaliveMissed, 'sshKeepaliveMissed', HostLinkErrorKind.unreachable, true),
+    (HostLinkDiagnosticCode.sshKickProbeFailed, 'sshKickProbeFailed', HostLinkErrorKind.unreachable, true),
+    (HostLinkDiagnosticCode.unknown, 'unknown', HostLinkErrorKind.other, false),
   ]) {
-    test('relay safe reason $expected preserves the original failure semantics', () async {
-      final error = DshRemoteRelayBackend.describe(
-        remote.RemoteFailure(code, 'private-server-detail', retryable: retryable),
+    test('typed safe reason $expected preserves failure semantics in diagnostics', () async {
+      final error = HostLinkError(
+        kind,
         'private-host-name',
+        detail: 'private-server-detail token=private-token',
+        retryable: retryable,
+        diagnosticCode: code,
       );
-      expect(error.kind, kind);
-      expect(error.retryable, retryable);
       final link = _ManualLink();
-      final f = _Fixture(link, host: _relay);
+      final f = _Fixture(link);
       await f.container.pump();
       link.emit(HostLinkStatus(HostLinkPhase.failed, step: HostLinkStep.connect, error: error));
-      expect(_events(f.snapshot).last['reasonCode'], expected);
-      expect((f.snapshot['link'] as Map)['reasonCode'], expected);
+      final last = _events(f.snapshot).last;
+      expect(last['reasonCode'], expected);
+      expect(last['errorKind'], kind.name);
+      expect(last['retryable'], retryable);
+      final current = f.snapshot['link'] as Map;
+      expect(current['reasonCode'], expected);
+      expect(current['errorKind'], kind.name);
+      expect(current['retryable'], retryable);
       final report = _report(f.snapshot);
-      expect(_events(_zipConnection(report)).last['reasonCode'], expected);
+      final exported = _events(_zipConnection(report)).last;
+      expect(exported['reasonCode'], expected);
+      expect(exported['errorKind'], kind.name);
+      expect(exported['retryable'], retryable);
       final text = '${jsonEncode(_zipConnection(report))}\n${diagnosticsMarkdown(report)}';
       expect(text, isNot(contains('private-')));
       expect(link.opens, 1);

@@ -42,6 +42,7 @@ class DiagnosticsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final os = ref.watch(operatingSystemProvider);
     final settings = ref.watch(settingsProvider);
     final conn = ref.watch(activeConnectionProvider);
     final host = ref.watch(activeHostProvider);
@@ -88,12 +89,13 @@ class DiagnosticsPage extends ConsumerWidget {
               subtitle: l10n.pluginsDiagnosticsContents,
               onTap: copyReport,
             ),
-            ListPageRow(
-              icon: AppIcons.bot,
-              title: l10n.diagnosticsForAi,
-              subtitle: l10n.diagnosticsForAiHint,
-              onTap: publishForAi,
-            ),
+            if (os == 'ios' || os == 'ohos')
+              ListPageRow(
+                icon: AppIcons.bot,
+                title: l10n.diagnosticsForAi,
+                subtitle: l10n.diagnosticsForAiHint,
+                onTap: publishForAi,
+              ),
           ],
         ),
         // The note belongs to the export card; the next group starts 24 below

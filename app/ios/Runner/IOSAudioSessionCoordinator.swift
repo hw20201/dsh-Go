@@ -558,7 +558,7 @@ private final class IOSSystemAudioSessionBackend: IOSAudioSessionBackend {
     // playback/playAndRecord/multiRoute. Restore the same effective options.
     let options = value.category == .ambient ? value.options.subtracting(.mixWithOthers) : value.options
     try audio.setCategory(value.category, mode: value.mode, options: options)
-    // 声音与触感 (FeelChannel.swift): the mic's own open/close sound and haptic play while it records.
+    // Keep microphone open/close haptics available while recording.
     if value.category == .record || value.category == .playAndRecord {
       try? audio.setAllowHapticsAndSystemSoundsDuringRecording(true)
     }

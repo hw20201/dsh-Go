@@ -425,7 +425,7 @@
   "activityTipEditResend": "Hold your message to edit & resend",
   "activityTipShareReplay": "Shared links can replay & continue",
   "activityTipArchiveRestore": "Find archived chats via search",
-  "activityTipRemoteHosts": "Connect PCs via Remote or SSH",
+  "activityTipRemoteHosts": "Connect PCs by direct URL or SSH",
   "activityTipAllFeatures": "Use the hub button for all tools",
   "activityTipPetDrag": "Drag the pet, or hold to swap it",
   "activityTipWorkshop": "Grab themes & pets in Workshop",

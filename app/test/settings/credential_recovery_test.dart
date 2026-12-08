@@ -1,8 +1,9 @@
 // 清除已保存的密钥 on HarmonyOS: asked for, once, in the person's own words; what
 // was read from the vault doesn't come back; Android never sees any of it.
 
+import 'dart:convert';
+
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/remote/relay/dsh_remote_backend.dart';
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/secrets/secure_storage.dart';
 import 'package:dsh_app/share_hosted/hosted_link.dart';
@@ -11,6 +12,7 @@ import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/credential_recovery.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/provider_keys.dart';
+import 'package:dsh_app/state/read_list_epoch.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/onboarding/api_key_page.dart';
 import 'package:dsh_app/ui/remote/ssh_host_form.dart';
@@ -25,7 +27,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../engine_settings/support.dart' as engine;
-import '../remote/support/fake_relay.dart';
 import '../shell/golden_harness.dart';
 
 final _zh = lookupL10n(AppLocale.zhCN);
@@ -148,7 +149,6 @@ void main() {
     const PrivacyPage(),
     overrides: [
       ...engine.engineOverrides(DshClient.withCarrier(engine.FakeSettingsHost())),
-      relayBackendProvider.overrideWith((ref) => FakeRelayBackend()),
       operatingSystemProvider.overrideWithValue(os),
     ],
   );
@@ -196,7 +196,7 @@ void main() {
       vault.failure = 'secrets_unreadable';
       await pumpPrivacy(tester, 'ohos');
       await openDialog(tester);
-      for (final words in ['API Key', 'DSH Remote 登录', 'SSH 密码', '重填', '对话与主机列表保留']) {
+      for (final words in ['API Key', 'SSH 密码', '重填', '对话与主机列表保留']) {
         expect(_zh.harmonyCredentialsClearBody, contains(words));
       }
       final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, _zh.harmonyCredentialsClearAction));
@@ -248,7 +248,6 @@ void main() {
           brightness: Brightness.light,
           overrides: [
             settingsProvider.overrideWith(() => settings),
-            relayBackendProvider.overrideWith((ref) => FakeRelayBackend()),
             operatingSystemProvider.overrideWithValue(os),
           ],
         ),
@@ -334,17 +333,15 @@ void main() {
     });
 
     for (final code in const ['secrets_unreadable', 'secrets_key_missing', 'secrets_key_unusable']) {
-      test('relay account, $code: says so, and is not retried as a network error', () async {
-        final backend = DshRemoteRelayBackend(secrets: _UnreadableSecrets(code), serverUrl: 'https://relay.example');
-        addTearDown(backend.close);
+      test('direct credentials, $code: a complete read reports the storage failure', () async {
+        final secrets = _UnreadableSecrets(code);
+        final container = ProviderContainer(overrides: [secretStoreProvider.overrideWithValue(secrets)]);
+        addTearDown(container.dispose);
         await expectLater(
-          backend.currentUser(),
-          throwsA(
-            isA<HostLinkError>()
-                .having((e) => e.message, 'message', appL10n.harmonyCredentialsUnreadableHint)
-                .having((e) => e.retryable, 'retryable', isFalse),
-          ),
+          container.read(hostsProvider.notifier).loadDirectSecrets('direct', throwOnReadError: true),
+          throwsA(isA<PlatformException>().having((e) => e.code, 'code', code)),
         );
+        expect(secrets.writes, 0, reason: 'an unreadable credential is never replaced with an empty one');
       });
     }
 
@@ -363,8 +360,14 @@ void main() {
   group('after clearing', () {
     late _MemoryLinks links;
     late _MemoryKeys keys;
-    late List<FakeRelayBackend> relays;
+    late MemorySecretStore secrets;
     late ProviderContainer c;
+    const direct = DirectHostConfig(
+      id: 'direct',
+      name: 'Saved host',
+      baseUri: 'https://host.invalid',
+      basicAuthUser: 'user',
+    );
 
     setUp(() {
       links = _MemoryLinks([
@@ -379,23 +382,26 @@ void main() {
         ),
       ]);
       keys = _MemoryKeys({'custom': 'old-provider-key'});
-      relays = [];
+      secrets = MemorySecretStore({
+        DirectSecrets.tokenKey(direct.id): 'old-direct-token',
+        DirectSecrets.basicAuthPasswordKey(direct.id): 'old-direct-password',
+      });
+      SharedPreferences.setMockInitialValues({
+        HostsController.directPrefsKey: jsonEncode([direct.toJson()]),
+      });
       FlutterSecureStorage.setMockInitialValues({'deepseek_api_key': 'old-api-key'});
       vault.whenCleared(() {
         FlutterSecureStorage.setMockInitialValues({});
         links.saved = [];
         keys.keys.clear();
+        secrets.values.clear();
       });
       c = ProviderContainer(
         overrides: [
           operatingSystemProvider.overrideWithValue('ohos'),
           hostedLinkStoreProvider.overrideWithValue(links),
           providerKeyVaultProvider.overrideWithValue(keys),
-          relayBackendProvider.overrideWith((ref) {
-            final relay = FakeRelayBackend(user: relays.isEmpty ? sampleRelayUser : null);
-            relays.add(relay);
-            return relay;
-          }),
+          secretStoreProvider.overrideWithValue(secrets),
         ],
       );
       addTearDown(c.dispose);
@@ -410,14 +416,16 @@ void main() {
     test('nothing read from the vault is left to write back', () async {
       c.listen(settingsProvider, (_, _) {});
       c.listen(hostedLinksProvider, (_, _) {});
-      c.listen(relayAccountProvider, (_, _) {});
+      await c.read(hostsProvider.notifier).ready;
       await settle();
       expect(c.read(settingsProvider).apiKey, 'old-api-key');
       expect(c.read(settingsProvider).customProviderIds, {'custom'});
       expect(c.read(hostedLinksProvider).links, hasLength(1));
-      expect(c.read(relayAccountProvider).value?.signedIn, isTrue);
-      final relaysBefore = relays.length;
-      c.read(activeHostProvider.notifier).select(const HostRef.relay('r1'));
+      final saved = await c.read(hostsProvider.notifier).loadDirectSecrets(direct.id, throwOnReadError: true);
+      expect(saved.token, 'old-direct-token');
+      expect(saved.basicAuthPassword, 'old-direct-password');
+      final epoch = c.read(readListCredentialEpochProvider);
+      c.read(activeHostProvider.notifier).select(const HostRef.direct('direct'));
 
       await c.read(credentialRecoveryProvider).recover();
       await settle();
@@ -428,9 +436,14 @@ void main() {
       expect(c.read(settingsProvider).loaded, isTrue, reason: 'no trip back to the splash');
       expect(c.read(hostedLinksProvider).links, isEmpty);
       expect(links.saved, isEmpty);
-      expect(relays.length, greaterThan(relaysBefore), reason: 'the old account object is gone');
-      expect(c.read(relayAccountProvider).value?.signedIn, isFalse);
-      expect(c.read(activeHostProvider), HostRef.local);
+      expect(c.read(readListCredentialEpochProvider), greaterThan(epoch));
+      await c.read(hostsProvider.notifier).ready;
+      final cleared = await c.read(hostsProvider.notifier).loadDirectSecrets(direct.id, throwOnReadError: true);
+      expect(cleared.token, isNull);
+      expect(cleared.basicAuthPassword, isNull);
+      expect(cleared.sessionCookie, isNull);
+      expect(secrets.values, isEmpty);
+      expect(c.read(hostsProvider).directById(direct.id)?.toJson(), direct.toJson());
     });
 
     test('a failed clear leaves the file for another try and reports it', () async {

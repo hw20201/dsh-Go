@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:dsh_app/feel/feel.dart';
@@ -27,7 +26,7 @@ void main() {
         'patterns' => 'patterns ${(call.arguments as Map).keys.join(',')}',
         _ => '${call.method} ${call.arguments}',
       });
-      return call.method == 'probe' ? {'haptics': true, 'sounds': false} : null;
+      return call.method == 'probe' ? {'haptics': true} : null;
     });
   });
 
@@ -37,12 +36,12 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
   });
 
-  test("without dsh/feel each haptic is the nearest of Flutter's own, and there are no sounds", () async {
+  test("without dsh/feel each haptic is the nearest of Flutter's own", () async {
     Feel.debugReset();
     Feel.tick();
     Feel.tap();
     // Three beats: the strongest, once (the rhythm would need timers outliving the test).
-    Feel.moment(Haptic.error, Cue.error);
+    Feel.moment(Haptic.error);
     await pumpEventQueue();
     expect(flutter, [
       'HapticFeedbackType.selectionClick',
@@ -62,20 +61,20 @@ void main() {
     expect(native, ['probe null', 'patterns ${Haptic.values.map((h) => h.name).join(',')}', 'haptic on', 'haptic off']);
   });
 
-  test('a haptic and its sound together; nothing once turned off, nothing in the background', () async {
+  test('haptics honor their setting and remain quiet in the background', () async {
     Feel.debugReset(native: true);
-    Feel.moment(Haptic.question, Cue.question);
-    Feel.prefs.value = const FeelPrefs(haptics: false, sounds: false);
-    Feel.moment(Haptic.approval, Cue.approval);
+    Feel.moment(Haptic.question);
+    Feel.prefs.value = const FeelPrefs(haptics: false);
+    Feel.moment(Haptic.approval);
     Feel.prefs.value = const FeelPrefs();
     binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     addTearDown(() => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
-    Feel.moment(Haptic.error, Cue.error);
+    Feel.moment(Haptic.error);
     await pumpEventQueue();
-    expect(native, ['haptic question', 'play question']);
+    expect(native, ['haptic question']);
   });
 
-  test('a long press, a thud and a switch are heard too; a tick and a tap only felt', () async {
+  test('a long press, a thud, a switch, a tick and a tap keep their haptic names', () async {
     Feel.debugReset(native: true);
     Feel.press();
     Feel.thud();
@@ -83,47 +82,35 @@ void main() {
     Feel.toggle(false);
     Feel.tick();
     Feel.tap();
-    Feel.prefs.value = const FeelPrefs(sounds: false);
-    Feel.press();
     await pumpEventQueue();
     expect(native, [
       'haptic press',
-      'play press',
       'haptic thud',
-      'play thud',
       'haptic on',
-      'play switch_on',
       'haptic off',
-      'play switch_off',
       'haptic tick',
       'haptic tap',
-      'haptic press',
     ]);
   });
 
-  test('every sound has its file, and every file is a sound', () {
-    final files = Directory('assets/sounds').listSync().map((f) => f.uri.pathSegments.last).toSet();
-    expect(files, {for (final cue in Cue.values) '${cue.file}.wav'});
-  });
-
-  test('the launch: its haptic, and its sound unless that is turned off', () async {
+  test('the launch haptic respects the haptics setting', () async {
     Feel.debugReset(native: true);
     await Feel.launch();
-    Feel.prefs.value = const FeelPrefs(launchSound: false);
+    Feel.prefs.value = const FeelPrefs(haptics: false);
     await Feel.launch();
     await pumpEventQueue();
-    expect(native, ['haptic launch', 'play launch', 'haptic launch']);
+    expect(native, ['haptic launch']);
   });
 
-  test('a skipped launch: its sound stops, and one not started yet never starts', () async {
+  test('a skipped launch stops its haptic and retires one not started yet', () async {
     Feel.debugReset(native: true);
     final waiting = Feel.launch();
-    Feel.hush(Cue.launch);
+    Feel.hush(Haptic.launch);
     await waiting;
     await Feel.launch();
-    Feel.hush(Cue.launch);
+    Feel.hush(Haptic.launch);
     await pumpEventQueue();
-    expect(native, ['stop launch', 'haptic launch', 'play launch', 'stop launch']);
+    expect(native, ['stop launch', 'haptic launch', 'stop launch']);
   });
 
   testWidgets('HarmonyOS times the beats, and a hushed launch leaves none to come', (tester) async {
@@ -141,7 +128,7 @@ void main() {
     flutter.clear();
     unawaited(Feel.launch());
     await tester.pump(const Duration(milliseconds: 100));
-    Feel.hush(Cue.launch);
+    Feel.hush(Haptic.launch);
     await tester.pump(const Duration(milliseconds: 2400));
     expect(flutter, isEmpty);
   });
@@ -204,51 +191,42 @@ void main() {
     });
   });
 
-  test('a launch sound not loaded in time is not played late', () async {
-    SharedPreferences.setMockInitialValues({});
-    Feel.debugReset();
-    // The platform never answers: the sounds never load.
-    messenger.setMockMethodCallHandler(channel, (call) {
-      native.add('${call.method} ${call.arguments}');
-      return Completer<Object?>().future;
+  test('stored haptic choices survive an upgrade with obsolete sound preferences', () async {
+    SharedPreferences.setMockInitialValues({
+      'feel.haptics': false,
+      'feel.stream_haptics': false,
+      'feel.sounds': true,
+      'feel.launch_sound': true,
     });
-    unawaited(Feel.load());
-    await Feel.launch(wait: const Duration(milliseconds: 20));
+    Feel.debugReset();
+    await Feel.load();
+    await Feel.launch();
+    Feel.press();
+    expect(Feel.prefs.value.haptics, isFalse);
+    expect(Feel.prefs.value.streamHaptics, isFalse);
+    expect(native, ['probe null', 'patterns ${Haptic.values.map((h) => h.name).join(',')}']);
+    await Feel.set(Feel.prefs.value.copyWith(haptics: true));
+    Feel.tap();
     await pumpEventQueue();
-    expect(native, ['probe null']);
+    final stored = await SharedPreferences.getInstance();
+    expect(stored.getBool('feel.haptics'), isTrue);
+    expect(stored.getBool('feel.stream_haptics'), isFalse);
+    expect(native.last, 'haptic tap');
   });
 
-  test('sounds that fail to load: the launch goes on quietly', () async {
+  test('leaving the front retires native pending haptics', () async {
     SharedPreferences.setMockInitialValues({});
     Feel.debugReset();
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      native.add(call.method);
-      if (call.method == 'load') throw PlatformException(code: 'unavailable');
-      return call.method == 'probe' ? {'haptics': false, 'sounds': true} : null;
-    });
-    await expectLater(Feel.load(), completes);
-    await expectLater(Feel.launch(), completes);
-    await pumpEventQueue();
-    expect(native, isNot(contains('play')));
-  });
-
-  test('leaving the front drops sounds still waiting to load', () async {
-    SharedPreferences.setMockInitialValues({});
-    Feel.debugReset();
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      native.add(call.method);
-      return call.method == 'probe' ? {'haptics': false, 'sounds': true} : null;
-    });
     await Feel.load();
     addTearDown(() {
       binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     });
     binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    expect(native, isNot(contains('stopPending')));
+    expect(native, isNot(contains('stopPending null')));
     binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     await pumpEventQueue();
-    expect(native, contains('stopPending'));
+    expect(native, contains('stopPending null'));
   });
 
   test('a reply\'s texture: at most every streamGap, a paragraph sooner, nothing when off', () async {

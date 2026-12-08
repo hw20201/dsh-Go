@@ -1673,7 +1673,7 @@ class L10nEn extends L10n {
   String get activityTipArchiveRestore => 'Find archived chats via search';
 
   @override
-  String get activityTipRemoteHosts => 'Connect PCs via Remote or SSH';
+  String get activityTipRemoteHosts => 'Connect PCs by direct URL or SSH';
 
   @override
   String get activityTipAllFeatures => 'Use the hub button for all tools';
@@ -5331,69 +5331,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get automaticDiagnosticsRecover => 'Recover local records';
-
-  @override
-  String get automaticDiagnosticsRecoverHint =>
-      'Restores local analysis records only—skips past failures and won’t resend old requests.';
-
-  @override
-  String get automaticDiagnosticsTitle => 'Automatic failure analysis';
-
-  @override
-  String get automaticDiagnosticsHint =>
-      'Off by default. Sends only locally in the foreground when ready; identical failures merge for 24h. Turning off stops new requests; sent data can’t be retracted.';
-
-  @override
-  String get automaticDiagnosticsConsentTitle => 'Enable automatic failure analysis?';
-
-  @override
-  String get automaticDiagnosticsConsent =>
-      'When something breaks, the app sends redacted version, device, runtime, error, voice-stage, and exit details to your local model provider (model charges may apply). Never includes chats, recordings, credentials, or raw logs.\n\nReports open in a separate read-only chat without interrupting you, auto-fixing, or posting to GitHub. Turning off or switching hosts stops new runs; sent data can’t be retracted.';
-
-  @override
-  String get automaticDiagnosticsEnable => 'Agree and enable';
-
-  @override
-  String get automaticDiagnosticsOff => 'Off';
-
-  @override
-  String get automaticDiagnosticsWaiting => 'Waiting for local engine in foreground';
-
-  @override
-  String get automaticDiagnosticsReady => 'Enabled; waiting for a new failure';
-
-  @override
-  String get automaticDiagnosticsCollecting => 'Gathering failure details';
-
-  @override
-  String get automaticDiagnosticsAnalyzing => 'Analyzing in a separate chat (up to 2 min)';
-
-  @override
-  String get automaticDiagnosticsComplete => 'Analysis complete';
-
-  @override
-  String get automaticDiagnosticsCancelled => 'Analysis stopped; won’t auto-retry';
-
-  @override
-  String get automaticDiagnosticsFailed => 'Analysis failed; won’t auto-retry';
-
-  @override
-  String get automaticDiagnosticsStoreFailed => 'Couldn’t save diagnostics state; auto-analysis paused';
-
-  @override
-  String get automaticDiagnosticsCancelFailed => 'Couldn’t stop it—open the report chat to stop manually';
-
-  @override
-  String get automaticDiagnosticsViewReport => 'View latest analysis conversation';
-
-  @override
-  String get automaticDiagnosticsReportHint => 'Tap to view without interrupting your chat (may still be running).';
-
-  @override
-  String get automaticDiagnosticsReportTitle => 'Automatic failure analysis report';
-
-  @override
   String get systemImeTitle => 'System input-method diagnostics';
 
   @override
@@ -8073,7 +8010,7 @@ class L10nEn extends L10n {
   String get featuresPermissionResetDefault => 'Restore default';
 
   @override
-  String get feelSection => 'Sounds & haptics';
+  String get feelSection => 'Haptics';
 
   @override
   String get feelHaptics => 'Haptic feedback';
@@ -8090,30 +8027,7 @@ class L10nEn extends L10n {
       'Felt as a reply comes in: words faintly, a new paragraph a little firmer, code crisper, a tap as each tool starts and returns';
 
   @override
-  String get feelSounds => 'UI sounds';
-
-  @override
-  String get feelSoundsHint =>
-      'Short sounds when you send, when a reply finishes or you stop it, when something waits for your OK, for questions, errors, switches, long presses, voice and switching modes. They follow the media volume (the volume keys set it in the app) and stay quiet while the phone is on silent or vibrate';
-
-  @override
-  String get feelSoundsHintIos =>
-      'Short sounds when you send, when a reply finishes or you stop it, when something waits for your OK, for questions, errors, switches, long presses, voice and switching modes. They follow the ringer volume and stay quiet in silent mode';
-
-  @override
-  String get feelLaunchSound => 'Launch sound';
-
-  @override
-  String get feelLaunchSoundHint => 'A short sound with the launch screen when the app opens';
-
-  @override
   String get searchKwFeelHaptics => 'vibration,vibrate,haptics,taptic,touch feedback';
-
-  @override
-  String get searchKwFeelSounds => 'sound,sounds,sound effects,chime,audio,silent,volume,media volume,ringer';
-
-  @override
-  String get searchKwFeelLaunchSound => 'launch sound,startup sound,splash,launch screen,chime';
 
   @override
   String get fileImageName => 'image';
@@ -8250,7 +8164,7 @@ class L10nEn extends L10n {
 
   @override
   String get harmonyCredentialsClearBody =>
-      'Trying again won’t help. Clearing removes the API keys, DSH Remote sign-in, and SSH passwords and private keys the app has saved, and you’ll need to enter them or sign in again. Links you’ve already shared stay up, but this phone can no longer delete them. Conversations and the host list stay. This can’t be undone.';
+      'Trying again won’t help. Clearing removes the API keys, direct access tokens, sign-in cookies, and SSH passwords and private keys the app has saved, and you’ll need to enter them again. Links you’ve already shared stay up, but this phone can no longer delete them. Conversations and the host list stay. This can’t be undone.';
 
   @override
   String get harmonyCredentialsClearAction => 'Clear keys';
@@ -9066,184 +8980,6 @@ class L10nEn extends L10n {
 
   @override
   String get hubQuickPanelItemsNone => 'Nothing chosen: a left swipe won\'t open it';
-
-  @override
-  String easterEggKnockHint(int remaining) {
-    String _temp0 = intl.Intl.pluralLogic(
-      remaining,
-      locale: localeName,
-      other: '$remaining knocks left',
-      one: '1 knock left',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String easterEggKeepsakePill(int unlocked, int total) {
-    return '$unlocked/$total keepsakes';
-  }
-
-  @override
-  String get easterEggTicketEyebrow => 'DEEP-SEA SONAR · HIDDEN CHANNEL';
-
-  @override
-  String get easterEggTicketTitle => 'You found the door under the chimney';
-
-  @override
-  String get easterEggTicketBody =>
-      'Thanks for tapping all the way down here. DSH Go is a little flying fish swimming inside your phone—may it help turn your wildest ideas into reality.';
-
-  @override
-  String get easterEggTicketFirstEcho => 'First echo';
-
-  @override
-  String get easterEggTicketHull => 'Hull';
-
-  @override
-  String get easterEggTicketBadges => 'Keepsakes';
-
-  @override
-  String get easterEggOpenCabinet => 'Open keepsake box';
-
-  @override
-  String get easterEggKeepTicket => 'Keep pass';
-
-  @override
-  String get easterEggCabinetTitle => 'Deep-sea keepsakes';
-
-  @override
-  String get easterEggCabinetSubtitle => 'Quiet marks along the voyage, ready for future flying-fish cards';
-
-  @override
-  String get easterEggViewTicket => 'View boarding pass';
-
-  @override
-  String get easterEggBadgeUnlit => 'Unlit';
-
-  @override
-  String get easterEggBadgeKnockerTitle => 'Chimney Knocker';
-
-  @override
-  String get easterEggBadgeKnockerDesc => 'Ten knocks on the author\'s name woke an echo down the chimney';
-
-  @override
-  String get easterEggBadgeNightTitle => 'Night Watch';
-
-  @override
-  String get easterEggBadgeNightDesc => 'Tuned in to the deep sea during the quiet hours after midnight';
-
-  @override
-  String get easterEggBadgeNightHint => 'Clue: Visit here between midnight and 5:00 AM';
-
-  @override
-  String get easterEggBadgeVoyagerTitle => 'Horizon Voyager';
-
-  @override
-  String get easterEggBadgeVoyagerDesc => 'Visited the chimneys.ai shore or linked a distant host';
-
-  @override
-  String get easterEggBadgeVoyagerHint => 'Clue: Visit chimneys.ai above, or add a remote host';
-
-  @override
-  String get stargazerBadgeTitle => 'Stargazer';
-
-  @override
-  String stargazerBadgeDesc(String login) {
-    return 'Lit a star for DSH Go on GitHub · Engraved for @$login';
-  }
-
-  @override
-  String get stargazerBadgeHint =>
-      'Clue: Star DSH Go on GitHub and verify on the About page to forge this gilded medal';
-
-  @override
-  String get stargazerInviteEyebrow => 'STARGAZER · KEEPSAKE MEDAL';
-
-  @override
-  String get stargazerInviteTitle => 'Stargazer Pixel Tag';
-
-  @override
-  String get stargazerInviteBody => 'Star on GitHub to inlay the gold star & stamp the back';
-
-  @override
-  String get stargazerInviteAction => 'Inspect';
-
-  @override
-  String get stargazerPlaqueEyebrow => 'STARGAZER TAG';
-
-  @override
-  String get stargazerPlaqueTitle => 'Tap to inspect in 3D';
-
-  @override
-  String get stargazerTiltHint => 'Drag 360° to inspect · Flip to view back stamp';
-
-  @override
-  String get stargazerSheetTitle => 'Inspect Tag';
-
-  @override
-  String get stargazerInspectFront => 'Front';
-
-  @override
-  String get stargazerInspectBack => 'Back';
-
-  @override
-  String get stargazerInspectZoom => 'Macro';
-
-  @override
-  String get stargazerSheetLead =>
-      'Every GitHub Star is a beacon guiding this little flying fish farther out to sea. Verify with read-only zero-scope GitHub access to engrave your handle forever.';
-
-  @override
-  String get stargazerSignInTitle => 'Connect GitHub to verify Star';
-
-  @override
-  String get stargazerSignInLead => 'Reads only your public profile and public star status (no repo or write scopes).';
-
-  @override
-  String stargazerVerifySignedIn(String login) {
-    return 'Verify @$login & forge medal';
-  }
-
-  @override
-  String get stargazerConnectAndVerify => 'Connect GitHub & verify';
-
-  @override
-  String get stargazerOpenRepo => 'Star DSH Go on GitHub';
-
-  @override
-  String stargazerChecking(String login) {
-    return 'Checking GitHub star status for @$login…';
-  }
-
-  @override
-  String stargazerNotYetStarred(String login) {
-    return 'Connected as @$login, but no star found on the repo yet. Star the repo below, then tap Verify again to forge your medal!';
-  }
-
-  @override
-  String get stargazerVerifyAgain => 'Starred it — verify again';
-
-  @override
-  String get stargazerNetworkError => 'Couldn\'t reach GitHub right now. Please try again in a moment.';
-
-  @override
-  String get stargazerUnconfigured => 'GitHub sign-in isn\'t configured in this build.';
-
-  @override
-  String get stargazerForgedTitle => 'Your Gilded Star Medal is forged';
-
-  @override
-  String get stargazerForgedBody =>
-      'Your star badge is now displayed on About and in your Keepsake Box. Thank you for supporting DSH Go.';
-
-  @override
-  String get stargazerEngravedAccount => 'Engraved for';
-
-  @override
-  String get stargazerEngravedDate => 'Starred on';
-
-  @override
-  String get stargazerSwitchAccount => 'Switch GitHub account';
 
   @override
   String get hubGroupWork => 'Hosts and work';
@@ -13552,14 +13288,6 @@ class L10nEn extends L10n {
   String get remoteErrHostOffline => 'Host is offline';
 
   @override
-  String remoteErrHostRemoved(String name) {
-    return '$name is no longer in your DSH Remote account';
-  }
-
-  @override
-  String get remoteErrRelaySignInExpired => 'DSH Remote sign-in expired';
-
-  @override
   String get remoteErrIdentityKeyChanged => 'Host identity key has changed';
 
   @override
@@ -13570,9 +13298,6 @@ class L10nEn extends L10n {
 
   @override
   String get remoteErrHostRejected => 'Host declined the connection';
-
-  @override
-  String get remoteErrHostNotOwned => 'Host isn’t in your DSH Remote account';
 
   @override
   String get remoteErrUpdateNeeded => 'Version mismatch. Update DSH Go and the host’s remote plugin';
@@ -13848,16 +13573,6 @@ class L10nEn extends L10n {
   String get remoteHostKeyChangedTitle => 'Identity fingerprint changed';
 
   @override
-  String remoteRelayKeyChangedBody(String name) {
-    return 'The identity key for “$name” has changed.\n\nContinue only if you reinstalled its remote plugin—otherwise someone may be impersonating this host.';
-  }
-
-  @override
-  String remoteRelayKeyFirstBody(String name) {
-    return 'First connection to “$name”. Make sure the fingerprint matches the host’s remote plugin before continuing.';
-  }
-
-  @override
   String get remoteHostKeyChangeWarning => 'DSH will refuse to connect if the fingerprint changes.';
 
   @override
@@ -13886,30 +13601,16 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get remoteRelaySwitchWarning =>
-      'DSH Remote connects to one host at a time. Switching disconnects the previous host.';
-
-  @override
   String get remoteConnectComputer => 'Connect a computer or server';
 
   @override
   String get remoteManageHosts => 'Manage remote hosts';
 
   @override
-  String get remoteConnectionMethods => 'Via SSH or DSH Remote';
-
-  @override
-  String get remoteRelayLoginRequired => 'Enter the server address, email and password';
+  String get remoteConnectionMethods => 'Connect directly over HTTP + WebSocket or SSH';
 
   @override
   String get remoteErrSignIn => 'Couldn’t sign in';
-
-  @override
-  String get remoteSelfHostedServer => 'Self-hosted server';
-
-  @override
-  String get remoteSelfHostedSignInHelp =>
-      'Enter your server URL to sign in with email and password, or switch to it first for other sign-in options.';
 
   @override
   String get remoteUseServer => 'Use this server';
@@ -13925,9 +13626,6 @@ class L10nEn extends L10n {
 
   @override
   String get remoteRestoreServer => 'Restore default server dsh.r2049.cn';
-
-  @override
-  String get remoteConsole => 'Remote console';
 
   @override
   String get remoteHostsIntro => 'Keep using DSH from your computer or server on your phone';
@@ -13990,21 +13688,12 @@ class L10nEn extends L10n {
   String get remoteOtherMethods => 'Other methods';
 
   @override
-  String get remoteWebConsole => 'Web remote console';
-
-  @override
-  String get remoteWebConsoleProvider => 'dsh.r2049.cn · Third-party page';
-
-  @override
   String remoteActiveHost(String name) {
     return 'Using “$name”';
   }
 
   @override
   String get remoteSwitchToPhone => 'Use this phone';
-
-  @override
-  String get remoteSignInAgain => 'Sign in again';
 
   @override
   String get remoteHostSettings => 'Host settings';
@@ -14066,40 +13755,7 @@ class L10nEn extends L10n {
   String get remoteNoHosts => 'No hosts yet';
 
   @override
-  String get remoteRelaySetupHelp => 'Install the remote plugin in the host’s DSH and sign in';
-
-  @override
-  String get remoteRelaySignOutTitle => 'Sign out of DSH Remote?';
-
-  @override
-  String get remoteRelaySignOutBody =>
-      'Removes this phone from your account. DSH and chats on your hosts stay intact, and you can sign in again anytime.';
-
-  @override
-  String get remoteRelaySignInTitle => 'Sign in to DSH Remote';
-
-  @override
-  String get remoteRelaySignInHelp => 'No network setup. End-to-end encrypted connection.';
-
-  @override
-  String get remoteBrowserSignIn => 'Sign in in browser';
-
-  @override
-  String remoteSignInWithProvider(String provider) {
-    return 'Continue with $provider';
-  }
-
-  @override
   String get remoteComingSoon => 'Coming soon';
-
-  @override
-  String get remoteSelfHostedEmailSignIn => 'Self-hosted server · Email sign-in';
-
-  @override
-  String get remoteBrowserSignInPending => 'Finish signing in in your browser…';
-
-  @override
-  String get remoteCopySignInLink => 'Copy sign-in link';
 
   @override
   String get remoteSshAddressRequired => 'Enter a host address (IP or domain)';
@@ -14548,16 +14204,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String remoteRelayProvider(String project) {
-    return 'Service by $project';
-  }
-
-  @override
-  String remoteRelayProviderServer(String project, String server) {
-    return 'Service by $project · Current server: $server';
-  }
-
-  @override
   String remoteQuotedHostName(String name) {
     return '“$name”';
   }
@@ -14579,49 +14225,6 @@ class L10nEn extends L10n {
   @override
   String get remoteNetworkAutomatic =>
       'Automatically tries LAN → P2P → TURN → Relay, with end-to-end encryption throughout.';
-
-  @override
-  String get remoteRouteMode => 'Connection route';
-
-  @override
-  String get remoteRouteAutomatic => 'Automatic (recommended)';
-
-  @override
-  String get remoteRouteRelayOnly => 'Relay only';
-
-  @override
-  String get remoteRouteDirectOnly => 'Direct only (LAN / P2P)';
-
-  @override
-  String get remoteRouteHint =>
-      'Applies only to DSH Remote hosts, on the next connection. Existing connections stay open.';
-
-  @override
-  String get remoteRouteRelayHelp => 'Use Relay only; do not try LAN, P2P or TURN.';
-
-  @override
-  String get remoteRouteDirectHelp =>
-      'Use only LAN/P2P data paths (Relay still handles signaling). If unavailable, fail instead of using TURN or Relay data paths.';
-
-  @override
-  String get remoteRouteSavedMode => 'Next connection';
-
-  @override
-  String get remoteRouteDirectUnavailable => 'WebRTC is unavailable on this device; direct-only cannot be used.';
-
-  @override
-  String get remoteRouteDirectFailed =>
-      'The direct-only path is unavailable. Switch to Automatic or Relay only and retry.';
-
-  @override
-  String get remoteRouteReconnect => 'Reconnect using new route';
-
-  @override
-  String get remoteRouteReconnectTitle => 'Reconnect DSH Remote?';
-
-  @override
-  String get remoteRouteReconnectHint =>
-      'The current connection will close. Ongoing chats or operations may be interrupted.';
 
   @override
   String get remoteNetworkCurrentPath => 'Current path';
@@ -14724,196 +14327,6 @@ class L10nEn extends L10n {
   String get remoteNetworkIceProtocol => 'ICE protocol';
 
   @override
-  String get remoteCompactHistory => 'Compact history';
-
-  @override
-  String get remoteErrHistoryModeChanged =>
-      'This host no longer supports compact history. Switch hosts and back, or restart the app to reload.';
-
-  @override
-  String get remoteCompactHistoryHint =>
-      'Trims tool details in older messages while keeping live replies and approvals intact.\n\nApplies after switching hosts or restarting the app; older hosts still send full history.';
-
-  @override
-  String get searchKwRemoteCompactHistory => 'compact slim lite history tools transfer bandwidth remote';
-
-  @override
-  String get remotePairEntry => 'Pair a computer by scanning';
-
-  @override
-  String get remotePairEntryHint =>
-      'Scan the QR code in your computer’s Remote plugin. No Remote account needed (sign in to DeepSeek first).';
-
-  @override
-  String get remotePairAddComputer => 'Add a computer by scanning';
-
-  @override
-  String get remotePairTitle => 'Pair a computer';
-
-  @override
-  String get remotePairSubtitle => 'No Remote account needed; your DeepSeek password and tokens are never sent.';
-
-  @override
-  String get remotePairNeedsDeepSeek => 'Sign in to DeepSeek first';
-
-  @override
-  String get remotePairNeedsDeepSeekBody =>
-      'Sign in to DeepSeek in DSH Go first.\n\nPairing only sends your account ID to label this phone—never your password, cookie, or token.';
-
-  @override
-  String get remotePairScanHint => 'Scan the pairing QR code in your computer’s Remote plugin';
-
-  @override
-  String get remotePairPasteLink => 'Paste pairing link';
-
-  @override
-  String get remotePairPasteEmpty => 'No pairing link on the clipboard';
-
-  @override
-  String get remotePairScannerFailed => 'QR scanner unavailable. Paste the pairing link instead.';
-
-  @override
-  String get remotePairFromImage => 'From photos';
-
-  @override
-  String get remotePairImageNoCode => 'No QR code found in that image';
-
-  @override
-  String get remotePairCameraDenied =>
-      'Camera access denied. Enable it in Settings, or use “From photos” or “Paste pairing link”.';
-
-  @override
-  String get remotePairCameraFailed => 'Couldn’t open camera. Try “From photos” or “Paste pairing link”.';
-
-  @override
-  String get remotePairSystemScan => 'Scan';
-
-  @override
-  String get remotePairSystemScanHint => 'Uses the system scanner; also supports picking a screenshot';
-
-  @override
-  String get remotePairReading => 'Reading the pairing code…';
-
-  @override
-  String get remotePairConfirmTitle => 'Connect to this computer?';
-
-  @override
-  String get remotePairComputer => 'Computer';
-
-  @override
-  String get remotePairServer => 'Server';
-
-  @override
-  String get remotePairFingerprint => 'Computer fingerprint';
-
-  @override
-  String get remotePairFingerprintHint => 'Make sure this matches the fingerprint in your computer’s Remote plugin.';
-
-  @override
-  String get remotePairConfirm => 'Yes, pair this computer';
-
-  @override
-  String get remotePairNotThis => 'Not this one, scan again';
-
-  @override
-  String get remotePairClaiming => 'Getting a verification code…';
-
-  @override
-  String get remotePairCodeTitle => 'Enter this 8-digit code on the computer';
-
-  @override
-  String remotePairCodeSemantics(String digits) {
-    return 'Verification code $digits';
-  }
-
-  @override
-  String get remotePairCodeHint =>
-      'Enter it in your computer’s Remote plugin and click “Confirm binding”. Nothing else needed here.';
-
-  @override
-  String get remotePairOneAttempt => 'One shot only: a wrong code voids this pairing, and you’ll need a new QR code.';
-
-  @override
-  String remotePairWaiting(String countdown) {
-    return 'Waiting for the computer · $countdown left';
-  }
-
-  @override
-  String get remotePairApproved => 'The computer confirmed. Finishing…';
-
-  @override
-  String get remotePairCodeExpired => 'The code expired. Show a new pairing code on the computer.';
-
-  @override
-  String remotePairConnecting(String name) {
-    return 'Paired. Connecting to $name…';
-  }
-
-  @override
-  String get remotePairFailedTitle => 'Couldn’t pair';
-
-  @override
-  String remotePairOtherServerBody(String server) {
-    return 'This QR code is from $server, not your current Remote server.\n\nSwitch and continue? Both sign-ins stay saved.';
-  }
-
-  @override
-  String get remotePairSwitchServer => 'Switch server and continue';
-
-  @override
-  String get remotePairScanAgain => 'Scan again';
-
-  @override
-  String get remotePairErrInvalidCode => 'That isn’t a DSH Go pairing code';
-
-  @override
-  String get remotePairErrOtherServer => 'This code is from another Remote server';
-
-  @override
-  String get remotePairErrUnsupported => 'This Remote server doesn’t support pairing by scanning yet';
-
-  @override
-  String get remotePairErrExpired => 'QR code expired or already used. Generate a new one on your computer.';
-
-  @override
-  String get remotePairErrCodeRejected =>
-      'Wrong code entered, so this pairing is void. Generate a new QR code on your computer.';
-
-  @override
-  String get remotePairErrCancelled => 'Pairing cancelled';
-
-  @override
-  String get remotePairErrAccountConflict =>
-      'This phone is signed in to a different Remote account than your computer.\n\nYour current sign-in is unchanged. Sign out of Remote first to switch.';
-
-  @override
-  String get remotePairErrIdentity => 'Device mismatch—pairing stopped. Generate a new QR code on your computer.';
-
-  @override
-  String get remotePairErrHostLimit => 'This account has reached its computer limit';
-
-  @override
-  String get remotePairErrNetwork => 'Can’t reach the Remote server. Check your network and try again.';
-
-  @override
-  String get remotePairErrFailed => 'Pairing didn’t finish. Scan again.';
-
-  @override
-  String remotePairSwitchFailedTitle(String name) {
-    return 'Paired with $name';
-  }
-
-  @override
-  String get remotePairSwitchFailedBody => 'Couldn’t switch to it yet. Retry or select it under “Remote hosts”.';
-
-  @override
-  String get remotePairDone => 'Done';
-
-  @override
-  String get remotePairErrPinSave =>
-      'Paired, but couldn’t save the computer’s fingerprint. Generate a new QR code and scan again.';
-
-  @override
   String get stateWorkspaceFilesHint => 'Files uploaded to the current workspace:';
 
   @override
@@ -14935,51 +14348,6 @@ class L10nEn extends L10n {
 
   @override
   String get stateRemoteUploadTooLarge => 'The file exceeds the remote upload protocol\'s size limit';
-
-  @override
-  String get remoteWebTitle => 'DSH Web';
-
-  @override
-  String get remoteWebOpening => 'Opening DSH Web…';
-
-  @override
-  String get remoteWebFailed => 'Couldn’t open DSH Web';
-
-  @override
-  String get remoteWebRefresh => 'Refresh home page';
-
-  @override
-  String get remoteWebBusy => 'Too many people are using this right now. Please try again later.';
-
-  @override
-  String get remoteWebPairingRequired => 'Connection authorization expired. Reconnect or pair the Host again.';
-
-  @override
-  String get remoteWebHostNotReady =>
-      'The Host web page is not ready. Start DSH Web and update the Remote plugin to 0.6.6 or later.';
-
-  @override
-  String get remoteWebReconnect => 'Disconnected. Reconnect to the Host before reopening.';
-
-  @override
-  String get remoteWebUnsafeUrl =>
-      'The web address could not be verified. Opening was stopped. Check the Host configuration.';
-
-  @override
-  String get remoteWebExchangeRejected => 'Access verification failed. Try again.';
-
-  @override
-  String get remoteWebSessionExpired => 'The web connection expired. Try again.';
-
-  @override
-  String get remoteWebPlatformUnavailable =>
-      'This platform does not yet support this web entry. Use the native remote interface.';
-
-  @override
-  String get remoteWebTryAgain => 'Temporarily unable to open the page. Check the Host connection and try again.';
-
-  @override
-  String get remoteWebUnavailable => 'Temporarily unable to open. Please try again later.';
 
   @override
   String get riskDontShowAgain => 'Don’t show again';
@@ -15166,7 +14534,7 @@ class L10nEn extends L10n {
   String get searchKwAccount => 'account,balance,top up,sign in,sign out,api key,usage,DeepSeek';
 
   @override
-  String get searchKwRemote => 'remote,ssh,relay,p2p,turn,direct,computer,server,DSH Remote,connect';
+  String get searchKwRemote => 'remote,ssh,direct,computer,server,connect';
 
   @override
   String get searchKwPermission => 'permissions,approval,don\'t ask,read only,full access,auto-run commands';
@@ -15200,9 +14568,6 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwHelp => 'help,guide,ask ai,how to';
-
-  @override
-  String get searchKwStar => 'github,star';
 
   @override
   String get searchKwLicenses => 'license,open source';
@@ -15455,108 +14820,6 @@ class L10nEn extends L10n {
   @override
   String get selfUpdateEndWaitingNote =>
       'Only end waiting once the system is done. This clears our wait state without cancelling the system install or auto-retrying; reinstalling still needs confirmation.';
-
-  @override
-  String get backupRecordFailed =>
-      'Couldn’t save the restore record locally. Note the conversation ID above and check the target host—don’t import again.';
-
-  @override
-  String get backupSearchKeywords => 'backup,restore,migrate,copy conversations,sync';
-
-  @override
-  String get backupTitle => 'Conversation backups';
-
-  @override
-  String get backupHint =>
-      'Save chats to this phone and restore them to any host’s workspace. Restoring creates a new chat without attachments, source files, or cross-chat links.';
-
-  @override
-  String get backupCancelled => 'Cancelled. Previously saved backups are still ready to use.';
-
-  @override
-  String get backupUnknown =>
-      'Restore outcome unknown (won’t auto-retry). Reconnect to the target host to check, or verify there directly.';
-
-  @override
-  String backupFailed(String code) {
-    return 'Failed ($code). Check your connection or storage and try again.';
-  }
-
-  @override
-  String backupSaved(int count) {
-    return 'Saved $count backups.';
-  }
-
-  @override
-  String backupSavedCloseFailed(int count) {
-    return 'Saved $count backups. The source export session didn’t close cleanly and will release on disconnect or idle.';
-  }
-
-  @override
-  String backupRestoreConfirm(String title, String workspace) {
-    return 'Restore “$title” into “$workspace”? Creates a new chat without overwriting existing history.';
-  }
-
-  @override
-  String backupRestored(String id) {
-    return 'Restored. New conversation: $id';
-  }
-
-  @override
-  String backupRestoredDetached(String id) {
-    return 'Restored, but not linked to the workspace (ID: $id). Find it on the target host—don’t import again.';
-  }
-
-  @override
-  String get backupOriginalDevice => 'Reconnect with the original Remote device identity to check the result.';
-
-  @override
-  String get backupStorageFailed =>
-      'Can’t read backups. Check app storage and system keys; existing backups are untouched.';
-
-  @override
-  String get backupConnectHost => 'Connect a paired Remote host to back up or restore.';
-
-  @override
-  String get backupNoWorkspace => 'Loading host workspaces… Create one on the host if none exist.';
-
-  @override
-  String get backupWorkspace => 'Entire workspace';
-
-  @override
-  String get backupToPhone => 'Back up to phone';
-
-  @override
-  String get backupExportUnsupported => 'This host doesn’t support export yet. Update its Remote plugin.';
-
-  @override
-  String get backupImportUnsupported => 'This host doesn’t support restore yet. Update its Remote plugin.';
-
-  @override
-  String get backupPending => 'Restores to check';
-
-  @override
-  String get backupCheck => 'Check';
-
-  @override
-  String get backupAcknowledge => 'Checked on the target';
-
-  @override
-  String get backupAcknowledgeConfirm =>
-      'Already verified on the target? Clearing this lets you import again manually, which may create a duplicate chat.';
-
-  @override
-  String get backupOnPhone => 'Backups on this phone';
-
-  @override
-  String get backupEmpty => 'No backups yet. They live only on this phone and are removed if you uninstall the app.';
-
-  @override
-  String get backupRestore => 'Restore to current workspace';
-
-  @override
-  String get backupDeleteConfirm =>
-      'Delete this local backup and its restore records? The chat on your host stays safe.';
 
   @override
   String get shellDeletePermanently => 'Delete permanently';
@@ -16762,76 +16025,6 @@ class L10nEn extends L10n {
 
   @override
   String get speechInsecure => 'Service URL isn\'t HTTPS—won\'t send your key.';
-
-  @override
-  String starPromptTitle(int hours) {
-    String _temp0 = intl.Intl.pluralLogic(
-      hours,
-      locale: localeName,
-      other: 'I’ve kept you company in DSH Go for $hours hours now~',
-      one: 'I’ve kept you company in DSH Go for an hour now~',
-      zero: 'I’ve kept you company in DSH Go for half an hour now~',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get starPromptBody =>
-      'DSH Go is free and open source. If it’s made your phone a little nicer to use, please give it a Star — it means so much to this little whale!';
-
-  @override
-  String get starPromptPlea => 'Pretty please~ It really matters!!';
-
-  @override
-  String get starPromptBody2 =>
-      'Looks like you like it here! A Star takes a few seconds, helps more people find DSH Go, and keeps this little whale going!';
-
-  @override
-  String get starPromptPlea2 => 'Just one star from you~';
-
-  @override
-  String get starPromptBody3 =>
-      'DSH Go is free, with no ads — Stars are how more people get to see it. If it’s helped you, would you give this little whale a star?';
-
-  @override
-  String get starPromptPlea3 => 'Waiting here with hopeful eyes~';
-
-  @override
-  String get starPromptBody4 =>
-      'I’ve been here all along. If DSH Go is something you open every day now, a Star is the best thank-you its author could get.';
-
-  @override
-  String get starPromptPlea4 => 'Pretty please, just one tap~';
-
-  @override
-  String get starPromptBody5 =>
-      'This is the last time I’ll ask. Star or not, I’ll keep you company all the same. But if you’d like, a Star would make this little whale very happy!';
-
-  @override
-  String get starPromptPlea5 => 'Last time, pretty please!';
-
-  @override
-  String get starPromptStar => 'Star it on GitHub';
-
-  @override
-  String get starPromptDone => 'Already starred';
-
-  @override
-  String get starPromptLater => 'Maybe later';
-
-  @override
-  String get starSettingsTitle => 'Star DSH Go on GitHub';
-
-  @override
-  String get starMonthTitle => 'DSH Go is one month old⁠~';
-
-  @override
-  String get starMonthBody =>
-      'In its first month of public beta, DSH Go shipped 20+ releases and loads of new features, and it’s still free and open source. The more Stars, the more people find it — on its one-month birthday, would you give it one?';
-
-  @override
-  String get starMonthPlea =>
-      'Over 35,000 people have starred it already — yours is the one missing⁠~ Help make AI for everyone!';
 
   @override
   String get hubStartPage => 'Start page';
@@ -18638,9 +17831,6 @@ class L10nEn extends L10n {
 
   @override
   String get updateExportApkFailed => 'Couldn\'t save the package';
-
-  @override
-  String get updateStarProject => 'Star it';
 
   @override
   String get updateCancelDownload => 'Cancel download';

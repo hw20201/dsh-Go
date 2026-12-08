@@ -827,7 +827,7 @@
   "activityTipEditResend": "长按已发消息，可编辑后重发",
   "activityTipShareReplay": "分享的对话链接可回放并续聊",
   "activityTipArchiveRestore": "已归档对话能在搜索里找回",
-  "activityTipRemoteHosts": "能连电脑 DSH Remote 或 SSH",
+  "activityTipRemoteHosts": "用直连地址或 SSH 连接电脑",
   "activityTipAllFeatures": "对话列表底部圆键直达全部功能",
   "activityTipPetDrag": "宠物能左右拖动，长按可换宠",
   "activityTipWorkshop": "创意工坊里可换新主题与宠物",

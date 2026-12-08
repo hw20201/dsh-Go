@@ -56,19 +56,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ccch1mneyyy/dsh-go/stargazers"><img alt="GitHub Star 数" src="https://img.shields.io/github/stars/ccch1mneyyy/dsh-go?style=flat-square&logo=github&label=Star&color=4B67B4&labelColor=2B3245"></a>
-</p>
-
-<p align="center">
   <sub>第一次用可以先看<a href="docs/guide/README.md">使用指南</a>，遇到问题欢迎来<a href="#community">论坛和 QQ 群</a>。</sub><br>
   <sub>手机上装过签名不同的早期测试包时不能直接覆盖安装，需要先卸载旧版；卸载会清空对话、Linux 环境和设置。</sub>
 </p>
 
 <br>
 
-<h3 align="center">本机运行，也能遥控电脑</h3>
+<h3 align="center">连接电脑和服务器上的 DSH</h3>
 
-<p align="center">内置 Linux 环境，免 Root、免 Termux。电脑上的 DSH，也能一键切过去接着用。</p>
+<p align="center">本 fork 的 Android 版通过 HTTP/WebSocket 直连或 SSH 使用远程 DSH，保留聊天和完整工作功能，无需在手机上安装 Linux 或本机引擎。</p>
 
 <p align="center">
   <picture>
@@ -87,19 +83,6 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-steer-zh-dark.webp">
     <img src="docs/assets/f-steer-zh-light.webp" width="100%" alt="生成中排队一条消息；完成后过程折叠">
-  </picture>
-</p>
-
-<br>
-
-<h3 align="center">原生界面，也有网页版</h3>
-
-<p align="center">和官方网页版一键切换，停在同一段对话，下次打开还是你上次用的那个。</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-web-zh-dark.webp">
-    <img src="docs/assets/f-web-zh-light.webp" width="100%" alt="同一段对话的原生界面与网页版">
   </picture>
 </p>
 
@@ -157,47 +140,31 @@
 
 <br>
 
-<h3 align="center">手机操控</h3>
-
-<p align="center">看屏幕、帮你点，三档确认随你选。敏感操作默认交还给你；放宽应用规则或解除限制前，请先了解风险。</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-phone-zh-dark.webp">
-    <img src="docs/assets/f-phone-zh-light.webp" width="100%" alt="手机操控与确认方式">
-  </picture>
-</p>
-
-<br>
-
 ## 可以做什么
 
-DSH Go 提供聊天界面、本机运行环境和远程连接，是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的第三方项目。运行在手机上的是 DSH 引擎；模型请求仍由你配置的模型提供方处理。
+本 fork 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的第三方手机客户端。Android 只连接电脑或服务器上的 DSH，不再分发本机 Linux/DSH 引擎；模型请求由所连接主机的模型提供方处理。iOS/OH 的原生引擎实现仍保留，不能据此推断 Android 支持本机运行。
 
-- **本机运行**：在 App 内安装 Ubuntu、Node.js 与 DSH 运行环境，无需 Root 或另装 Termux。
-- **远程连接**：通过 SSH 或李国宝老师开发的 [DSHarness Remote](https://github.com/liguobao/ds-harness-remote) 使用电脑、服务器上的 DSH。
-- **聊天与工具**：切换模型，发送图片、使用语音输入，处理工具审批和提问；支持聊天界面与网页模式。
-- **插件界面**：使用适配 DSH Go 的原生工具卡、表单和面板；仓库提供 SDK、教程和示例。
-- **手机操控**：在你开启权限后，让本机引擎读取屏幕、点按和输入，并可随时停止。
-- **分享与外观**：分享、导出和回放对话，调整主题、图标和桌宠。
+- **远程工作**：通过 HTTP/WebSocket 直连（DirectHost）或 SSH 使用 DSH；聊天、工作区、文件、终端、审批、子代理和其他工作功能按主机实际能力提供。
+- **聊天与语音输入**：切换模型、发送图片和文件、使用 ASR 输入文字、响应审批与提问。
+- **插件与 Bot**：保留原生工具卡、表单、面板、插件管理和 DS Bot；仓库提供 SDK、教程和示例。
+- **分享与外观**：分享、导出和回放对话；保留主题、图标、像素宠物、创意工坊、视频壁纸及自定义开屏视频音轨。
+- **触感与通知**：保留操作与流式回复的触感、系统通知和通知声。
 
-功能随主机和连接方式不同。DSHarness Remote 当前只支持图片附件，不能在 App 内打开网页版，插件管理限于开关，且不支持 DS Bot 和对话日志导出。详见[本机引擎与远程主机](docs/guide/zh/03-engine-hosts.md)。
+Android 本机引擎、手机操控、酒馆、应用内社区、内嵌官方 Web 界面、AI 通话、TTS 朗读和伙伴房间已退役；彩蛋徽章、Star 认证/求 Star、启动与操作音效及 DSH Remote 的账号/扫码/Relay/P2P/WebRTC 专属入口也已移除。HTTP/WebSocket 直连和 SSH 不受这次 Remote 清理影响。连接设置见[远程主机](docs/guide/zh/03-engine-hosts.md)。
 
 ## 安装
 
 安装要求为 Android 8.0（API 26）及以上。Release 页面上的 **arm64** 安装包适用于常见的 64 位 Android 手机；x86_64 设备和模拟器用的 x64 包在发布说明末尾的「其他版本下载」里。仓库没有 32 位 ARM 构建。
 
-1. 从 [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) 或[官网下载页](https://go.dshtui.com/download)下载对应架构的 APK，并按系统提示允许该安装来源。
-2. 首次启动时，选择在本机安装运行环境，或连接远程主机。
-3. 为所选主机配置模型和所需凭据，再开始对话；部分远程渠道需要在主机侧配置。
+1. 从 [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) 或[官网下载页](https://go.dshtui.com/download)下载对应架构的 APK，并按系统提示允许该安装来源。上游发布包与本 fork 的功能范围可能不同，以对应发布说明为准。
+2. 首次启动时添加 HTTP/WebSocket 直连或 SSH 主机，并按提示验证连接。
+3. 为所选主机配置模型和所需凭据，再开始对话；主机管理的凭据和插件仍在主机侧配置。
 
-仅连接远程主机时，不必在手机上安装本机运行环境。手机操控只对正常模式下的本机引擎开放，需要按界面说明开启无障碍等权限；不打扰模式另外要求 Android 14 及以上，以及 Shizuku 或自连 ADB。首次使用可按[使用指南](docs/guide/README.md)逐项配置。
-
-本地引擎默认使用 PRoot 兼容启动。开发者选项中的直接启动默认关闭，开启后的兼容性和回退方式见[常见问题](docs/guide/zh/11-faq.md)。当前 Android 构建以 APK 侧载为目标，不是 Google Play 发布配置。
+当前 Android 包不安装或启动手机本机引擎。首次使用可按[使用指南](docs/guide/README.md)配置远程连接；当前 Android 构建以 APK 侧载为目标，不是 Google Play 发布配置。
 
 ## 数据与权限
 
-模型请求会发送给你配置的提供方。开启手机操控后，任务需要的屏幕文字可能发送给模型，支持看图的模型也可能收到截图；请先阅读 App 的权限说明。
+模型请求由所连接主机及你选择的提供方处理。语音输入使用云端识别时会上传录音；系统听写和端上 ASR 的可用性以平台实际能力为准。分享或发送文件前，请检查其中的信息。
 
 “发送匿名使用统计”默认开启，可在首次引导或“设置 → 隐私与分享”关闭。采集范围和关闭后的处理见[常见问题](docs/guide/zh/11-faq.md)。分享内容前，请检查预览；收到链接或文件的人可以保存其中的内容。
 
@@ -206,7 +173,7 @@ DSH Go 提供聊天界面、本机运行环境和远程连接，是基于 [DeepS
 DSH Go 是社区开发的非官方项目，与 DeepSeek 无关联，也不代表 DeepSeek。使用前请了解：
 
 - **AI 并非万无一失**：回答、代码和操作可能出错，也可能被网页、消息或文件中的恶意指令误导。请核验重要结果；医疗、法律、投资等高风险决策不应仅依赖 AI 输出。
-- **工具会产生真实影响**：本机或远程主机上的命令、文件修改及手机操控可能导致数据丢失、隐私泄露、账号、资金或设备损失。免确认、放宽应用规则或解除限制会减少保护；确认与拦截机制不能保证消除所有风险。建议保留默认保护，只授予必要权限，不在存有支付或银行信息的设备上解除限制。详见[手机操控指南](docs/guide/zh/04-phone-control.md)。
+- **工具会产生真实影响**：所连接主机上的命令和文件修改可能导致数据丢失、隐私泄露、账号或设备损失。保留必要审批，只连接可信主机，并核验不可逆操作。
 - **第三方服务与费用**：模型、远程主机和插件等按各自条款运行；相关数据处理、服务可用性和费用取决于你选择的服务与配置。本机运行不等于模型离线，也不代表数据不会离开设备。
 - **使用前做好防护**：备份重要数据，只连接可信主机、安装可信插件，留意模型用量与费用；不要让 AI 无人值守地处理不可逆或高风险任务。
 - **无担保与责任范围**：在适用法律允许的范围内，本软件按“现状”提供，不保证准确性、持续可用性或满足特定用途；相关无担保及责任限制见 [LICENSE](LICENSE) 第 15–17 条。本声明不排除或限制依法不得排除或限制的责任，也不减损你依法享有的权利。
@@ -217,7 +184,7 @@ DSH Go 是社区开发的非官方项目，与 DeepSeek 无关联，也不代表
 <summary><b>和 DeepSeek 官方是什么关系？</b></summary>
 <br>
 
-没有关系。DSH Go 是社区开发的非官方客户端，基于开源的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 构建。手机上运行的是 DSH 本身；模型请求发给你配置的模型提供方，需要联网，按你在提供方的账户计费。
+没有关系。DSH Go 是社区开发的非官方客户端，基于开源的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 构建。本 fork 的 Android 版连接远程 DSH；模型请求由所选主机的提供方处理，并按该提供方账户计费。
 
 </details>
 
@@ -225,7 +192,7 @@ DSH Go 是社区开发的非官方项目，与 DeepSeek 无关联，也不代表
 <summary><b>安全吗？</b></summary>
 <br>
 
-本机网页版只接受 App 自己的访问。分享链接端到端加密，密钥只在链接里，服务器看不到内容，但获得完整链接的人可以读取并保存内容。手机操控默认保留敏感操作保护；放宽应用规则或开启「解除限制」会减少这些保护。安全机制不能保证零风险，详见[风险提示与免责声明](#风险提示与免责声明)和[手机操控指南](docs/guide/zh/04-phone-control.md)。
+分享链接端到端加密，密钥只在链接里；获得完整链接的人仍可以读取并保存内容。远程主机与插件可执行真实命令和文件操作，需保留必要审批并核验结果，详见[风险提示与免责声明](#风险提示与免责声明)。
 
 </details>
 
@@ -241,7 +208,7 @@ DSH Go 是社区开发的非官方项目，与 DeepSeek 无关联，也不代表
 <summary><b>对手机有什么要求？</b></summary>
 <br>
 
-Android 8 及以上。手机直接下载 Release 页面上的安装包即可，模拟器用的 x86_64 版在发布说明末尾的「其他版本下载」里。在手机上运行 DSH 要先准备内置的运行环境，请预留约 1 GB 空间；只连电脑或服务器上的 DSH 可以不装。
+Android 8 及以上，安装包架构需与手机或模拟器一致。当前 fork 的 Android 版只连接远程 DSH，不需要约 1 GB 的本机 Linux 环境；ASR 模型和自定义媒体等可选下载仍会占用手机空间。
 
 </details>
 
@@ -255,9 +222,9 @@ Android 8 及以上。手机直接下载 Release 页面上的安装包即可，�
 
 ## 从源码构建
 
-以下流程面向 **Linux x86_64**。当前工具链脚本默认安装 JDK 17、Flutter 3.47.7 和 Android SDK/NDK；App 要求 Dart `^3.13.5`。准备 Bash、Git、curl、tar、unzip、xz、Python 3、zstd（Python 未提供 `compression.zstd` 时用于解包 zstd 压缩的 deb）、file 和常见 GNU 命令；重新解析 Ubuntu 软件包锁时还需要 gpgv。
+以下流程面向 **Linux x86_64**。使用 `app/pubspec.yaml` 要求的 Dart SDK 和 `.github/workflows/build-apk.yml` 固定的 Flutter 版本；工具链脚本默认值可能早于当前 App，构建前须核对。Android 使用 JDK 17 和对应 Android SDK/NDK。
 
-先取得完整源码和项目资源。`app/pubspec.yaml` 声明的字体、图片等都是构建输入，运行时包由下面的脚本生成。
+先取得完整源码和项目资源。`app/pubspec.yaml` 声明的字体、图片等都是构建输入；Android 不再生成或打包本机 Linux 运行时。
 
 ```bash
 git clone https://github.com/ccch1mneyyy/dsh-go.git
@@ -295,8 +262,8 @@ DSH_BETA_TOKEN_FILE= bash tooling/build-apk.sh --dry-run -f all
 | --- | --- |
 | `app/` | Flutter 界面、Android Kotlin 实现与开发中的 iOS Swift/WidgetKit 实现 |
 | `packages/dsh_client/` | DSH Web API 的 Dart 客户端 |
-| `packages/dsh_remote/` | DSH Remote 的 Dart 客户端 |
-| `runtime/` | Android Linux 运行时、iOS 运行时特化、引擎补丁与 App 桥接 |
+| `packages/dsh_remote/` | 保留的纯 Dart 远程协议/共享工具，SSH 与 DirectHost 仍有消费者；App 无 Relay/WebRTC 入口 |
+| `runtime/` | 保留的 iOS/OH 运行时与共享媒体实现；不再分发 Android Linux 引擎 |
 | `sdk/plugin-kit/` | 原生插件作者工具包；在仓库中使用，未发布到 npm |
 | `examples/plugins/` | 插件示例 |
 | `docs/guide/`、`docs/plugins/`、`docs/pets/`、`docs/live2d/` | 用户指南、插件开发、宠物包与 Live2D 伙伴制作 |

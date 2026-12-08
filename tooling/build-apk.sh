@@ -22,12 +22,10 @@
 #                                    (package ...dsh_app.test, named DSH Go 测试, own data)
 #   --run                            preview track that installs next to DSH Go and updates
 #                                    only from its own feed (package ...dsh_app.run, named DSH Run)
-#   --no-star                        release without the star prompt
 #   --dry-run                        print what would run
 #
 # The version name comes from app/pubspec.yaml; its `+N` is only a placeholder.
-# Public release builds ask GitHub only, and ask for a star (DSH_STAR_PROMPT,
-# docs/design/star-prompt.md); --beta, --side, --run and --no-star builds don't. `--beta` embeds the beta channel token
+# Public release builds use the GitHub update feed. `--beta` embeds the beta channel token
 # (lib/update/update_config.dart) for internal builds; the token file is
 # ~/keys/dshgo-beta-channel.token (mode 600), DSH_BETA_TOKEN_FILE points
 # elsewhere. Never printed, never part of a public release.
@@ -41,7 +39,7 @@ OUT="$APP/build/app/outputs/flutter-apk"
 usage() { sed -n '2,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { echo "build-apk: $*" >&2; exit 1; }
 
-flavor=arm64 mode=release target='' code='' name='' dry=0 keep_daemon=0 want_beta=0 side=0 run=0 star=1
+flavor=arm64 mode=release target='' code='' name='' dry=0 keep_daemon=0 want_beta=0 side=0 run=0
 extra=()
 while (($#)); do
   case "$1" in
@@ -58,7 +56,6 @@ while (($#)); do
     --beta) want_beta=1; shift ;;
     --side) side=1; shift ;;
     --run) run=1; shift ;;
-    --no-star) star=0; shift ;;
     --dry-run) dry=1; shift ;;
     -h | --help) usage; exit 0 ;;
     --) shift; extra=("$@"); break ;;
@@ -122,12 +119,6 @@ if ((want_beta)) && [[ $mode == release && -n $beta_file && -s $beta_file ]]; th
   beta=1
 fi
 
-# The star prompt: on in every public release build. Handed to flutter as a file
-# ahead of the extra flags, so a DSH_STAR_PROMPT among them (inline, or in a later
-# file) still wins: flutter merges files in order, then inline defines over them.
-star_on=0
-((star && !want_beta && !side && !run)) && [[ $mode == release ]] && star_on=1
-
 if ((run)) && ((side || want_beta)); then
   die "--run cannot be combined with --side or --beta"
 fi
@@ -139,7 +130,6 @@ for f in "${flavors[@]}"; do
   [[ -n $target ]] && cmd+=(-t "$target")
   ((run)) && cmd+=("--dart-define=DSH_UPDATE_CHANNEL=run")
   ((beta)) && cmd+=("--dart-define-from-file=$beta_json")
-  ((star_on)) && cmd+=("--dart-define-from-file=../tooling/star-prompt-on.json")
   cmd+=("${extra[@]}")
   commands+=("$(printf '%q ' "${cmd[@]}")")
 done
@@ -157,7 +147,7 @@ elif ((side)); then
 else
   unset DSH_SIDE_BUILD DSH_RUN_BUILD
 fi
-echo "dsh-go $name ($code, $when) · $mode · ${flavors[*]}$( ((beta)) && echo ' · beta channel')$( ((side)) && echo ' · side (dsh_app.test)')$( ((run)) && echo ' · run (dsh_app.run)')$( ((star_on)) && echo ' · star prompt')"
+echo "dsh-go $name ($code, $when) · $mode · ${flavors[*]}$( ((beta)) && echo ' · beta channel')$( ((side)) && echo ' · side (dsh_app.test)')$( ((run)) && echo ' · run (dsh_app.run)')"
 if ((dry)); then
   for c in "${commands[@]}"; do echo "(cd app && ${c% })"; done
   ((keep_daemon)) || echo "(cd app/android && ./gradlew --stop)"
@@ -200,9 +190,9 @@ for i in "${!flavors[@]}"; do
   (cd "$APP" && eval "${commands[$i]}")
   apk="$OUT/app-$f-$mode.apk"
   [[ -f $apk ]] || die "$f: no APK at $apk"
-  # R8 renaming what ONNX Runtime's JNI looks up by name aborts the app when a call starts.
+  # Validate the APK's DEX structures without requiring retired JNI wrapper classes.
   if [[ $mode == release ]]; then
-    python3 -I "$ROOT/tooling/check_apk_jni.py" "$apk" || die "$f: see proguard-rules.pro"
+    python3 -I "$ROOT/tooling/check_apk_dex.py" "$apk" || die "$f: invalid APK DEX output"
   fi
   if [[ -n $aapt2 ]]; then
     badge=$("$aapt2" dump badging "$apk" 2>/dev/null | sed -n '/^package:/p' || true)

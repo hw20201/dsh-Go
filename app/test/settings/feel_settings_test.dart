@@ -21,7 +21,7 @@ void main() {
 
   tearDown(Feel.debugReset);
 
-  testWidgets('feedback switches preserve the stream and launch choices while their parent is off', (tester) async {
+  testWidgets('the stream haptic choice survives while its parent is off', (tester) async {
     await engine.pumpPage(
       tester,
       const InterfacePage(),
@@ -40,33 +40,27 @@ void main() {
     await engine.settle(tester);
     expect(_switch(tester, Spots.feelStreamHaptics).value, isTrue);
     expect(_switch(tester, Spots.feelStreamHaptics).onChanged, isNotNull);
-
-    await tester.tap(_tile(Spots.feelSounds));
-    await engine.settle(tester);
-    expect(Feel.prefs.value.sounds, isFalse);
-    expect(Feel.prefs.value.launchSound, isTrue);
-    expect(_switch(tester, Spots.feelLaunchSound).value, isFalse);
-    expect(_switch(tester, Spots.feelLaunchSound).onChanged, isNull);
-
-    await tester.tap(_tile(Spots.feelSounds));
-    await engine.settle(tester);
-    expect(_switch(tester, Spots.feelLaunchSound).value, isTrue);
-    expect(_switch(tester, Spots.feelLaunchSound).onChanged, isNotNull);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('HarmonyOS keeps haptics and hides unavailable sound controls', (tester) async {
-    await engine.pumpPage(
-      tester,
-      const InterfacePage(),
-      overrides: [...engine.engineOverrides(null), operatingSystemProvider.overrideWithValue('ohos')],
-      height: 2200,
-    );
+  for (final os in ['android', 'ios', 'ohos']) {
+    testWidgets('$os offers haptics without application sound controls', (tester) async {
+      await engine.pumpPage(
+        tester,
+        const InterfacePage(),
+        overrides: [...engine.engineOverrides(null), operatingSystemProvider.overrideWithValue(os)],
+        height: 2200,
+      );
 
-    expect(_tile(Spots.feelHaptics), findsOneWidget);
-    expect(_tile(Spots.feelStreamHaptics), findsOneWidget);
-    expect(_tile(Spots.feelSounds), findsNothing);
-    expect(_tile(Spots.feelLaunchSound), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      expect(_tile(Spots.feelHaptics), findsOneWidget);
+      expect(_tile(Spots.feelStreamHaptics), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is SettingsSwitchTile && ['feel-sounds', 'feel-launch-sound'].contains(widget.spot?.id),
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

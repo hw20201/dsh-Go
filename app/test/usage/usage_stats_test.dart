@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dsh_app/state/android_features.dart';
+import 'package:dsh_app/state/connection_state.dart' show localConnectionProvider;
 import 'package:dsh_app/usage/usage_ledger.dart';
 import 'package:dsh_app/usage/usage_net.dart';
 import 'package:dsh_app/usage/usage_stats.dart';
@@ -114,6 +115,11 @@ void main() {
   test('Android daily activity is on by default; off leaves only that, on the same install id', () async {
     now = DateTime.utc(2026, 10, 28, 9);
     final c = await start(platform: 'android');
+    expect(
+      c.exists(localConnectionProvider),
+      isFalse,
+      reason: 'statistics must not construct the retired local link',
+    );
     await c.count(UsageCount.turns, 2);
     c.usage.chatLogUsage({'inputTokens': 123}, local: false);
     now = now.add(const Duration(days: 1));
@@ -139,6 +145,11 @@ void main() {
     expect(daily['base'], [1, 0]);
     expect(daily.keys, isNot(contains('chat_log')));
     expect(daily.keys, isNot(contains('extra')));
+    expect(
+      c.exists(localConnectionProvider),
+      isFalse,
+      reason: 'foreground and opt-out stay independent of local links',
+    );
     expect([daily['maker'], daily['model'], daily['rom']], ['', '', '']);
     expect(
       (jsonDecode((await stored())[UsageStatsController.v4LedgerKey] as String) as Map<String, dynamic>)['iid'],

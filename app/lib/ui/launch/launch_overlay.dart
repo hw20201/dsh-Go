@@ -183,15 +183,15 @@ class _LaunchOverlayState extends State<LaunchOverlay> with TickerProviderStateM
       case LaunchPhase.cover:
         break;
       case LaunchPhase.gone:
-        // Gone without fading (a preview closed): its sound and haptic go too.
+        // Gone without fading (a preview closed): its haptic goes too.
         _hush();
       case LaunchPhase.playing:
         if (_c.showsCustom) {
           _startCustom();
         } else if (!_reduced && !_play.isAnimating && _play.value == 0) {
           unawaited(_play.forward().then((_) => _c.motionDone()));
-          // Felt and heard on the whale's timeline (whale_motion.dart), once: a layer remounted
-          // mid-motion plays the picture again, not the haptic and sound.
+          // Felt on the whale's timeline (whale_motion.dart), once: a layer remounted
+          // mid-motion plays the picture again, not the haptic.
           if (!_c.launchFelt) {
             _c.launchFelt = true;
             unawaited(Feel.launch());
@@ -210,12 +210,12 @@ class _LaunchOverlayState extends State<LaunchOverlay> with TickerProviderStateM
     setState(() {});
   }
 
-  /// Gone before the motion was over (a tap, a preview closed): the launch sound and haptic go
-  /// with the picture they belong to. After the motion the sound's tail may ring out.
+  /// Gone before the motion was over (a tap, a preview closed): the launch haptic goes
+  /// with the picture it belongs to.
   void _hush() {
     if (_hushed || !_c.launchFelt || _play.value >= 1) return;
     _hushed = true;
-    Feel.hush(Cue.launch);
+    Feel.hush(Haptic.launch);
   }
 
   /// The user's launch screen over the system picture, as soon as its first frame is decoded.
@@ -235,7 +235,7 @@ class _LaunchOverlayState extends State<LaunchOverlay> with TickerProviderStateM
         },
       );
       unawaited(_custom.forward());
-      // No launch haptic or sound: both are timed to the whale's splashes and landing, which a
+      // No launch haptic: it is timed to the whale's splashes and landing, which a
       // picture of the person's own doesn't have; a clip brings its own sound.
     }
   }

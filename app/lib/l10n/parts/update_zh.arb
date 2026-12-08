@@ -140,7 +140,6 @@
     }
   },
   "updateExportApkFailed": "没能导出安装包",
-  "updateStarProject": "去 Star",
   "updateCancelDownload": "取消下载",
   "updateDownloadInBackground": "后台下载",
   "updateVerifying": "正在校验…",

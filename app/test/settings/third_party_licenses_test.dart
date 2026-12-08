@@ -3,7 +3,6 @@
 
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:dsh_app/ui/common/third_party_licenses.dart';
 import 'package:dsh_app/ui/settings/font_licenses.dart';
 import 'package:flutter/foundation.dart';
@@ -11,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Package name → a line its entry must carry, also found in THIRD_PARTY_NOTICES.md.
 const _expected = <String, String>{
-  'Google ML Kit Text Recognition (Chinese)': 'com.google.mlkit:text-recognition-chinese:16.0.1',
   'PiPilot': 'Copyright (c) 2026 CikeSeven',
   'Unicode Character Database (15.0.0)': 'Copyright © 1991-2026 Unicode, Inc.',
   'DeepSeek Harness': 'Copyright (c) 2026 DeepSeek',
@@ -22,7 +20,6 @@ const _expected = <String, String>{
   'Libraries.dev': 'Copyright (c) 2026 Jakub Antalik',
   'Paper Shaders': 'Copyright (c) Paper Design, Inc.',
   'Shizuku-API': 'Copyright (c) 2021 RikkaW',
-  'tawcroot (tawc)': 'Copyright (c) 2026 Sophie Winter',
   'libadb-android': 'Copyright 2021 Muntashir Al-Islam',
   'spake2-android': 'Copyright 2021 Muntashir Al-Islam',
   'Conscrypt': 'Copyright 2016 The Android Open Source Project',
@@ -31,11 +28,6 @@ const _expected = <String, String>{
   'AndroidX WebKit': 'The Android Open Source Project',
   'AndroidX Media3': 'The Android Open Source Project',
   'ONNX Runtime': 'Copyright (c) Microsoft Corporation',
-  'Silero VAD': 'Copyright (c) 2020-present Silero Team',
-  'smart-turn': 'Copyright (c) 2024–2025, Daily',
-  'flutter_webrtc': 'Copyright (c) 2015 Howard Yang',
-  'WebRTC': 'Copyright (c) 2011, The WebRTC project authors',
-  'AudioSwitch': 'Copyright 2020 Twilio, inc.',
   'Phosphor Icons': 'Copyright (c) 2023 Phosphor Icons',
   'Material Icons': 'Google',
   'JetBrains Mono': 'Copyright 2020 The JetBrains Mono Project Authors',
@@ -65,7 +57,6 @@ void main() {
   group('on HarmonyOS', () {
     late List<LicenseEntryWithLineBreaks> harmony;
     const gradle = [
-      'Google ML Kit Text Recognition (Chinese)',
       'Shizuku-API',
       'libadb-android',
       'spake2-android',
@@ -75,12 +66,6 @@ void main() {
       'AndroidX WebKit',
       'AndroidX Media3',
       'ONNX Runtime',
-      'Silero VAD',
-      'smart-turn',
-      'tawcroot (tawc)',
-      'flutter_webrtc',
-      'AudioSwitch',
-      'WebRTC',
       'Streaming Zipformer zh-en (sherpa-onnx)',
     ];
 
@@ -121,27 +106,6 @@ void main() {
     });
   });
 
-  test('WebRTC entry exposes the complete upstream asset without truncation', () {
-    final file = File('assets/licenses/webrtc-150.7871.04.md');
-    final bundle = file.readAsStringSync();
-    expect(
-      sha256.convert(file.readAsBytesSync()).toString(),
-      'd1f9382c6878ac024155fd6d44a5977329108bb8b0a01cea40e4a2f1d7de252e',
-    );
-    expect(textOf('WebRTC'), endsWith(bundle));
-    expect(RegExp(r'^# ', multiLine: true).allMatches(bundle).length, 30);
-    expect(bundle, contains('# boringssl'));
-    expect(bundle, contains('# zlib'));
-  });
-
-  test('ML Kit carries its SDK terms rather than sample-code Apache terms', () {
-    final notice = textOf('Google ML Kit Text Recognition (Chinese)');
-    expect(notice, contains('https://developers.google.com/ml-kit/terms'));
-    expect(notice, contains('https://developers.google.com/ml-kit/android-data-disclosure'));
-    expect(notice, contains('previously accumulated SDK statistics'));
-    expect(notice, isNot(contains(_apache)));
-  });
-
   test('each package is registered exactly once', () {
     final names = [for (final entry in entries) ...entry.packages];
     final repeated = {
@@ -171,6 +135,7 @@ void main() {
       'ds-harness-remote',
       'DSHA',
       'Shizuku-API',
+      'ONNX Runtime',
       'Phosphor Icons',
     ]) {
       expect(textOf(package), contains(_mit), reason: package);
@@ -182,8 +147,7 @@ void main() {
       'Conscrypt',
       'AndroidX WebKit',
       'AndroidX Media3',
-      'flutter_webrtc',
-      'AudioSwitch',
+      'Streaming Zipformer zh-en (sherpa-onnx)',
       'Material Icons',
     ]) {
       expect(textOf(package), contains(_apache), reason: package);
@@ -194,8 +158,6 @@ void main() {
       allOf(contains("with the author's permission"), contains('Copyright (c) 2026 CikeSeven'), contains(_mit)),
     );
     expect(textOf('Bouncy Castle'), contains(_mit));
-    expect(textOf('flutter_webrtc'), contains(_mit));
-    expect(textOf('WebRTC'), allOf(contains('Neither the name of Google'), contains('Additional IP Rights Grant')));
     expect(textOf('XZ for Java'), contains('Permission to use, copy, modify, and/or distribute'));
     expect(textOf('JetBrains Mono'), contains('SIL OPEN FONT LICENSE Version 1.1'));
     expect(textOf('Unicode Character Database (15.0.0)'), File('tool/unicode-15.0-LICENSE.txt').readAsStringSync());

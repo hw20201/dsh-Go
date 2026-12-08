@@ -13,7 +13,7 @@ Tap **Search settings** and enter a name or common term in either language. A re
 
 ## Hosts and work
 
-- **Remote host**: connect a computer or server; see [Remote hosts](03-engine-hosts.md). The top card shows the current host or the DeepSeek account configured on the phone. Models, tools and workspaces depend on the connected host.
+- **Remote host**: connect a computer or server over direct HTTP/WebSocket or SSH; see [Remote hosts](03-engine-hosts.md). Models, tools and workspaces depend on the connected host. DSH Remote account, QR pairing, relay and P2P/WebRTC settings have been removed.
 - **Engine parameters**: current host runtime and plugin settings, including subagents, Agent loop, command execution and plugin inventory. [Open](dshgo://open/engine-settings)
 - **Models**: see [Models and providers](02-models.md).
 - **Permissions**: see below.
@@ -25,7 +25,7 @@ Tap **Search settings** and enter a name or common term in either language. A re
 ## Interface and preferences
 
 - **Theme**, **Chat text size** and **Collapse steps when done**: see [Appearance](09-appearance.md). **Pets**: see [Pets](06-pets.md).
-- **Interface**: configure swipe-left shortcuts. **Sounds & haptics** manages feedback for taps, replies and alerts. Sounds follow system silent settings; HarmonyOS does not offer UI sounds or launch sound yet.
+- **Interface**: configure swipe-left shortcuts. **Haptics** controls vibration feedback for taps, replies and actions. App launch and action sounds have been removed. System notification sounds remain under system notification settings, and a custom launch video's audio track is controlled in launch-screen settings.
 - **Language**: **System**, **简体中文** or **English**.
 - **Notifications**: enable completion, error, approval and question alerts. Remote alerts need the app running and the connection online. System permission, banners and lock-screen display are configured separately in system settings.
 - **Voice input**: voice input supports **Automatic**, **DeepSeek**, **System**, the host's **Voice model** where available, and **Another cloud service**. Cloud recognition uploads recordings; recognized text fills the composer for you to check and send. Live input preview and model management depend on the platform. iPhone currently uses system recognition.

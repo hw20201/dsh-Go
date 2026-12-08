@@ -1,4 +1,6 @@
-# Remote pairing scanner regression (#802)
+# Remote pairing scanner regression (#802, historical)
+
+> The DSH Remote pairing UI, mobile_scanner/WebRTC dependencies and Android ML Kit initialization path have been removed from this fork. This document records the former implementation and checks; its commands and expected scanner/OCR behavior are not the current app contract. Retained iOS/OH system scan methods do not restore the retired pairing entry. Direct HTTP/WebSocket and SSH hosts remain supported.
 
 ## Cause and scope
 

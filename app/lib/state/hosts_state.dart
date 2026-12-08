@@ -1,20 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 
 import 'package:dsh_client/dsh_client.dart';
-import 'package:dsh_remote/dsh_remote.dart' show RemoteTransportPolicy;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/l10n.dart';
-import '../remote/link_status.dart';
-import '../remote/relay/dsh_remote_backend.dart';
-import 'android_features.dart';
-import 'app_info.dart';
-import '../remote/relay/relay_backend.dart';
-import '../remote/relay/webrtc_peer.dart';
 import '../remote/secret_store.dart';
 import '../remote/direct/direct_host_config.dart';
 import '../remote/ssh/ssh_host_config.dart';
@@ -24,16 +15,15 @@ import 'read_list_epoch.dart';
 
 export '../remote/link_status.dart' show HostLinkStatus, HostLinkPhase, HostLinkStep, HostLinkError, HostLinkErrorKind;
 export '../remote/ssh/ssh_transport.dart' show PresentedHostKey;
-export '../remote/relay/relay_backend.dart' show RelayHost, RelayTrust, RelayUser;
 export '../remote/direct/direct_host_config.dart';
 export '../remote/ssh/ssh_host_config.dart';
 
-/// The four kinds of DSH host the app can talk to.
+/// Host identifiers. Relay is retained only to decode historical saved references.
 enum HostKind { local, ssh, relay, direct }
 
-/// Identifies a host: the on-device engine, a saved SSH host, or a relay
-/// (ds-harness-remote) device. Equality is by kind + id; [name] is only a
-/// cached display name for relay hosts (their list lives on the server).
+/// Identifies the local engine or a saved SSH/direct host. Equality is by
+/// kind + id. Legacy relay references retain their cached display name, but
+/// cannot open a connection or become the active host.
 class HostRef {
   const HostRef._(this.kind, this.id, [this.name]);
 
@@ -141,16 +131,7 @@ class HostsState {
     return null;
   }
 
-  /// The direct entry synced from a Relay host, if one was saved.
-  DirectHostConfig? directByRelayHostId(String relayHostId, {String? serverUrl}) {
-    for (final h in direct) {
-      if (h.relayHostId == relayHostId &&
-          (serverUrl == null || h.relayServerUrl == null || h.relayServerUrl == serverUrl)) {
-        return h;
-      }
-    }
-    return null;
-  }
+
 }
 
 /// Saved SSH hosts: configs in SharedPreferences, secrets in [SecretStore].
@@ -399,7 +380,7 @@ class HostsController extends Notifier<HostsState> {
       config.basicAuthUser == null ? null : secrets.basicAuthPassword,
     );
     // The session cookie is a cache, not a user-entered credential: a save
-    // that does not mention it (the host form, relay discovery) leaves the
+    // that does not mention it (the host form) leaves the
     // stored cookie alone instead of evicting it. It is only replaced after
     // a token login mints a fresh one (see [updateDirectSessionCookie]).
     final cookie = secrets.sessionCookie;
@@ -496,82 +477,6 @@ class RemoteAutoConnectController extends Notifier<bool> {
 
 final remoteAutoConnectProvider = NotifierProvider<RemoteAutoConnectController, bool>(RemoteAutoConnectController.new);
 
-/// Reduces history payloads on supporting Remote Hosts, never live events.
-/// Changes apply to the next client, so an active turn is not interrupted.
-class RemoteCompactHistoryController extends Notifier<bool> {
-  static const prefsKey = 'remote_compact_history';
-  late Future<void> _loaded;
-
-  @override
-  bool build() {
-    _loaded = _load();
-    return false;
-  }
-
-  Future<void> get ready => _loaded;
-
-  Future<void> _load() async {
-    try {
-      final stored = (await SharedPreferences.getInstance()).getBool(prefsKey);
-      if (stored != null && ref.mounted) state = stored;
-    } catch (_) {}
-  }
-
-  Future<void> set(bool value) async {
-    await _loaded;
-    if (!ref.mounted) return;
-    state = value;
-    try {
-      await (await SharedPreferences.getInstance()).setBool(prefsKey, value);
-    } catch (_) {}
-  }
-}
-
-final remoteCompactHistoryProvider = NotifierProvider<RemoteCompactHistoryController, bool>(
-  RemoteCompactHistoryController.new,
-);
-
-/// Preferred transport for DSH Remote hosts. A change affects the next connection,
-/// never an active stream; an explicit reconnect can apply it immediately.
-class RemoteTransportPolicyController extends Notifier<RemoteTransportPolicy> {
-  static const prefsKey = 'remote_transport_policy';
-  late Future<void> _loaded;
-
-  @override
-  RemoteTransportPolicy build() {
-    _loaded = _load();
-    return RemoteTransportPolicy.automatic;
-  }
-
-  Future<void> _load() async {
-    try {
-      final stored = (await SharedPreferences.getInstance()).getString(prefsKey);
-      if (!ref.mounted) return;
-      for (final policy in RemoteTransportPolicy.values) {
-        if (policy.name == stored) {
-          state = policy;
-          return;
-        }
-      }
-    } catch (_) {}
-  }
-
-  Future<void> get ready => _loaded;
-
-  Future<void> set(RemoteTransportPolicy policy) async {
-    await _loaded;
-    if (!ref.mounted) return;
-    state = policy;
-    try {
-      await (await SharedPreferences.getInstance()).setString(prefsKey, policy.name);
-    } catch (_) {}
-  }
-}
-
-final remoteTransportPolicyProvider = NotifierProvider<RemoteTransportPolicyController, RemoteTransportPolicy>(
-  RemoteTransportPolicyController.new,
-);
-
 /// Which host the chat, session list and new chats use. Persisted.
 class ActiveHostController extends Notifier<HostRef> {
   static const prefsKey = 'active_host';
@@ -597,7 +502,7 @@ class ActiveHostController extends Notifier<HostRef> {
       final prefs = await SharedPreferences.getInstance();
       final restored = HostRef.decode(prefs.getString(prefsKey));
       final autoConnect = prefs.getBool(RemoteAutoConnectController.prefsKey) ?? true;
-      if (!_touched && owner.mounted && autoConnect) state = restored;
+      if (!_touched && owner.mounted && autoConnect && restored.kind != HostKind.relay) state = restored;
     } catch (_) {
       // No preferences backend (tests): stay on 本机.
     }
@@ -606,6 +511,7 @@ class ActiveHostController extends Notifier<HostRef> {
   /// Switches hosts. The open conversation belongs to the old host, so the
   /// chat goes back to "新对话".
   void select(HostRef host) {
+    if (host.kind == HostKind.relay) return;
     _touched = true;
     if (host == state && host.name == state.name) return;
     final changed = host != state;
@@ -618,8 +524,8 @@ class ActiveHostController extends Notifier<HostRef> {
     );
   }
 
-  /// Hosts matching [gone] no longer exist (a deleted SSH host, a signed-out
-  /// relay account): leave one in use for 本机, and drop one only saved for
+  /// Hosts matching [gone] no longer exist: leave one in use for 本机, and
+  /// drop one only saved for
   /// the next launch (with 连接上次使用的主机 off, this launch never used it).
   Future<void> forget(bool Function(HostRef host) gone) async {
     if (gone(state)) {
@@ -634,383 +540,3 @@ class ActiveHostController extends Notifier<HostRef> {
 }
 
 final activeHostProvider = NotifierProvider<ActiveHostController, HostRef>(ActiveHostController.new);
-
-// ── DSH Remote (relay) account ───────────────────────────────────────────────
-
-/// The DSH Remote server: null for the hosted dsh.r2049.cn, else a
-/// self-hosted origin with its own sign-in methods.
-class RelayServerController extends Notifier<String?> {
-  static const prefsKey = 'remote_relay_server';
-  bool _touched = false;
-
-  @override
-  String? build() {
-    unawaited(_restore());
-    return null;
-  }
-
-  Future<void> _restore() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(prefsKey);
-      if (!_touched && saved != null && saved.isNotEmpty) state = saved;
-    } catch (_) {}
-  }
-
-  Future<void> _set(String? origin) async {
-    _touched = true;
-    if (origin == state) return;
-    unawaited(ref.read(activeHostProvider.notifier).forget((h) => h.kind == HostKind.relay));
-    state = origin;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      origin == null ? await prefs.remove(prefsKey) : await prefs.setString(prefsKey, origin);
-    } catch (_) {}
-  }
-
-  /// Back to dsh.r2049.cn (each server keeps its own sign-in).
-  Future<void> useDefault() => ref.read(_relayServerActionsProvider).useDefault();
-
-  /// Switches to [server] after the person selects it or agrees to a pairing code;
-  /// each Server keeps its own sign-in. Throws [HostLinkError] when invalid.
-  Future<void> useServer(String server) => ref.read(_relayServerActionsProvider).useServer(server);
-
-  /// Switches to [server] (normalized; throws [HostLinkError] when invalid)
-  /// and signs in there with email + password.
-  Future<void> loginWithPassword({required String server, required String email, required String password}) =>
-      ref.read(_relayServerActionsProvider).loginWithPassword(server: server, email: email, password: password);
-}
-
-// Commands need their own Ref: the backend watches the server state, so the
-// server notifier cannot read/invalidate its downstream providers. This provider
-// does not watch the selection and remains alive when a login sheet closes.
-final _relayServerActionsProvider = Provider<_RelayServerActions>(_RelayServerActions.new);
-
-class _RelayServerActions {
-  _RelayServerActions(this.ref);
-
-  final Ref ref;
-  int _operation = 0;
-
-  bool _owns(int operation, String? selection) =>
-      ref.mounted && operation == _operation && ref.read(relayServerProvider) == selection;
-
-  Future<void> useDefault() async {
-    final operation = ++_operation;
-    await ref.read(relayServerProvider.notifier)._set(null);
-    if (_owns(operation, null)) ref.invalidate(relayAccountProvider);
-  }
-
-  Future<void> useServer(String server) async {
-    final origin = DshRemoteRelayBackend.normalizeServer(server);
-    final selection = origin == defaultRelayServer ? null : origin;
-    final operation = ++_operation;
-    await ref.read(relayServerProvider.notifier)._set(selection);
-    if (_owns(operation, selection)) ref.invalidate(relayAccountProvider);
-  }
-
-  Future<void> loginWithPassword({required String server, required String email, required String password}) async {
-    ref.read(readListCredentialEpochProvider.notifier).advance();
-    final origin = DshRemoteRelayBackend.normalizeServer(server);
-    final selection = origin == defaultRelayServer ? null : origin;
-    final operation = ++_operation;
-    await ref.read(relayServerProvider.notifier)._set(selection);
-    // Persistence may yield to another server action, including A -> B -> A.
-    // Never resolve a retired request against the newly selected backend.
-    if (!_owns(operation, selection)) {
-      throw HostLinkError(HostLinkErrorKind.other, appL10n.remoteSignInCancelled);
-    }
-    final backend = ref.read(relayBackendProvider);
-    await backend.loginWithPassword(email.trim(), password);
-    // The captured account may have completed successfully after selection
-    // changed. Keep that result, but do not rebuild/cancel its successor login.
-    if (_owns(operation, selection) && identical(backend, ref.read(relayBackendProvider))) {
-      ref.invalidate(relayAccountProvider);
-    }
-  }
-}
-
-const defaultRelayServer = 'https://dsh.r2049.cn';
-
-final relayServerProvider = NotifierProvider<RelayServerController, String?>(RelayServerController.new);
-
-/// The relay client (`packages/dsh_remote`) for the chosen server. Tests
-/// override with a fake; [UnavailableRelayBackend] turns the native relay off.
-final relayBackendProvider = Provider<RelayBackend>((ref) {
-  final history = ref.read(remoteCompactHistoryProvider.notifier);
-  final policy = ref.read(remoteTransportPolicyProvider.notifier);
-  final backend = DshRemoteRelayBackend(
-    secrets: ref.watch(secretStoreProvider),
-    serverUrl: ref.watch(relayServerProvider),
-    clientVersion: AppInfo.version.split('+').first,
-    // flutter_webrtc has no HarmonyOS implementation: straight to the relay,
-    // not two handshakes that fail on the way there.
-    peerConnector: ref.watch(webRtcAvailableProvider) ? flutterPeerConnector : null,
-    loadCompactHistory: () async {
-      await history.ready;
-      return ref.read(remoteCompactHistoryProvider);
-    },
-    loadTransportPolicy: () async {
-      await policy.ready;
-      return ref.read(remoteTransportPolicyProvider);
-    },
-  );
-  ref.listen<bool>(
-    remoteCompactHistoryProvider,
-    (_, enabled) => backend.compactHistory = enabled,
-    fireImmediately: true,
-  );
-  ref.listen<RemoteTransportPolicy>(
-    remoteTransportPolicyProvider,
-    (_, selected) => backend.transportPolicy = selected,
-    fireImmediately: true,
-  );
-  // Load the persisted selection before opening a connection. The listener
-  // applies a later load or user choice without replacing the live backend.
-  // The old default-off preference no longer controls automatic transport selection.
-  unawaited(
-    SharedPreferences.getInstance().then((prefs) => prefs.remove('remote_direct_p2p')).catchError((_) => false),
-  );
-  ref.onDispose(() => unawaited(backend.close()));
-  return backend;
-});
-
-/// Opens the login page: a Custom Tab on Android (Google sign-in refuses
-/// WebViews), the browser elsewhere.
-typedef UrlOpener = Future<bool> Function(Uri url);
-
-final urlOpenerProvider = Provider<UrlOpener>(
-  (ref) => (url) async {
-    // HarmonyOS's url_launcher answers the in-app mode with a developer's toast.
-    if (Platform.operatingSystem == 'ohos') return launchUrl(url, mode: LaunchMode.externalApplication);
-    try {
-      return await launchUrl(url, mode: LaunchMode.inAppBrowserView);
-    } catch (_) {
-      return launchUrl(url, mode: LaunchMode.externalApplication);
-    }
-  },
-);
-
-class RelayAccountState {
-  const RelayAccountState({
-    this.available = false,
-    this.server = '',
-    this.user,
-    this.hosts = const [],
-    this.providers = const [],
-    this.loggingIn = false,
-    this.loginUrl,
-    this.refreshing = false,
-    this.hostsFailed = false,
-    this.error,
-  });
-
-  final bool available;
-  final String server;
-  final RelayUser? user;
-  final List<RelayHost> hosts;
-
-  /// Providers the Server offers for browser sign-in ([RelayAuthProvider.id]
-  /// is what [RelayAccountController.login] takes).
-  final List<RelayAuthProvider> providers;
-
-  /// A browser login is waiting for the account to authorize this device.
-  final bool loggingIn;
-  final Uri? loginUrl;
-  final bool refreshing;
-
-  /// The last host listing failed: [hosts] is stale, or empty without
-  /// meaning "no hosts".
-  final bool hostsFailed;
-  final String? error;
-
-  bool get signedIn => user != null;
-
-  RelayHost? hostById(String id) {
-    for (final h in hosts) {
-      if (h.id == id) return h;
-    }
-    return null;
-  }
-
-  RelayAccountState copyWith({
-    RelayUser? Function()? user,
-    List<RelayHost>? hosts,
-    List<RelayAuthProvider>? providers,
-    bool? loggingIn,
-    Uri? Function()? loginUrl,
-    bool? refreshing,
-    bool? hostsFailed,
-    String? Function()? error,
-  }) => RelayAccountState(
-    available: available,
-    server: server,
-    user: user != null ? user() : this.user,
-    hosts: hosts ?? this.hosts,
-    providers: providers ?? this.providers,
-    loggingIn: loggingIn ?? this.loggingIn,
-    loginUrl: loginUrl != null ? loginUrl() : this.loginUrl,
-    refreshing: refreshing ?? this.refreshing,
-    hostsFailed: hostsFailed ?? this.hostsFailed,
-    error: error != null ? error() : this.error,
-  );
-}
-
-/// DSH Remote account: login via browser + polling, host list with presence.
-class RelayAccountController extends AsyncNotifier<RelayAccountState> {
-  RelayLoginSession? _login;
-  int _epoch = 0;
-
-  RelayBackend get _backend => ref.read(relayBackendProvider);
-
-  @override
-  Future<RelayAccountState> build() async {
-    final backend = ref.watch(relayBackendProvider);
-    _cancelPendingLogin();
-    ref.onDispose(_cancelPendingLogin);
-    final base = RelayAccountState(available: backend.available, server: backend.serverLabel);
-    if (!backend.available) return base;
-    final RelayUser? user;
-    try {
-      user = await backend.currentUser();
-    } catch (_) {
-      // Unreadable credentials (or no Keystore, in tests): signed out.
-      return base;
-    }
-    if (user == null) return base.copyWith(providers: await _loginProviders(backend));
-    try {
-      return base.copyWith(user: () => user, hosts: await backend.listHosts());
-    } catch (_) {
-      return base.copyWith(user: () => user, hostsFailed: true);
-    }
-  }
-
-  RelayAccountState get _now => state.value ?? const RelayAccountState();
-
-  bool _isCurrent(int epoch, RelayBackend backend) => ref.mounted && epoch == _epoch && identical(backend, _backend);
-
-  void _cancelPendingLogin() {
-    _epoch++;
-    final session = _login;
-    _login = null;
-    session?.cancel();
-  }
-
-  Future<void> _signedOut(int epoch, RelayBackend backend) async {
-    state = AsyncData(
-      _now.copyWith(user: () => null, hosts: const [], loggingIn: false, loginUrl: () => null, refreshing: false),
-    );
-    final providers = await _loginProviders(backend);
-    if (_isCurrent(epoch, backend)) state = AsyncData(_now.copyWith(providers: providers));
-  }
-
-  /// The Server's sign-in providers; an unreachable Server (or one too old
-  /// to list them) just means the email sign-in path.
-  static Future<List<RelayAuthProvider>> _loginProviders(RelayBackend backend) async {
-    try {
-      return await backend.loginProviders();
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  /// Opens the sign-in page of [providerId] (default: the Server's first
-  /// provider) and waits for the account to authorize this device.
-  Future<void> login({String? providerId}) async {
-    if (_now.loggingIn) return;
-    final backend = _backend;
-    final epoch = ++_epoch;
-    ref.read(readListCredentialEpochProvider.notifier).advance();
-    state = AsyncData(_now.copyWith(loggingIn: true, error: () => null));
-    try {
-      final session = await backend.login(providerId: providerId);
-      // Cancellation may finish this future before the browser returns, or
-      // while an obsolete login is still creating its server session.
-      session.completed.ignore();
-      if (!_isCurrent(epoch, backend)) {
-        session.cancel();
-        return;
-      }
-      _login = session;
-      state = AsyncData(_now.copyWith(loginUrl: () => session.loginUrl));
-      final opened = await ref.read(urlOpenerProvider)(session.loginUrl);
-      if (!_isCurrent(epoch, backend)) return;
-      if (!opened) {
-        state = AsyncData(_now.copyWith(error: () => appL10n.stateHostBrowserFailed));
-      }
-      final user = await session.completed;
-      if (!_isCurrent(epoch, backend)) return;
-      var failed = false;
-      final hosts = await backend.listHosts(refresh: true).catchError((Object _) {
-        failed = true;
-        return const <RelayHost>[];
-      });
-      if (!_isCurrent(epoch, backend)) return;
-      state = AsyncData(
-        _now.copyWith(user: () => user, hosts: hosts, hostsFailed: failed, loggingIn: false, loginUrl: () => null),
-      );
-    } catch (e) {
-      if (!_isCurrent(epoch, backend)) return;
-      state = AsyncData(
-        _now.copyWith(
-          loggingIn: false,
-          loginUrl: () => null,
-          error: () => e is HostLinkError ? e.message : appL10n.stateSignInFailed,
-        ),
-      );
-    } finally {
-      if (_isCurrent(epoch, backend)) _login = null;
-    }
-  }
-
-  void cancelLogin() {
-    _cancelPendingLogin();
-    state = AsyncData(_now.copyWith(loggingIn: false, loginUrl: () => null));
-  }
-
-  Future<void> logout() async {
-    final backend = _backend;
-    _cancelPendingLogin();
-    final epoch = _epoch;
-    ref.read(readListCredentialEpochProvider.notifier).advance();
-    await backend.logout();
-    if (!_isCurrent(epoch, backend)) return;
-    unawaited(ref.read(activeHostProvider.notifier).forget((h) => h.kind == HostKind.relay));
-    await _signedOut(epoch, backend);
-  }
-
-  /// After the relay refused the login: back to the login card if the
-  /// account really is signed out.
-  Future<void> recheck() async {
-    if (_now.loggingIn) return;
-    final backend = _backend;
-    final epoch = _epoch;
-    final RelayUser? user;
-    try {
-      user = await backend.currentUser();
-    } catch (_) {
-      return; // unreadable credentials don't prove a sign-out
-    }
-    if (_isCurrent(epoch, backend) && user == null) await _signedOut(epoch, backend);
-  }
-
-  Future<void> refresh() async {
-    if (!_now.signedIn) return;
-    final backend = _backend;
-    final epoch = _epoch;
-    state = AsyncData(_now.copyWith(refreshing: true));
-    try {
-      final hosts = await backend.listHosts(refresh: true);
-      if (!_isCurrent(epoch, backend)) return;
-      state = AsyncData(_now.copyWith(hosts: hosts, hostsFailed: false, refreshing: false, error: () => null));
-    } catch (_) {
-      if (!_isCurrent(epoch, backend)) return;
-      await recheck();
-      if (_isCurrent(epoch, backend)) state = AsyncData(_now.copyWith(refreshing: false, hostsFailed: true));
-    }
-  }
-}
-
-final relayAccountProvider = AsyncNotifierProvider<RelayAccountController, RelayAccountState>(
-  RelayAccountController.new,
-);

@@ -20,7 +20,7 @@ typedef DirectClientConnector = Future<DshClient> Function({
 });
 
 /// Returns a newly saved token after a rejected login, or null if it cannot
-/// be refreshed through the associated trusted Remote Host.
+/// be refreshed by the caller.
 typedef DirectTokenRefresher = Future<String?> Function(String rejectedToken);
 
 /// Persists a session cookie a token login minted, so the next connect can
@@ -50,15 +50,19 @@ Future<DshClient> _defaultConnector({
 /// after the app comes back does not parse JSON on the UI thread.
 class DirectHostLink implements HostLink {
   DirectHostLink({
-    required this._config,
-    required this._loadSecrets,
+    required DirectHostConfig config,
+    required Future<DirectSecrets> Function() loadSecrets,
     DirectClientConnector? connectClient,
-    this._refreshToken,
-    this._saveSessionCookie,
+    DirectTokenRefresher? refreshToken,
+    DirectSessionCookieSaver? saveSessionCookie,
     Stream<void>? kicks,
     Backoff? backoff,
     this.retryFirstOpen = true,
-  }) : _connectClient = connectClient ?? _defaultConnector,
+  }) : _config = config,
+       _loadSecrets = loadSecrets,
+       _refreshToken = refreshToken,
+       _saveSessionCookie = saveSessionCookie,
+       _connectClient = connectClient ?? _defaultConnector,
        _backoff = backoff ?? Backoff() {
     _kickSub = kicks?.listen((_) => kick());
   }

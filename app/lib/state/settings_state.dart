@@ -18,7 +18,6 @@ class AppSettings {
     this.autoStartLocal = true,
     this.autoStartLocalExplicit = true,
     this.autoApproveCommands = false,
-    this.automaticDiagnostics = false,
     this.phoneStorage = false,
     this.chatSuggestions = true,
     this.hardwareEnterSends = false,
@@ -41,9 +40,6 @@ class AppSettings {
   /// New local sessions use DSH's `danger-full-access` preset (commands run without asking).
   /// Off by default: there is no sandbox on Android, so each command escalation asks first.
   final bool autoApproveCommands;
-
-  /// Explicit opt-in to sending content-free local failure facts to the model.
-  final bool automaticDiagnostics;
 
   /// Mount the phone's shared storage at /sdcard in the Linux environment.
   final bool phoneStorage;
@@ -84,7 +80,6 @@ class AppSettings {
     bool? autoStartLocal,
     bool? autoStartLocalExplicit,
     bool? autoApproveCommands,
-    bool? automaticDiagnostics,
     bool? phoneStorage,
     bool? chatSuggestions,
     bool? hardwareEnterSends,
@@ -99,7 +94,6 @@ class AppSettings {
     autoStartLocal: autoStartLocal ?? this.autoStartLocal,
     autoStartLocalExplicit: autoStartLocalExplicit ?? this.autoStartLocalExplicit,
     autoApproveCommands: autoApproveCommands ?? this.autoApproveCommands,
-    automaticDiagnostics: automaticDiagnostics ?? this.automaticDiagnostics,
     phoneStorage: phoneStorage ?? this.phoneStorage,
     chatSuggestions: chatSuggestions ?? this.chatSuggestions,
     hardwareEnterSends: hardwareEnterSends ?? this.hardwareEnterSends,
@@ -124,7 +118,6 @@ class SettingsController extends Notifier<AppSettings> {
   static const _themeKey = 'theme_mode';
   static const _autoStartKey = 'auto_start_local';
   static const _autoApproveKey = 'auto_approve_commands';
-  static const _automaticDiagnosticsKey = 'automatic_diagnostics';
   static const _phoneStorageKey = 'phone_storage';
   static const _chatSuggestionsKey = 'chat_suggestions';
   static const _hardwareEnterKey = 'hardware_enter_sends';
@@ -171,7 +164,6 @@ class SettingsController extends Notifier<AppSettings> {
       autoStartLocal: prefs.getBool(_autoStartKey) ?? ref.read(performanceDefaultsProvider).autoStartLocal,
       autoStartLocalExplicit: prefs.containsKey(_autoStartKey),
       autoApproveCommands: prefs.getBool(_autoApproveKey) ?? false,
-      automaticDiagnostics: prefs.getBool(_automaticDiagnosticsKey) ?? false,
       phoneStorage: prefs.getBool(_phoneStorageKey) ?? false,
       chatSuggestions: prefs.getBool(_chatSuggestionsKey) ?? true,
       hardwareEnterSends: prefs.getBool(_hardwareEnterKey) ?? false,
@@ -236,24 +228,6 @@ class SettingsController extends Notifier<AppSettings> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_autoApproveKey, value);
     state = state.copyWith(autoApproveCommands: value);
-  }
-
-  Future<void> setAutomaticDiagnostics(bool value) async {
-    await _loaded;
-    if (!ref.mounted) return;
-    // Revocation is immediate; enabling must not start a paid request before
-    // its opt-in is durably saved. Storage exceptions fail closed too.
-    if (!value) state = state.copyWith(automaticDiagnostics: false);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (!await prefs.setBool(_automaticDiagnosticsKey, value)) {
-        throw StateError('automatic_diagnostics_store_failed');
-      }
-      if (ref.mounted && value) state = state.copyWith(automaticDiagnostics: true);
-    } catch (_) {
-      if (ref.mounted) state = state.copyWith(automaticDiagnostics: false);
-      rethrow;
-    }
   }
 
   Future<void> setPhoneStorage(bool value) async {

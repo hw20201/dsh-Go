@@ -1,10 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.feel
 
-import android.app.NotificationManager
-import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioManager
-import android.media.SoundPool
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -22,7 +18,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * 声音与触感: MethodChannel `dsh/feel` (lib/feel/feel.dart).
+ * 触感反馈: MethodChannel `dsh/feel` (lib/feel/feel.dart).
  *
  * Every haptic is a few beats (lib/feel/feel_patterns.dart): when, how strong, how sharp, and for a
  * swell how long it builds. `patterns` hands them all over once; `haptic` plays one by name, built
@@ -44,29 +40,14 @@ import kotlin.math.roundToInt
  *
  * Vibrations carry the touch usage, so the system's touch-feedback strength (and its off switch)
  * applies. Before Android 10 `probe` says no and Dart keeps Flutter's own HapticFeedback.
- *
- * Sounds are short WAVs the Dart side writes to the cache. They play on the media stream, so the
- * volume keys set them while the app is in front (the system stream follows the ringer, which most
- * keep loud for calls), and stay quiet while the ringer is on silent or vibrate, or Do Not Disturb is
- * on (it may let media through, the UI's sounds are not that).
  */
 class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var methods: MethodChannel
-    private lateinit var context: Context
     private var vibrator: Vibrator? = null
 
     /** The last haptic started, and until when (uptime ms) it may still be playing. */
     private var lastHaptic: String? = null
     private var lastHapticUntil = 0L
-    private var pool: SoundPool? = null
-    private val sounds = HashMap<String, Int>()
-    private val ready = HashSet<Int>()
-
-    /** The last stream each sound started, so [stop] can cut it short. */
-    private val playing = HashMap<String, Int>()
-
-    /** Sounds asked for while still decoding, by load id: the name and when (uptime ms). */
-    private val wanted = HashMap<Int, Pair<String, Long>>()
     private val patterns = HashMap<String, List<Beat>>()
     private val plans = HashMap<String, List<Step>>()
     private var primitives: Primitives? = null
@@ -85,7 +66,7 @@ class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private enum class Motor { COMPOSED, TUNED, AMPLITUDE, BASIC }
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        context = binding.applicationContext
+        val context = binding.applicationContext
         vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             context.getSystemService(VibratorManager::class.java)?.defaultVibrator
         } else {
@@ -97,12 +78,6 @@ class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methods.setMethodCallHandler(null)
         later.removeCallbacksAndMessages(null)
-        pool?.release()
-        pool = null
-        sounds.clear()
-        ready.clear()
-        playing.clear()
-        wanted.clear()
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -110,7 +85,6 @@ class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             "probe" -> result.success(
                 mapOf(
                     "haptics" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator?.hasVibrator() == true),
-                    "sounds" to true,
                 ),
             )
             "patterns" -> {
@@ -121,23 +95,12 @@ class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 (call.arguments as? String)?.let(::vibrate)
                 result.success(null)
             }
-            "load" -> {
-                @Suppress("UNCHECKED_CAST")
-                (call.arguments as? Map<String, String>)?.let(::load)
-                result.success(null)
-            }
-            "play" -> {
-                (call.arguments as? String)?.let(::play)
-                result.success(null)
-            }
             "stop" -> {
                 (call.arguments as? String)?.let(::stop)
                 result.success(null)
             }
             "stopPending" -> {
-                // The app left the front: a sound still decoding doesn't start behind it, nor a
-                // haptic's later beats.
-                wanted.clear()
+                // The app left the front: a haptic's later beats no longer belong to it.
                 later.removeCallbacksAndMessages(null)
                 result.success(null)
             }
@@ -298,7 +261,7 @@ class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 if (!kit.has(rise)) continue
                 // The swell ends where it should, however long this motor's rise is...
                 val from = max(beat.at, beat.at + beat.swell - kit.length(rise))
-                // ...or is left out if it would run into the next beat: the taps keep time with the sound.
+                // ...or is left out if it would run into the next beat: the taps keep their timing.
                 val next = beats.getOrNull(index + 1)
                 if (next != null && max(cursor, from) + kit.length(rise) > next.at) continue
                 Triple(rise, beat.intensity.coerceIn(0.1f, 1f), from)
@@ -353,55 +316,7 @@ class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         return VibrationEffect.createPredefined(id)
     }
 
-    private fun load(files: Map<String, String>) {
-        val player = pool ?: SoundPool.Builder()
-            .setMaxStreams(4)
-            .setAudioAttributes(SOUNDS)
-            .build()
-            .also { created ->
-                created.setOnLoadCompleteListener { player, id, status ->
-                    val want = wanted.remove(id)
-                    if (status != 0) return@setOnLoadCompleteListener
-                    ready.add(id)
-                    // Asked for while it decoded (the launch sound, right after `load`): still in time?
-                    if (want != null && SystemClock.uptimeMillis() - want.second <= LATE_MS) {
-                        start(player, want.first, id)
-                    }
-                }
-                pool = created
-            }
-        for ((name, path) in files) {
-            if (name in sounds) continue
-            sounds[name] = player.load(path, 1)
-        }
-    }
-
-    private fun play(name: String) {
-        val player = pool ?: return
-        val id = sounds[name] ?: return
-        if (id !in ready) {
-            // `load` answers before SoundPool has decoded: the sound starts once it has, if still in time.
-            wanted[id] = name to SystemClock.uptimeMillis()
-            return
-        }
-        start(player, name, id)
-    }
-
-    private fun start(player: SoundPool, name: String, id: Int) {
-        val audio = context.getSystemService(AudioManager::class.java)
-        if (audio != null && audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
-        // Do Not Disturb in any form (priority, alarms, none): the filters after ALL.
-        val zen = context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter ?: 0
-        if (zen > NotificationManager.INTERRUPTION_FILTER_ALL) return
-        val stream = player.play(id, 1f, 1f, 1, 0, 1f)
-        if (stream != 0) playing[name] = stream
-    }
-
-    /**
-     * Cuts [name] short if it is still ringing, or keeps it from starting if it is still decoding
-     * (the launch sound, when the launch screen is skipped); and the haptic of that name, if it is
-     * the one still playing (the launch's runs over two seconds).
-     */
+    /** Cuts the named haptic short, including its beats still waiting on the main thread. */
     private fun stop(name: String) {
         if (lastHaptic == name) {
             // Its beats still to come, however late this is (a stalled main thread may not have
@@ -410,17 +325,12 @@ class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             if (SystemClock.uptimeMillis() < lastHapticUntil) vibrator?.cancel()
             lastHaptic = null
         }
-        sounds[name]?.let { wanted.remove(it) }
-        val stream = playing.remove(name) ?: return
-        pool?.stop(stream)
     }
 
     companion object {
         private const val CHANNEL = "dsh/feel"
         private const val TAG = "DshFeel"
 
-        /** How late a sound asked for while decoding may still start, ms. */
-        private const val LATE_MS = 300L
         private val TUNED_CLICKS = intArrayOf(
             VibrationEffect.EFFECT_TICK,
             VibrationEffect.EFFECT_CLICK,
@@ -430,12 +340,6 @@ class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         /** A vibration before Android 13: sonification is what the system takes as touch feedback. */
         private val TOUCH: AudioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-
-        /** The sounds: with the media volume, mixed with whatever else plays (no focus taken). */
-        private val SOUNDS: AudioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
     }

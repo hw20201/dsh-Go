@@ -1,16 +1,14 @@
-import AudioToolbox
 import CoreHaptics
 import Flutter
 import UIKit
 
-// 声音与触感: dsh/feel (lib/feel/feel.dart), after android/.../feel/FeelPlugin.kt.
+// 触感反馈: dsh/feel (lib/feel/feel.dart), after android/.../feel/FeelPlugin.kt.
 //
 // Every haptic is a few beats (lib/feel/feel_patterns.dart) — when, how strong, how
 // sharp, and for a swell how long it builds — and Core Haptics plays exactly
 // that: a transient per tap, a continuous event whose strength rises for a
 // swell. A phone without Core Haptics gets the nearest UIFeedbackGenerator per
-// tap. Sounds are system sounds: they mix with other audio, never touch the
-// audio session, and the silent switch mutes them.
+// tap. The engine plays haptics only.
 
 final class FeelChannel {
   private struct Beat {
@@ -21,7 +19,6 @@ final class FeelChannel {
   }
 
   private let methods: FlutterMethodChannel
-  private var sounds: [String: SystemSoundID] = [:]
   private var beats: [String: [Beat]] = [:]
   private var patterns: [String: CHHapticPattern] = [:]
   private let supportsHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
@@ -36,26 +33,20 @@ final class FeelChannel {
       guard let self else { return result(nil) }
       switch call.method {
       case "probe":
-        result(["haptics": true, "sounds": true])
+        result(["haptics": true])
       case "patterns":
         if let raw = call.arguments as? [String: [[NSNumber]]] { self.setPatterns(raw) }
         result(nil)
       case "haptic":
         if let name = call.arguments as? String { self.haptic(name) }
         result(nil)
-      case "load":
-        if let files = call.arguments as? [String: String] { self.load(files) }
-        result(nil)
-      case "play":
-        if let name = call.arguments as? String, let id = self.sounds[name] { AudioServicesPlaySystemSound(id) }
-        result(nil)
       case "stop":
-        // A system sound can't be cut short once it plays; Dart still keeps one that hasn't started
-        // from starting (Feel.hush). The haptic of that name stops (the launch's runs over two seconds).
+        // The launch's haptic runs over two seconds; skipping the picture cuts it short.
         if let name = call.arguments as? String { self.stopHaptic(name) }
         result(nil)
       case "stopPending":
-        // Nothing waits here: a system sound plays when asked or not at all.
+        // Leaving the foreground retires the fallback's later beats as well as native players.
+        for name in self.beats.keys { self.stopHaptic(name) }
         result(nil)
       default:
         result(FlutterMethodNotImplemented)
@@ -64,7 +55,6 @@ final class FeelChannel {
   }
 
   deinit {
-    for id in sounds.values { AudioServicesDisposeSystemSoundID(id) }
     engine?.stop()
   }
 
@@ -171,15 +161,6 @@ final class FeelChannel {
           guard self?.generations[name] == generation else { return }
           play()
         }
-      }
-    }
-  }
-
-  private func load(_ files: [String: String]) {
-    for (name, path) in files where sounds[name] == nil {
-      var id: SystemSoundID = 0
-      if AudioServicesCreateSystemSoundID(URL(fileURLWithPath: path) as CFURL, &id) == noErr {
-        sounds[name] = id
       }
     }
   }

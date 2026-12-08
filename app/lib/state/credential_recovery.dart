@@ -39,9 +39,8 @@ class CredentialRecovery {
   /// Call only after the person confirmed. Throws what the vault reports.
   ///
   /// What holds saved values in memory: [hostedLinksProvider] rewrites its whole
-  /// list on any change, [relayBackendProvider]'s account rotates tokens into
-  /// the store, and
-  /// [settingsProvider] the API key and provider ids. They let go before the
+  /// list on any change, and [settingsProvider] holds the API key and provider
+  /// ids. They let go before the
   /// vault is cleared, so nothing can write old values into the new one, and read
   /// again after. The stores themselves cache nothing, and saved SSH hosts keep
   /// only their configuration here.
@@ -57,8 +56,6 @@ class CredentialRecovery {
 
   void _release() {
     _ref.read(readListCredentialEpochProvider.notifier).advance();
-    _ref
-      ..invalidate(hostedLinksProvider)
-      ..invalidate(relayBackendProvider);
+    _ref.invalidate(hostedLinksProvider);
   }
 }

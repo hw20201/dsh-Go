@@ -907,7 +907,7 @@ class IdentityBar extends ConsumerWidget {
     final colors = DshColors.of(context);
     final host = ref.watch(activeHostProvider);
     final name = ref.watch(hostNameProvider(host)) ?? (host.isLocal ? l10n.commonThisPhone : l10n.commonRemoteHost);
-    final view = watchHostStatus(ref, host, showRelayPath: true);
+    final view = watchHostStatus(ref, host);
     final statusLabel = view.label;
     final tint = hostKindTint(host.kind);
     return Padding(

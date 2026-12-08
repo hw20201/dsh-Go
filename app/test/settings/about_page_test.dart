@@ -1,12 +1,7 @@
 import 'dart:ui' show SemanticsAction;
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/remote/secret_store.dart' show MemorySecretStore;
-import 'package:dsh_app/state/easter_egg_state.dart';
-import 'package:dsh_app/state/star_prompt.dart';
-import 'package:dsh_app/state/stargazer_verify_state.dart';
 import 'package:dsh_app/state/update_state.dart';
-import 'package:dsh_app/state/workshop_account_state.dart';
 import 'package:dsh_app/ui/settings/about_page.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -24,16 +19,6 @@ class _FixedUpdate extends AppUpdateController {
   AppUpdateState build() => const AppUpdateState(current: AppVersion(1, 0, 2, build: 42));
 }
 
-class _StarStore implements StarPromptStore {
-  final writes = <StarPromptRecord>[];
-
-  @override
-  Future<StarPromptRecord?> read() async => const StarPromptRecord();
-
-  @override
-  Future<void> write(StarPromptRecord record) async => writes.add(record);
-}
-
 const _profiles = [
   ('about-author-website', 'https://chimneys.ai'),
   ('about-author-bilibili', 'https://b23.tv/9WBns6Y'),
@@ -43,13 +28,11 @@ const _profiles = [
 
 void main() {
   late List<Uri> opened;
-  late _StarStore store;
   late Future<bool> Function(Uri) opener;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     opened = [];
-    store = _StarStore();
     opener = (uri) async {
       opened.add(uri);
       return true;
@@ -72,9 +55,7 @@ void main() {
       ProviderScope(
         overrides: [
           appUpdateProvider.overrideWith(_FixedUpdate.new),
-          starLinkOpenerProvider.overrideWithValue((uri) => opener(uri)),
-          starPromptStoreProvider.overrideWithValue(store),
-          starPromptGateProvider.overrideWithValue(false),
+          authorLinkOpenerProvider.overrideWithValue((uri) => opener(uri)),
         ],
         child: MaterialApp(
           theme: withTestFonts(buildLightTheme()),
@@ -114,7 +95,8 @@ void main() {
         expect(find.text('@cccch1mneyyyy'), findsOneWidget);
         expect(find.text('@ccch1mneyyy'), findsOneWidget);
         expect(find.text('1.0.2 (42)'), findsOneWidget);
-        expect(find.byKey(const ValueKey('settings-star')), findsOneWidget);
+        expect(find.byKey(const ValueKey('settings-star')), findsNothing);
+        expect(tester.widget<SettingsTile>(find.byKey(const ValueKey('about-author-name'))).onTap, isNull);
         expect(find.text(english ? 'Personal website' : '个人网站'), findsOneWidget);
         expect(find.text(english ? 'Bilibili profile' : 'B站主页'), findsOneWidget);
         expect(find.text(english ? 'X profile' : 'X 主页'), findsOneWidget);
@@ -139,20 +121,12 @@ void main() {
     }
   }
 
-  testWidgets('each profile opens its exact personal URL without finishing the star prompt', (tester) async {
+  testWidgets('each profile opens its exact personal URL', (tester) async {
     await pump(tester);
     for (final (key, _) in _profiles) {
       await tap(tester, key);
     }
     expect(opened.map((uri) => uri.toString()), _profiles.map((profile) => profile.$2));
-    expect(store.writes, isEmpty);
-  });
-
-  testWidgets('the separate project star still opens the repository', (tester) async {
-    await pump(tester);
-    await tap(tester, 'settings-star');
-    expect(opened.map((uri) => uri.toString()), ['https://github.com/ccch1mneyyy/dsh-go']);
-    expect(store.writes.last.finished, isTrue);
   });
 
   testWidgets('no browser copies the original B23 URL and reports it', (tester) async {
@@ -167,7 +141,6 @@ void main() {
     await tap(tester, 'about-author-bilibili');
     expect(clipboard, 'https://b23.tv/9WBns6Y');
     expect(find.text('没能打开浏览器，网址已复制'), findsOneWidget);
-    expect(store.writes, isEmpty);
   });
 
   testWidgets('browser and clipboard exceptions report failure without claiming a copy', (tester) async {
@@ -199,131 +172,5 @@ void main() {
     } finally {
       semantics.dispose();
     }
-  });
-
-  testWidgets('knocking author row 10 times unlocks boarding pass, cabinet, and horizon badge', (tester) async {
-    await pump(tester, scale: 1.3);
-    final authorRow = find.byKey(const ValueKey('about-author-name'));
-    await tester.ensureVisible(authorRow);
-    await tester.pumpAndSettle();
-
-    // First 3 knocks stay stealthy; 4th knock shows countdown hint, then times out cleanly.
-    for (var i = 0; i < 4; i++) {
-      await tester.tap(authorRow);
-      await tester.pump(const Duration(milliseconds: 80));
-    }
-    expect(find.text('再敲 6 下'), findsOneWidget);
-    await tester.pump(easterEggKnockWindow + const Duration(milliseconds: 50));
-    await tester.pumpAndSettle();
-    expect(find.text('再敲 6 下'), findsNothing);
-    expect(find.byKey(const ValueKey('easter-egg-ticket-dialog')), findsNothing);
-
-    // Ten rapid knocks open the Deep-Sea Boarding Pass dialog.
-    for (var i = 0; i < easterEggRequiredKnocks; i++) {
-      await tester.tap(authorRow);
-      await tester.pump(const Duration(milliseconds: 60));
-    }
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('easter-egg-ticket-dialog')), findsOneWidget);
-    expect(find.text('你敲开了烟囱底下的暗门'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
-    // Transition from boarding pass to frosted-glass keepsake cabinet.
-    await tester.tap(find.byKey(const ValueKey('easter-egg-open-cabinet')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('easter-egg-cabinet-sheet')), findsOneWidget);
-    expect(find.text('敲烟囱的人'), findsOneWidget);
-    expect(find.text('远海造访者'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
-    // Close sheet; author row now wears the keepsake pill and opens cabinet in 1 tap.
-    Navigator.of(tester.element(find.byKey(const ValueKey('easter-egg-cabinet-sheet')))).pop();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('author-keepsake-pill')), findsOneWidget);
-
-    // Visiting chimneys.ai lights up the Horizon Voyager keepsake badge.
-    await tap(tester, 'about-author-website');
-    expect(opened.last.toString(), 'https://chimneys.ai');
-    await tester.ensureVisible(authorRow);
-    await tester.tap(authorRow);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('easter-egg-cabinet-sheet')), findsOneWidget);
-    expect(find.text('造访过 chimneys.ai 海岸，或连接过远方主机'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Stargazer verification handles 404 then 204 and permanently engraves @login on plaque', (tester) async {
-    var repoStarred = false;
-    final secretStore = MemorySecretStore();
-    await secretStore.write(
-      workshopAccountKey,
-      '{"token":"gho_valid_zero_scope_token","id":4242,"login":"flyingfish_dev"}',
-    );
-    AppLocale.use(AppLocale.zhCN);
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(360, 840);
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appUpdateProvider.overrideWith(_FixedUpdate.new),
-          starLinkOpenerProvider.overrideWithValue((uri) => opener(uri)),
-          starPromptStoreProvider.overrideWithValue(store),
-          starPromptGateProvider.overrideWithValue(false),
-          workshopAccountStoreProvider.overrideWithValue(secretStore),
-          stargazerRepoCheckProvider.overrideWithValue(
-            (_, _) async => (
-              starred: repoStarred,
-              starredAtMs: repoStarred ? DateTime.utc(2026, 12, 1, 8).millisecondsSinceEpoch : null,
-            ),
-          ),
-        ],
-        child: MaterialApp(
-          theme: withTestFonts(buildLightTheme()),
-          darkTheme: withTestFonts(buildDarkTheme()),
-          themeMode: ThemeMode.dark,
-          locale: AppLocale.zhCN,
-          supportedLocales: AppLocale.supported,
-          localizationsDelegates: L10n.localizationsDelegates,
-          home: const AboutPage(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Unlit invitation card sits at the top of AboutPage; tap to open StargazerSheet.
-    expect(find.text('星海同行者 · 像素铭牌'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('stargazer-plaque-card')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('stargazer-sheet')), findsOneWidget);
-    expect(find.textContaining('@flyingfish_dev'), findsOneWidget);
-
-    // 1st check returns 404 (not starred yet) -> honest prompt, no medal forged.
-    await tester.tap(find.byKey(const ValueKey('stargazer-verify-primary')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('还没在仓库看到你的星星'), findsOneWidget);
-    expect(find.byKey(const ValueKey('stargazer-certificate-plate')), findsNothing);
-
-    // User stars the repo, then taps "点好啦，再验一次" -> 204 forges the gilded medal!
-    repoStarred = true;
-    await tester.tap(find.byKey(const ValueKey('stargazer-verify-primary')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('stargazer-certificate-plate')), findsOneWidget);
-    expect(find.text('@flyingfish_dev'), findsOneWidget);
-    expect(find.text('2026.12.01'), findsOneWidget);
-    expect(store.writes.last.finished, isTrue);
-
-    // Test flipping to the backplate in 3D Inspect mode!
-    await tester.tap(find.byKey(const ValueKey('stargazer-flip-back')));
-    await tester.pumpAndSettle();
-
-    // Dismiss sheet -> AboutPage shows borderless 3D voxel tag & quiet engraving!
-    Navigator.of(tester.element(find.byKey(const ValueKey('stargazer-sheet')))).pop();
-    await tester.pumpAndSettle();
-    expect(find.text('轻触进入 3D 视检'), findsOneWidget);
-    expect(find.byKey(const ValueKey('stargazer-plaque-engraving')), findsOneWidget);
-    expect(find.textContaining('@flyingfish_dev  ·  2026.12.01'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 }

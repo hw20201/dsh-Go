@@ -1,14 +1,11 @@
 // Platform-specific features stay gated in the catalog, search, links and
 // permission pages. The settings hub and first-run remote host connection no
-// longer expose local setup; HarmonyOS still goes straight to the relay.
+// longer expose local setup; Android, HarmonyOS and iOS retain SSH/direct hosts.
 
 import 'package:dsh_app/links/page_links.dart';
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/pets/pet_prefs.dart';
 import 'package:dsh_app/pets/pet_signals.dart';
-import 'package:dsh_app/remote/relay/dsh_remote_backend.dart';
-import 'package:dsh_app/remote/relay/webrtc_peer.dart';
-import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/android_features.dart';
@@ -55,7 +52,7 @@ import '../safe_mode/support.dart' show FakeBridge;
 import '../shell/golden_harness.dart';
 
 const _pages = <String>{};
-const _rows = {'pet-outside-app', 'pet-display-when', 'feel-sounds', 'feel-launch-sound'};
+const _rows = {'pet-outside-app', 'pet-display-when'};
 
 final _zh = lookupL10n(AppLocale.zhCN);
 final _en = lookupL10n(AppLocale.en);
@@ -248,7 +245,11 @@ void main() {
           expect(ids(q, android: android), isEmpty, reason: q);
         }
         expect(ids('语音输入', android: android), contains('page:voice'));
-        expect(ids('TURN', android: android), contains('page:remote'));
+        for (final query in ['Relay', 'P2P']) {
+          expect(ids(query, android: android), isEmpty, reason: query);
+        }
+        expect(ids('TURN', android: android), isNot(contains('page:remote')));
+        expect(ids('TURN', android: android), contains('notify-enabled'));
       }
     });
 
@@ -571,40 +572,10 @@ void main() {
     }
   });
 
-  group('relay', () {
-    DshRemoteRelayBackend backend({required bool webRtc}) {
-      final container = ProviderContainer(
-        overrides: [
-          secretStoreProvider.overrideWithValue(MemorySecretStore()),
-          webRtcAvailableProvider.overrideWithValue(webRtc),
-        ],
-      );
-      addTearDown(container.dispose);
-      return container.read(relayBackendProvider) as DshRemoteRelayBackend;
-    }
-
-    test('on Android: direct first', () {
-      final relay = backend(webRtc: true);
-      expect(relay.peerConnector, flutterPeerConnector);
-      expect(relay.account.peerConnector, flutterPeerConnector);
-    });
-
-    test('on HarmonyOS: straight to the relay', () {
-      final relay = backend(webRtc: false);
-      expect(relay.peerConnector, isNull);
-      expect(relay.account.peerConnector, isNull);
-    });
-  });
-
   test("Android's own system features stay off HarmonyOS and iOS", () {
     expect(androidSystemFeaturesOn('android'), isTrue);
     expect(androidSystemFeaturesOn('ohos'), isFalse);
     expect(androidSystemFeaturesOn('ios'), isFalse);
   });
 
-  test('turning those off on iOS leaves its WebRTC path alone', () {
-    expect(webRtcOn('android'), isTrue);
-    expect(webRtcOn('ios'), isTrue);
-    expect(webRtcOn('ohos'), isFalse);
-  });
 }

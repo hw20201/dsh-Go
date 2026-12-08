@@ -3,13 +3,11 @@
 // daily ledger). On by default; seeing the switch only records that it was
 // shown. Android daily activity is counted for every install, the switch on or
 // off: switched off, the v4 report carries the foreground flags and nothing
-// else. Off means the rest is neither counted nor uploaded; the local engine
-// lease is revoked and its aggregate discarded.
+// else. Off means the rest is neither counted nor uploaded.
 
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,7 +17,6 @@ import '../l10n/l10n.dart';
 import '../runtime/runtime_bridge.dart';
 import '../runtime/runtime_state.dart';
 import '../state/android_features.dart';
-import '../state/connection_state.dart';
 import '../state/update_state.dart';
 import 'usage_ledger.dart';
 import 'usage_net.dart';
@@ -96,8 +93,6 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   Future<void>? _v4Sending;
   DateTime? _v4Failed;
   String? _v4ClosedDay;
-  Future<void> _engineUsageQueue = Future.value();
-  Timer? _usageTimer;
   String? _iid;
   DateTime? _iidSince;
   DateTime? _failedAt;
@@ -197,16 +192,6 @@ class UsageStatsController extends Notifier<UsageStatsState> {
       if (mode != null) _record((ledger, now) => ledger.engine(mode, now));
     }, fireImmediately: true);
     if (_v4Platform) {
-      ref.listen(localConnectionProvider.select((s) => s.value?.client), (_, client) {
-        if (client != null && observesChatLogUsage) unawaited(_syncEngineUsage(client, true));
-      });
-      _usageTimer = Timer.periodic(const Duration(minutes: 1), (_) {
-        if (observesChatLogUsage) {
-          final client = ref.read(localConnectionProvider).value?.client;
-          if (client != null) unawaited(_syncEngineUsage(client, true));
-        }
-      });
-      ref.onDispose(() => _usageTimer?.cancel());
       void Function(UsageOutcome, {UsageOperation? actual})? download;
       void Function(UsageOutcome, {UsageOperation? actual})? install;
       ref.listen(appUpdateProvider, (previous, next) {
@@ -249,40 +234,6 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   void chatLogUsage(Map<String, Object?>? rawUsage, {bool partial = false, required bool local}) {
     if (local) return; // Local settlements are owned by the bridge.
     tokenUsage(UsageTokenSource.chatLog, rawUsage, partial: partial);
-  }
-
-  // Use the authenticated local carrier. Stock hosts just have no route.
-  Future<void> _syncEngineUsage(DshClient client, bool enabled) {
-    final ledger = _v4;
-    return _engineUsageQueue = _engineUsageQueue.then((_) async {
-      if (enabled && (!ref.mounted || !identical(ledger, _v4) || !observesChatLogUsage)) return;
-      final carrier = client.carrier;
-      if (carrier is! DshHttpCarrier) return;
-      try {
-        final response = await carrier.connection.postBytes(
-          '/dsh-go/v1/usage/collect',
-          utf8.encode(enabled ? 'on' : 'off'),
-          followRedirects: false,
-          timeout: const Duration(seconds: 3),
-          maxResponseBytes: 8192,
-        );
-        if (!enabled ||
-            !ref.mounted ||
-            !identical(ledger, _v4) ||
-            !observesChatLogUsage ||
-            ref.read(localConnectionProvider).value?.client != client) {
-          return;
-        }
-        if (response.statusCode != 200) return;
-        final reply = jsonDecode(response.text);
-        if (reply case {'v': 1, 'epoch': final String epoch, 'days': final Map<String, dynamic> days}) {
-          ledger.engineSnapshot(_now(), epoch, days);
-          await _saveV4();
-        }
-      } on Exception {
-        // A disconnected/restarted host can be read on the next foreground or poll.
-      }
-    });
   }
 
   void tokenUsage(UsageTokenSource source, Map<String, Object?>? rawUsage, {bool partial = false}) {
@@ -343,7 +294,6 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   Future<void> setEnabled(bool enabled) async {
     await _loaded;
     if (!ref.mounted) return;
-    final local = !enabled && _v4Platform && UsageBuild.active ? ref.read(localConnectionProvider).value?.client : null;
     state = state.copyWith(enabled: enabled, noticed: true);
     String? daily;
     if (!enabled) {
@@ -359,7 +309,6 @@ class UsageStatsController extends Notifier<UsageStatsState> {
       _v4Saved = daily;
       _v4Failed = null;
       _v4ClosedDay = null;
-      if (local != null) unawaited(_syncEngineUsage(local, false));
     }
     await _write((prefs) async {
       await prefs.setBool(enabledKey, enabled);
@@ -391,12 +340,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
     }
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     if (lifecycle == null || lifecycle == AppLifecycleState.resumed) _v4.foreground(_now());
-    if (full) {
-      final client = ref.read(localConnectionProvider).value?.client;
-      if (client != null) await _syncEngineUsage(client, true);
-      if (!ref.mounted) return;
-      unawaited(_readExits());
-    }
+    if (full) unawaited(_readExits());
     unawaited(_saveV4());
     await Future.wait([if (full) send(), _v4Sending ??= _sendV4().whenComplete(() => _v4Sending = null)]);
   }

@@ -764,8 +764,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       // A generation request, counted on top of its turn.
       if (ok && generate != null && mounted) ref.read(usageStatsProvider.notifier).count(UsageCount.gen);
     }
-    // The send sound once it has really gone: not for a slash command, an @ pick, or a failed send.
-    if (ok) Feel.cue(Cue.send);
     if (!ok && _sameHost(client)) _giveBack(sessionId, typed, drafts, quote: quote);
   }
 
@@ -1674,14 +1672,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             AlertKind.done => l10n.chatTurnCompleted,
             _ => l10n.chatTurnError,
           };
-          // 声音与触感, while this conversation is the page in front (under a sheet the alerts
+          // Haptic feedback, while this conversation is the page in front (under a sheet the alerts
           // say it, notify_state.dart): a failure always; a finish in full only after a turn
           // long enough to have looked away from, else barely; a stop was the person's own, felt
-          // and heard at the stop key (composer.dart).
+          // at the stop key (composer.dart).
           if (ModalRoute.isCurrentOf(context) ?? true) {
             switch (end) {
               case AlertKind.done when (last?.duration ?? Duration.zero) < _feelDoneAfter:
-                Feel.moment(Haptic.settle, Cue.settle);
+                Feel.moment(Haptic.settle);
               case AlertKind.stopped:
                 break;
               default:
@@ -1726,7 +1724,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     };
     final approval = chat?.approval;
     final question = chat?.question;
-    final remoteStatus = local ? null : watchHostStatus(ref, host, showRelayPath: true);
+    final remoteStatus = local ? null : watchHostStatus(ref, host);
     // The link and the conversation recover separately, even on the same client.
     final linkReady = remoteStatus?.tone == StatusTone.ok;
     // The live region reads out what is waiting, or how the turn ended.
@@ -2218,8 +2216,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                 else
                                   Composer(
                                     hardwareEnterSends: ref.watch(settingsProvider.select((s) => s.hardwareEnterSends)),
-                                    // The send sound plays from _send, once the message has gone.
-                                    sendSound: false,
                                     controller: _input,
                                     groupId: _composerGroup,
                                     // The page's context: Scaffold drops the keyboard inset below.

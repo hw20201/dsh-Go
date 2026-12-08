@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_relay.dart';
 import 'support/fake_ssh.dart';
 import 'support/wait.dart';
 
@@ -23,7 +22,6 @@ class _NoLocal extends LocalConnectionController {
 void main() {
   late FakeSshServer server;
   late FakeConnector connector;
-  late FakeRelayBackend relay;
 
   void seed(HostRef host, {bool? autoConnect}) {
     SharedPreferences.setMockInitialValues({
@@ -39,7 +37,6 @@ void main() {
         secretStoreProvider.overrideWithValue(MemorySecretStore()),
         localConnectionProvider.overrideWith(_NoLocal.new),
         networkKicksProvider.overrideWithValue(const Stream.empty()),
-        relayBackendProvider.overrideWithValue(relay),
         sshLinkFactoryProvider.overrideWithValue(
           (ref, config) => SshHostLink(
             config: config,
@@ -65,7 +62,6 @@ void main() {
   setUp(() {
     server = FakeSshServer();
     connector = FakeConnector();
-    relay = FakeRelayBackend(user: sampleRelayUser);
     seed(HostRef.local);
   });
 
@@ -76,7 +72,6 @@ void main() {
       await loaded(c);
       expect(c.read(activeHostProvider), HostRef.local);
       expect(server.connects, isEmpty);
-      expect(relay.connected, isEmpty);
       expect(c.read(hostsProvider).ssh, [sampleSsh]);
       expect(HostRef.decode((await SharedPreferences.getInstance()).getString(ActiveHostController.prefsKey)), host);
     });
@@ -91,7 +86,7 @@ void main() {
     });
   }
 
-  test('disabled startup auto-connect still permits manual SSH, reconnect, relay, and local', () async {
+  test('disabled startup auto-connect still permits manual SSH, reconnect, and local', () async {
     seed(HostRef.local, autoConnect: false);
     final c = container();
     await loaded(c);
@@ -103,9 +98,6 @@ void main() {
     await reconnected;
     expect(server.connects, hasLength(2));
 
-    c.read(activeHostProvider.notifier).select(const HostRef.relay('mac'));
-    await until(c, activeConnectionProvider, (s) => s.value?.kind == HostKind.relay, what: 'manual relay connection');
-    expect(relay.connected, ['mac']);
     c.read(activeHostProvider.notifier).select(HostRef.local);
     await loaded(c);
     expect(c.read(activeHostProvider), HostRef.local);
@@ -118,7 +110,6 @@ void main() {
     c.read(activeHostProvider.notifier).select(HostRef.ssh(sampleSsh.id));
     await until(c, activeConnectionProvider, (s) => s.value?.kind == HostKind.ssh, what: 'early manual connection');
     expect(c.read(activeHostProvider), HostRef.ssh(sampleSsh.id));
-    expect(relay.connected, isEmpty);
   });
 
   test('a host deleted while the preference is off is not restored after turning it back on', () async {
@@ -135,17 +126,6 @@ void main() {
     await loaded(next);
     expect(next.read(activeHostProvider), HostRef.local);
     expect(server.connects, isEmpty);
-  });
-
-  test('signing out of DSH Remote while the preference is off drops the saved relay host', () async {
-    seed(const HostRef.relay('mac'), autoConnect: false);
-    final c = container();
-    await loaded(c);
-    await c.read(relayAccountProvider.future);
-    await c.read(relayAccountProvider.notifier).logout();
-    await c.pump();
-    final prefs = await SharedPreferences.getInstance();
-    expect(HostRef.decode(prefs.getString(ActiveHostController.prefsKey)), HostRef.local);
   });
 
   test('another saved host survives deleting an unrelated SSH host', () async {

@@ -14,14 +14,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../chat/support/harness.dart';
-import 'support/fake_relay.dart';
 
 const _host = SshHostConfig(id: 'ssh-saved', name: 'Saved SSH machine', host: 'machine.example.test', user: 'test');
+const _manualDirect = DirectHostConfig(
+  id: 'direct-manual',
+  name: 'Manual direct server',
+  baseUri: 'https://manual.example.test/dsh',
+);
 
 class _Preferences extends InMemorySharedPreferencesStore {
   _Preferences()
     : super.withData({
         'flutter.${HostsController.prefsKey}': jsonEncode([_host.toJson()]),
+        'flutter.${HostsController.directPrefsKey}': jsonEncode([_manualDirect.toJson()]),
       });
   bool unavailable = false;
   Completer<void>? readStarted;
@@ -96,7 +101,6 @@ void main() {
           ),
           overrides: [
             ...ChatHarness().overrides,
-            relayBackendProvider.overrideWithValue(FakeRelayBackend()),
             hostLinkStatusProvider.overrideWith((ref, host) => Stream.value(HostLinkStatus.idle)),
           ],
         ),
@@ -148,7 +152,7 @@ void main() {
           SharedPreferences.resetStatic();
           final started = store.readStarted = Completer<void>();
           final release = store.releaseRead = Completer<void>();
-          final wanted = newerChoice == 'host' ? const HostRef.relay('manual-host') : HostRef.local;
+          final wanted = newerChoice == 'host' ? const HostRef.direct('direct-manual') : HostRef.local;
           try {
             await openChat(HostRef.ssh(_host.id), 'older-shortcut');
             expect(started.isCompleted, isTrue);

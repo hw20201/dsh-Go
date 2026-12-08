@@ -957,7 +957,7 @@
   "activityTipEditResend": "长按已发消息，可编辑后重发",
   "activityTipShareReplay": "分享的对话链接可回放并续聊",
   "activityTipArchiveRestore": "已归档对话能在搜索里找回",
-  "activityTipRemoteHosts": "能连电脑 DSH Remote 或 SSH",
+  "activityTipRemoteHosts": "用直连地址或 SSH 连接电脑",
   "activityTipAllFeatures": "对话列表底部圆键直达全部功能",
   "activityTipPetDrag": "宠物能左右拖动，长按可换宠",
   "activityTipWorkshop": "创意工坊里可换新主题与宠物",
@@ -3137,26 +3137,6 @@
       }
     }
   },
-  "automaticDiagnosticsRecover": "恢复本地记录",
-  "automaticDiagnosticsRecoverHint": "仅恢复本机已有的分析记录，跳过旧故障，不会重新发起请求。",
-  "automaticDiagnosticsTitle": "自动故障分析",
-  "automaticDiagnosticsHint": "默认关闭。仅本机前台且引擎就绪时发送，同类故障 24 小时内合并。关闭只停新请求，已发出的无法撤回。",
-  "automaticDiagnosticsConsentTitle": "开启自动故障分析？",
-  "automaticDiagnosticsConsent": "出错时，App 会把脱敏的版本、设备、运行状态、错误类别、语音阶段和退出原因发给当前模型分析（可能产生费用），不含聊天、录音、凭据和原始日志。\n\n报告存为独立只读对话，不打断当前聊天，也不自动修复或外发 GitHub。关闭或切主机即停新分析，已发出的无法撤回。",
-  "automaticDiagnosticsEnable": "同意并开启",
-  "automaticDiagnosticsOff": "已关闭",
-  "automaticDiagnosticsWaiting": "等待本机引擎就绪（需在前台）",
-  "automaticDiagnosticsReady": "已开启 · 等待新故障",
-  "automaticDiagnosticsCollecting": "正在整理故障信息",
-  "automaticDiagnosticsAnalyzing": "正在独立对话中分析（最多 2 分钟）",
-  "automaticDiagnosticsComplete": "分析完成",
-  "automaticDiagnosticsCancelled": "分析已中断，不会自动重试",
-  "automaticDiagnosticsFailed": "分析失败，本次不会自动重试",
-  "automaticDiagnosticsStoreFailed": "诊断设置保存失败，自动分析已暂停",
-  "automaticDiagnosticsCancelFailed": "没停住，请点进报告对话手动停止",
-  "automaticDiagnosticsViewReport": "查看最新分析对话",
-  "automaticDiagnosticsReportHint": "点此查看，不打断当前聊天（报告可能还在生成）。",
-  "automaticDiagnosticsReportTitle": "自动故障分析报告",
   "systemImeTitle": "系统输入法诊断",
   "systemImeOhosTitle": "本应用键盘几何",
   "systemImeOhosCollect": "导出最近的键盘几何",
@@ -4821,19 +4801,12 @@
   },
   "featuresPermissionResetHint": "新对话的默认权限已失效",
   "featuresPermissionResetDefault": "恢复默认",
-  "feelSection": "声音与触感",
+  "feelSection": "触感反馈",
   "feelHaptics": "触感反馈",
   "feelHapticsHint": "点按和切换时轻震；完成、等你确认、提问、出错各有自己的节奏",
   "feelStreamHaptics": "回复输出时轻震",
   "feelStreamHapticsHint": "回复出来时跟着轻震：文字很轻，新段落稍重，代码更脆，工具开始和返回各一下",
-  "feelSounds": "界面音效",
-  "feelSoundsHint": "发送、回复完成或停下、等你确认、提问、出错、拨开关、长按、语音开关和切换模式时的提示音；跟随媒体音量，在 App 里按音量键就能调，手机静音或振动时不响",
-  "feelSoundsHintIos": "发送、回复完成或停下、等你确认、提问、出错、拨开关、长按、语音开关和切换模式时的提示音；跟随铃声音量，静音模式下不响",
-  "feelLaunchSound": "启动音",
-  "feelLaunchSoundHint": "打开 App 时，启动画面配一段短音",
   "searchKwFeelHaptics": "震动,振动,触感,触觉,马达,线性马达,haptic",
-  "searchKwFeelSounds": "声音,音效,提示音,完成提示,静音,音量,媒体音量,铃声,sound",
-  "searchKwFeelLaunchSound": "启动音,开机音,启动音效,启动动画,开屏,launch sound",
   "fileImageName": "图片",
   "fileSharedText": "分享的文字.txt",
   "fileChatFallback": "对话",
@@ -4901,7 +4874,7 @@
   "harmonyCredentialsUnreadable": "已保存的密钥无法读取",
   "harmonyCredentialsUnreadableHint": "已保存的密钥无法读取。到「设置 → 隐私与分享」清除后再试",
   "harmonyCredentialsClear": "清除已保存的密钥",
-  "harmonyCredentialsClearBody": "重试没有用。清除后，App 保存的 API key、DSH Remote 登录、SSH 密码和私钥都会被删除，需要重新填写或登录。已发布的分享链接还在，但这台手机上删不掉了。对话和主机列表会保留。此操作无法撤销。",
+  "harmonyCredentialsClearBody": "重试没有用。清除后，App 保存的 API Key、直连访问令牌、登录 Cookie、SSH 密码和私钥都会被删除，需要重填。已发布的分享链接还在，但这台手机上删不掉了。对话与主机列表保留。此操作无法撤销。",
   "harmonyCredentialsClearAction": "清除密钥",
   "harmonyCredentialsCleared": "已清除，请重新填写或登录",
   "harmonyCredentialsClearFailed": "没能清除，再试一次",
@@ -5316,103 +5289,6 @@
   "hubQuickPanelSwipeHint": "在对话里从右向左滑。代码块、表格这些能横向滚动的内容不受影响。",
   "hubQuickPanelItems": "显示的入口",
   "hubQuickPanelItemsNone": "没有选择，左滑不会打开",
-  "easterEggKnockHint": "再敲 {remaining} 下",
-  "@easterEggKnockHint": {
-    "placeholders": {
-      "remaining": {
-        "type": "int"
-      }
-    }
-  },
-  "easterEggKeepsakePill": "{unlocked}/{total} 枚藏品",
-  "@easterEggKeepsakePill": {
-    "placeholders": {
-      "unlocked": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "easterEggTicketEyebrow": "DEEP-SEA SONAR · 秘密频道",
-  "easterEggTicketTitle": "你敲开了烟囱底下的暗门",
-  "easterEggTicketBody": "谢谢你一路点到这里。DSH Go 是一条在手机里自己游起来的小飞鱼，愿它陪你把奇思妙想都变成现实。",
-  "easterEggTicketFirstEcho": "相逢日",
-  "easterEggTicketHull": "航行版本",
-  "easterEggTicketBadges": "点亮藏品",
-  "easterEggOpenCabinet": "打开深海藏品匣",
-  "easterEggKeepTicket": "收好船票",
-  "easterEggCabinetTitle": "深海藏品匣",
-  "easterEggCabinetSubtitle": "散落在航程里的暗记，未来也会挂上你的飞鱼名片",
-  "easterEggViewTicket": "重看纪念船票",
-  "easterEggBadgeUnlit": "未点亮",
-  "easterEggBadgeKnockerTitle": "敲烟囱的人",
-  "easterEggBadgeKnockerDesc": "连敲十下作者署名，听见了烟囱深处的回响",
-  "easterEggBadgeNightTitle": "守夜航行者",
-  "easterEggBadgeNightDesc": "在万籁俱寂的凌晨时分，依然与深海保持同频",
-  "easterEggBadgeNightHint": "线索：在凌晨 0:00–5:00 之间造访此处",
-  "easterEggBadgeVoyagerTitle": "远海造访者",
-  "easterEggBadgeVoyagerDesc": "造访过 chimneys.ai 海岸，或连接过远方主机",
-  "easterEggBadgeVoyagerHint": "线索：点开上方 chimneys.ai 逛逛，或连接一台远程主机",
-  "stargazerBadgeTitle": "星海同行者",
-  "stargazerBadgeDesc": "在 GitHub 为 DSH Go 点亮星光 · 已镌刻 @{login}",
-  "@stargazerBadgeDesc": {
-    "placeholders": {
-      "login": {
-        "type": "String"
-      }
-    }
-  },
-  "stargazerBadgeHint": "线索：在关于页点亮并核验一颗 GitHub Star，铸造专属鎏金铭牌",
-  "stargazerInviteEyebrow": "STARGAZER · 纪念星章",
-  "stargazerInviteTitle": "星海同行者 · 像素铭牌",
-  "stargazerInviteBody": "点亮 GitHub Star，嵌入金星并镌刻背面钢印",
-  "stargazerInviteAction": "视检 / 点亮",
-  "stargazerPlaqueEyebrow": "STARGAZER TAG",
-  "stargazerPlaqueTitle": "轻触进入 3D 视检",
-  "stargazerTiltHint": "拖拽可 360° 旋转视检 · 轻点按钮翻转正反面",
-  "stargazerSheetTitle": "铭牌视检",
-  "stargazerInspectFront": "正面浮雕",
-  "stargazerInspectBack": "背面钢印",
-  "stargazerInspectZoom": "放大微距",
-  "stargazerSheetLead": "每一颗 Star 都是让这条小飞鱼游向更远海域的灯塔。通过 GitHub 零权限只读核验后，这枚珐琅鎏金星章将永久镌刻你的名字。",
-  "stargazerSignInTitle": "连接 GitHub 核验 Star",
-  "stargazerSignInLead": "仅读取公开资料与公开点星状态（零代码与写权限）。",
-  "stargazerVerifySignedIn": "一键核验 @{login} 并铸造星章",
-  "@stargazerVerifySignedIn": {
-    "placeholders": {
-      "login": {
-        "type": "String"
-      }
-    }
-  },
-  "stargazerConnectAndVerify": "连接 GitHub 核验点亮",
-  "stargazerOpenRepo": "去 GitHub 仓库点颗 Star",
-  "stargazerChecking": "正在向星海航标核验 @{login} 的点星记录…",
-  "@stargazerChecking": {
-    "placeholders": {
-      "login": {
-        "type": "String"
-      }
-    }
-  },
-  "stargazerNotYetStarred": "已连接 @{login}，不过还没在仓库看到你的星星。点下方去仓库点一下 Star，回来点「再验一次」即可立即铸造！",
-  "@stargazerNotYetStarred": {
-    "placeholders": {
-      "login": {
-        "type": "String"
-      }
-    }
-  },
-  "stargazerVerifyAgain": "点好啦，再验一次",
-  "stargazerNetworkError": "暂时没连上 GitHub 接口，请稍后再试一次。",
-  "stargazerUnconfigured": "当前构建未配置 GitHub 设备流客户端，请在发行版中核验。",
-  "stargazerForgedTitle": "鎏金星章已为你铸就",
-  "stargazerForgedBody": "这枚星章已常驻在关于页与深海藏品匣中。感谢你为 DSH Go 点亮这颗星。",
-  "stargazerEngravedAccount": "镌刻署名",
-  "stargazerEngravedDate": "点星纪年",
-  "stargazerSwitchAccount": "切换 GitHub 账号",
   "hubGroupWork": "主机与工作能力",
   "hubGroupPreferences": "界面与偏好",
   "hubGroupMaintenance": "维护与帮助",
@@ -8000,20 +7876,10 @@
   "remoteErrHostNotInAccount": "账号下找不到这台主机",
   "remoteHostFallback": "这台主机",
   "remoteErrHostOffline": "主机现在不在线",
-  "remoteErrHostRemoved": "{name} 已不在你的 DSH Remote 账号下",
-  "@remoteErrHostRemoved": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteErrRelaySignInExpired": "DSH Remote 登录已失效",
   "remoteErrIdentityKeyChanged": "主机身份密钥和上次不一致",
   "remoteErrIdentityUnconfirmed": "还没有确认主机身份指纹",
   "remoteErrConnectionReplaced": "远程连接已被替换",
   "remoteErrHostRejected": "主机拒绝了连接",
-  "remoteErrHostNotOwned": "主机不在你的 DSH Remote 账号下",
   "remoteErrUpdateNeeded": "版本不匹配，请更新 DSH Go 和主机上的远程插件",
   "remoteErrVersionIncompatible": "主机上的 DSH 或远程插件需要更新",
   "remoteErrSignInTimeout": "登录超时",
@@ -8181,22 +8047,6 @@
   },
   "remoteHostKeyTrustConnect": "信任并连接",
   "remoteHostKeyChangedTitle": "身份指纹变了",
-  "remoteRelayKeyChangedBody": "「{name}」的身份密钥已变化。\n\n仅在确认主机重装过远程插件时继续，否则可能存在冒充风险。",
-  "@remoteRelayKeyChangedBody": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteRelayKeyFirstBody": "首次连接「{name}」，请核对指纹与主机远程插件上一致再继续。",
-  "@remoteRelayKeyFirstBody": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "remoteHostKeyChangeWarning": "之后指纹一旦变化，App 会拒绝连接。",
   "remoteHostKeyTrustAgain": "重新信任",
   "remoteHostKeyReading": "正在读取主机指纹…",
@@ -8222,20 +8072,15 @@
       }
     }
   },
-  "remoteRelaySwitchWarning": "DSH Remote 一次只连一台主机，切换会断开上一台",
   "remoteConnectComputer": "连接电脑或服务器",
   "remoteManageHosts": "管理远程主机",
-  "remoteConnectionMethods": "通过 SSH 或 DSH Remote",
-  "remoteRelayLoginRequired": "填写服务器地址、邮箱和密码",
+  "remoteConnectionMethods": "通过 HTTP + WebSocket 直连或 SSH",
   "remoteErrSignIn": "没能登录",
-  "remoteSelfHostedServer": "自建服务器",
-  "remoteSelfHostedSignInHelp": "填入服务器地址后，可直接用邮箱密码登录，或先切到该服务器再选其他登录方式。",
   "remoteUseServer": "使用此服务器",
   "remoteServerAddress": "服务器地址",
   "remoteEmail": "邮箱",
   "remotePassword": "密码",
   "remoteRestoreServer": "改回默认服务器 dsh.r2049.cn",
-  "remoteConsole": "远程控制台",
   "remoteHostsIntro": "在手机上接着用电脑或服务器上的 DSH",
   "remoteSshHosts": "SSH 主机",
   "remoteSshRequirements": "需要那台主机开着 SSH，并装好 DSH",
@@ -8256,8 +8101,6 @@
   "remoteDirectBasicAuthPassword": "密码",
   "remoteDirectBadUrl": "请输入 http(s) 开头的服务器地址",
   "remoteOtherMethods": "其他方式",
-  "remoteWebConsole": "网页版远程控制台",
-  "remoteWebConsoleProvider": "dsh.r2049.cn · 第三方页面",
   "remoteActiveHost": "正在使用「{name}」",
   "@remoteActiveHost": {
     "placeholders": {
@@ -8267,7 +8110,6 @@
     }
   },
   "remoteSwitchToPhone": "切回本机",
-  "remoteSignInAgain": "重新登录",
   "remoteHostSettings": "主机设置",
   "remoteReconnect": "重新连接",
   "remoteReconnectingEllipsis": "重新连接中…",
@@ -8313,24 +8155,7 @@
   "remoteSignOut": "退出",
   "remoteErrHostsRetry": "没能获取主机列表 · 轻点重试",
   "remoteNoHosts": "还没有主机",
-  "remoteRelaySetupHelp": "在主机的 DSH 里装好远程插件并登录",
-  "remoteRelaySignOutTitle": "退出 DSH Remote？",
-  "remoteRelaySignOutBody": "将从账号移除这台手机；主机上的 DSH 和对话不受影响，随时可重登。",
-  "remoteRelaySignInTitle": "登录 DSH Remote",
-  "remoteRelaySignInHelp": "无需配置网络，连接端到端加密",
-  "remoteBrowserSignIn": "在浏览器中登录",
-  "remoteSignInWithProvider": "使用 {provider} 登录",
-  "@remoteSignInWithProvider": {
-    "placeholders": {
-      "provider": {
-        "type": "String"
-      }
-    }
-  },
   "remoteComingSoon": "即将接入",
-  "remoteSelfHostedEmailSignIn": "自建服务器 · 邮箱登录",
-  "remoteBrowserSignInPending": "在浏览器里完成登录…",
-  "remoteCopySignInLink": "复制登录链接",
   "remoteSshAddressRequired": "填写主机地址（IP 或域名）",
   "remoteSshUsernameRequired": "填写登录用户名",
   "remoteSshPasswordRequired": "填写 SSH 密码，或改用私钥",
@@ -8604,26 +8429,6 @@
       }
     }
   },
-  "remoteRelayProvider": "服务由 {project} 提供",
-  "@remoteRelayProvider": {
-    "description": "Under the DSH Remote card; project is the upstream GitHub project (liguobao/ds-harness-remote), drawn as a link.",
-    "placeholders": {
-      "project": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteRelayProviderServer": "服务由 {project} 提供 · 当前服务器 {server}",
-  "@remoteRelayProviderServer": {
-    "placeholders": {
-      "project": {
-        "type": "String"
-      },
-      "server": {
-        "type": "String"
-      }
-    }
-  },
   "remoteQuotedHostName": "「{name}」",
   "@remoteQuotedHostName": {
     "placeholders": {
@@ -8647,19 +8452,6 @@
   "remotePathP2p": "P2P 点对点",
   "remoteNetworkDetails": "网络详情",
   "remoteNetworkAutomatic": "自动依次尝试 LAN → P2P → TURN → Relay，连接全程端到端加密。",
-  "remoteRouteMode": "连接路径",
-  "remoteRouteAutomatic": "自动（推荐）",
-  "remoteRouteRelayOnly": "仅 Relay 中继",
-  "remoteRouteDirectOnly": "仅直连（LAN / P2P）",
-  "remoteRouteHint": "只影响 DSH Remote 主机，已建立的连接不受影响；下次连接时生效。",
-  "remoteRouteRelayHelp": "仅使用 Relay 中继，不尝试 LAN、P2P 或 TURN。",
-  "remoteRouteDirectHelp": "仅尝试 LAN 和 P2P 数据通道（仍通过 Relay 协商连接）；不可用时失败，不会转用 TURN 或 Relay 数据通道。",
-  "remoteRouteSavedMode": "下次连接使用",
-  "remoteRouteDirectUnavailable": "此设备不支持 WebRTC，无法使用仅直连。",
-  "remoteRouteDirectFailed": "仅直连路径不可用。可切换为自动或仅 Relay 中继后重试。",
-  "remoteRouteReconnect": "按新路径重新连接",
-  "remoteRouteReconnectTitle": "重新连接 DSH Remote？",
-  "remoteRouteReconnectHint": "当前连接会断开，正在进行的对话或操作可能被中断。",
   "remoteNetworkCurrentPath": "当前路径",
   "remoteNetworkConnectDuration": "连接耗时",
   "remoteNetworkRoundTripTime": "往返延迟（RTT）",
@@ -8699,98 +8491,6 @@
   "remoteNetworkLocalIpVersion": "手机 ICE IP 版本",
   "remoteNetworkRemoteIpVersion": "主机 ICE IP 版本",
   "remoteNetworkIceProtocol": "ICE 协议",
-  "remoteCompactHistory": "精简历史",
-  "remoteErrHistoryModeChanged": "主机不再支持精简历史。请切到别的主机再切回，或重启 App 重新加载",
-  "remoteCompactHistoryHint": "精简历史消息里的工具详情，实时回复和审批不受影响。\n\n切换主机或重启 App 后生效；旧版主机仍传完整历史。",
-  "searchKwRemoteCompactHistory": "精简 简洁 历史 工具 传输 流量 远程 compact slim lite",
-  "remotePairEntry": "扫码配对电脑",
-  "remotePairEntryHint": "扫电脑上 Remote 插件的二维码，免注册 Remote 账号（需先登录 DeepSeek）",
-  "remotePairAddComputer": "扫码添加电脑",
-  "remotePairTitle": "扫码配对电脑",
-  "remotePairSubtitle": "免注册 Remote 账号，不传 DeepSeek 密码或登录凭据",
-  "remotePairNeedsDeepSeek": "先登录 DeepSeek 账号",
-  "remotePairNeedsDeepSeekBody": "请先在 DSH Go 登录 DeepSeek 账号。\n\n配对只附带账号 ID 来标记这台手机，不传密码、Cookie 或 Token。",
-  "remotePairScanHint": "对准电脑 Remote 插件上的配对二维码",
-  "remotePairPasteLink": "粘贴配对链接",
-  "remotePairPasteEmpty": "剪贴板里没有配对链接",
-  "remotePairScannerFailed": "扫码器不可用，可以粘贴配对链接继续",
-  "remotePairFromImage": "从相册识别",
-  "remotePairImageNoCode": "这张图里没找到二维码",
-  "remotePairCameraDenied": "没有相机权限。请在系统设置开启，或改用「从相册识别」「粘贴配对链接」",
-  "remotePairCameraFailed": "相机打不开，请改用「从相册识别」或「粘贴配对链接」",
-  "remotePairSystemScan": "扫码",
-  "remotePairSystemScanHint": "用系统扫码，也支持从相册选截图",
-  "remotePairReading": "正在读取配对信息…",
-  "remotePairConfirmTitle": "要连接这台电脑吗？",
-  "remotePairComputer": "电脑",
-  "remotePairServer": "服务器",
-  "remotePairFingerprint": "电脑指纹",
-  "remotePairFingerprintHint": "请核对与电脑 Remote 插件上的指纹一致后再继续",
-  "remotePairConfirm": "是这台电脑，开始配对",
-  "remotePairNotThis": "不是这台，重新扫",
-  "remotePairClaiming": "正在生成验证码…",
-  "remotePairCodeTitle": "在电脑上输入这 8 位验证码",
-  "remotePairCodeSemantics": "验证码 {digits}",
-  "@remotePairCodeSemantics": {
-    "placeholders": {
-      "digits": {
-        "type": "String"
-      }
-    }
-  },
-  "remotePairCodeHint": "在电脑 Remote 插件输入后点「确认绑定」，手机这边等着就行",
-  "remotePairOneAttempt": "仅一次机会：输错即作废，需在电脑重新生成二维码再扫",
-  "remotePairWaiting": "等电脑确认 · 剩余 {countdown}",
-  "@remotePairWaiting": {
-    "placeholders": {
-      "countdown": {
-        "type": "String"
-      }
-    }
-  },
-  "remotePairApproved": "电脑已确认，正在完成绑定…",
-  "remotePairCodeExpired": "验证码已过期，请在电脑上重新生成二维码",
-  "remotePairConnecting": "配对完成，正在连接 {name}…",
-  "@remotePairConnecting": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remotePairFailedTitle": "没能配对",
-  "remotePairOtherServerBody": "二维码来自 {server}，与当前 Remote 服务器不同。\n\n要切过去继续配对吗？两边登录各自保留。",
-  "@remotePairOtherServerBody": {
-    "placeholders": {
-      "server": {
-        "type": "String"
-      }
-    }
-  },
-  "remotePairSwitchServer": "切换服务器并继续",
-  "remotePairScanAgain": "重新扫码",
-  "remotePairErrInvalidCode": "这不是 DSH Go 的配对二维码",
-  "remotePairErrOtherServer": "这个二维码来自另一个 Remote 服务器",
-  "remotePairErrUnsupported": "这个 Remote 服务器还不支持扫码配对",
-  "remotePairErrExpired": "二维码已过期或已使用，请在电脑重新生成",
-  "remotePairErrCodeRejected": "验证码输错，本次配对已作废。请在电脑重新生成二维码再扫",
-  "remotePairErrCancelled": "配对已取消",
-  "remotePairErrAccountConflict": "手机已登录另一个 Remote 账号，与这台电脑不一致。\n\n原有登录会保留；如需换绑，请先退出当前 Remote 账号。",
-  "remotePairErrIdentity": "设备校验不一致，配对已停止。请在电脑重新生成二维码",
-  "remotePairErrHostLimit": "该账号绑定的电脑数量已达上限",
-  "remotePairErrNetwork": "连不上 Remote 服务器，检查网络后重试",
-  "remotePairErrFailed": "配对没有完成，请重新扫码",
-  "remotePairSwitchFailedTitle": "已和 {name} 配对",
-  "@remotePairSwitchFailedTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remotePairSwitchFailedBody": "但没能切过去。请重试，或在「远程主机」里手动点选",
-  "remotePairDone": "完成",
-  "remotePairErrPinSave": "已配对，但电脑指纹保存失败。请在电脑重新生成二维码再扫一次",
   "stateWorkspaceFilesHint": "已上传到当前工作区的文件：",
   "stateRemoteUploadNameInvalid": "文件名不受主机支持，请去掉特殊字符或缩短后再试",
   "stateRemoteUploadWorkspaceUnavailable": "当前对话没有可写的工作目录",
@@ -8798,20 +8498,6 @@
   "stateRemoteUploadLimit": "主机拒绝了上传，请检查文件大小或稍后重试",
   "stateRemoteUploadUnsupported": "这台主机不支持文件上传，请更新主机上的 Remote 插件后重连",
   "stateRemoteUploadTooLarge": "文件超过远程上传协议的大小上限",
-  "remoteWebTitle": "DSH Web",
-  "remoteWebOpening": "正在打开 DSH Web…",
-  "remoteWebFailed": "没能打开 DSH Web",
-  "remoteWebRefresh": "刷新首页",
-  "remoteWebBusy": "人太多了，请稍后重试",
-  "remoteWebPairingRequired": "连接授权失效，请重新连接或配对主机。",
-  "remoteWebHostNotReady": "主机网页版尚未就绪。请启动 DSH Web，并将 Remote 插件更新到 0.6.6 或更新版本。",
-  "remoteWebReconnect": "连接已断开，请重新连接主机后再打开。",
-  "remoteWebUnsafeUrl": "网页地址无法验证，已停止打开。请检查主机配置。",
-  "remoteWebExchangeRejected": "访问验证没有通过，请重试。",
-  "remoteWebSessionExpired": "网页连接已过期，请重试。",
-  "remoteWebPlatformUnavailable": "当前平台暂不支持此网页入口。请使用原生远程界面。",
-  "remoteWebTryAgain": "暂时无法打开网页，请检查主机连接后重试。",
-  "remoteWebUnavailable": "暂时无法打开，请稍后重试",
   "riskDontShowAgain": "不再提示",
   "riskAskAi": "不确定？问 AI",
   "riskFullAccessAction": "开启完全权限",
@@ -8896,7 +8582,7 @@
   "searchKwPlugins": "扩展,市场,安装插件,插件市场",
   "searchKwAllFeatures": "远程工作,工作会话,功能,目录,所有功能",
   "searchKwAccount": "账号,余额,充值,登录,退出登录,API Key,用量,DeepSeek",
-  "searchKwRemote": "远程,SSH,Relay,P2P,TURN,直连,电脑,服务器,DSH Remote,连接电脑",
+  "searchKwRemote": "远程,SSH,直连,电脑,服务器,连接电脑",
   "searchKwPermission": "权限,别问我,确认,审批,自动允许,只读,完全权限,自动执行命令",
   "searchKwAgentPresets": "预设,模式,工作方式",
   "searchKwLanguage": "中文,英文,简体,English",
@@ -8908,7 +8594,6 @@
   "searchKwUpdate": "更新,升级,新版本",
   "searchKwUpdateAuto": "自动更新,检查更新",
   "searchKwHelp": "帮助,教程,问 AI,怎么用,说明",
-  "searchKwStar": "GitHub,星标,点赞",
   "searchKwLicenses": "许可证,开源,License",
   "searchKwDarkMode": "深色,浅色,暗色,夜间,深色模式,跟随系统,外观",
   "searchKwAccent": "颜色,主题色,强调色,壁纸,取色",
@@ -9018,79 +8703,6 @@
   },
   "selfUpdateEndWaiting": "结束本次等待",
   "selfUpdateEndWaitingNote": "确认系统已经不在安装再点结束。这只是清掉等待记录，不会取消系统安装或自动重试，重装仍需系统确认。",
-  "backupRecordFailed": "本地没存下恢复记录。请记好上面的对话 ID，先去目标主机核对，别重复导入。",
-  "backupSearchKeywords": "备份,恢复,迁移,复制对话,同步,backup,restore",
-  "backupTitle": "对话备份",
-  "backupHint": "把对话存到手机，换台主机也能恢复到已有工作区。恢复时会新建对话，不含附件、源码和关联关系。",
-  "backupCancelled": "已取消，此前存好的备份照常可用。",
-  "backupUnknown": "恢复结果未知，不会自动重导。请连回目标主机查询，或直接去目标端确认。",
-  "backupFailed": "操作失败（{code}），请检查网络和存储空间后重试。",
-  "@backupFailed": {
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
-  "backupSaved": "已保存 {count} 条备份。",
-  "@backupSaved": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "backupSavedCloseFailed": "已存好 {count} 条备份。源主机导出会话未及时关闭，断线或闲置后会自动释放。",
-  "@backupSavedCloseFailed": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "backupRestoreConfirm": "把「{title}」恢复到「{workspace}」？将新建对话，不会覆盖原有记录。",
-  "@backupRestoreConfirm": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "workspace": {
-        "type": "String"
-      }
-    }
-  },
-  "backupRestored": "已恢复，新对话：{id}",
-  "@backupRestored": {
-    "placeholders": {
-      "id": {
-        "type": "String"
-      }
-    }
-  },
-  "backupRestoredDetached": "历史已恢复，但未挂进工作区（ID：{id}）。请直接去目标端找，别重复导入。",
-  "@backupRestoredDetached": {
-    "placeholders": {
-      "id": {
-        "type": "String"
-      }
-    }
-  },
-  "backupOriginalDevice": "请用原来的 Remote 设备身份连回目标主机再查询。",
-  "backupStorageFailed": "读取备份失败，请检查存储和系统密钥。原有备份完好，不会被清空。",
-  "backupConnectHost": "连上已配对的 Remote 主机就能备份或恢复。",
-  "backupNoWorkspace": "正在拉取工作区…如果还没有，先在主机上建一个。",
-  "backupWorkspace": "整个工作区",
-  "backupToPhone": "备份到手机",
-  "backupExportUnsupported": "这台主机暂不支持导出，请先更新它的 Remote 插件。",
-  "backupImportUnsupported": "这台主机暂不支持恢复，请先更新它的 Remote 插件。",
-  "backupPending": "待核对的恢复",
-  "backupCheck": "查询",
-  "backupAcknowledge": "已在目标端核对",
-  "backupAcknowledgeConfirm": "确认已经在目标端核对好了？清掉这条待确认记录后可以再手动导入，但可能产生重复对话。",
-  "backupOnPhone": "手机上的备份",
-  "backupEmpty": "这里空空的，还没有备份。备份只存在这台手机上，卸载 App 会一起丢掉。",
-  "backupRestore": "恢复到当前工作区",
-  "backupDeleteConfirm": "删掉手机上这条备份及恢复记录？主机上的原对话不会受影响。",
   "shellDeletePermanently": "永久删除",
   "shellDeleteNoUndo": "无法撤销，与归档不同",
   "shellDeleteChecking": "正在检查此主机是否支持永久删除…",
@@ -9819,47 +9431,6 @@
   "speechCloudNotice": "语音会发往 DeepSeek 识别；想本地识别，可换语音模型。",
   "speechCloudNotSetUp": "还没设置云端识别服务",
   "speechInsecure": "服务地址非 HTTPS，为防泄露不会发送 Key。",
-  "starPromptTitle": "{hours, plural, =0{本鱼已经在 DSH Go 里陪你半个小时啦⁠~} =1{本鱼已经在 DSH Go 里陪你一个小时啦⁠~} other{本鱼已经在 DSH Go 里陪你 {hours} 个小时啦⁠~}}",
-  "@starPromptTitle": {
-    "description": "The star prompt's first line. hours is the whole hours of use so far, rounded down; 0 is half an hour (the first ask comes after 30 minutes). The word joiner keeps the ~ on the line of the word before it.",
-    "placeholders": {
-      "hours": {
-        "type": "int"
-      }
-    }
-  },
-  "starPromptBody": "这是一个免费开源的项目，如果它让你的移动端体验更好了一点，拜托点个 Star 支持一下，这对本鱼是很大的鼓励！",
-  "starPromptPlea": "拜托你啦~ 这真的很重要！！",
-  "starPromptBody2": "看来你挺喜欢这里嘛！点个 Star 只要几秒钟，却能让更多人发现 DSH Go，本鱼也会更有干劲！",
-  "@starPromptBody2": {
-    "description": "The star prompt's second ask (2 hours of use, after 下次再说), in place of starPromptBody."
-  },
-  "starPromptPlea2": "就差你这一颗星星啦~",
-  "starPromptBody3": "DSH Go 不收费、没有广告，全靠大家的 Star 让更多人看到。如果它帮到了你，就送本鱼一颗星星吧！",
-  "@starPromptBody3": {
-    "description": "The third ask (5 hours)."
-  },
-  "starPromptPlea3": "本鱼眼巴巴地等着呢~",
-  "starPromptBody4": "这么久了，本鱼一直都在。如果 DSH Go 已经成了你每天都会打开的 App，点个 Star 就是给作者最好的回礼。",
-  "@starPromptBody4": {
-    "description": "The fourth ask (10 hours)."
-  },
-  "starPromptPlea4": "求求你啦，就点一下下~",
-  "starPromptBody5": "这是本鱼最后一次问你啦。不管点不点，本鱼都会一直陪着你。要是愿意的话，点个 Star 让本鱼开心一下吧！",
-  "@starPromptBody5": {
-    "description": "The fifth and last ask (20 hours): it says so."
-  },
-  "starPromptPlea5": "最后一次，拜托啦！",
-  "starPromptStar": "去 GitHub 点 Star",
-  "starPromptDone": "已经点过啦",
-  "starPromptLater": "下次再说",
-  "starSettingsTitle": "给 DSH Go 点个 star",
-  "starMonthTitle": "DSH Go 满月啦⁠~",
-  "@starMonthTitle": {
-    "description": "The one-month anniversary ask's title (shown once to everyone, the public beta's first month). The word joiner keeps the ~ with the word before it."
-  },
-  "starMonthBody": "公测一个月，DSH Go 发了 20 多个版本、加了超多新功能，而且一直免费开源。Star 越多，就有越多人能发现它——满月这天，能不能点一颗支持一下？",
-  "starMonthPlea": "已经有 3.5 万多位朋友点亮了星星，就差你这一颗啦⁠~ 一起助力 AI 普惠的梦想！",
   "hubStartPage": "起始页",
   "hubChatSuggestions": "聊天建议",
   "hubChatSuggestionsHint": "显示起始页的聊天建议",
@@ -10874,7 +10445,6 @@
     }
   },
   "updateExportApkFailed": "没能导出安装包",
-  "updateStarProject": "去 Star",
   "updateCancelDownload": "取消下载",
   "updateDownloadInBackground": "后台下载",
   "updateVerifying": "正在校验…",

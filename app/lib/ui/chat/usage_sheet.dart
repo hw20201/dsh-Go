@@ -557,6 +557,12 @@ class _TokenSection extends StatelessWidget {
     final dsh = DshColors.of(context);
     final hit = usage.cacheHitRate;
     final pricing = this.pricing;
+    final stats = [
+      (label: l10n.activityUsageCumulativeInput, value: formatTokens(usage.input)),
+      (label: l10n.activityOutput, value: formatTokens(usage.output)),
+      (label: l10n.activityCacheHit, value: hit == null ? '—' : formatPercent(hit)),
+      if (speed case final speed?) (label: l10n.hubSessionTokenSpeed, value: speed),
+    ];
     final notes = [
       if (usage.turns case final turns? when turns > 0) l10n.activityUsageTurns(turns),
       if (usage.cacheWrite > 0) l10n.activityUsageCacheWriteTokens(formatTokens(usage.cacheWrite)),
@@ -573,22 +579,63 @@ class _TokenSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _Stat(label: l10n.activityUsageCumulativeInput, value: formatTokens(usage.input)),
-              ),
-              Expanded(
-                child: _Stat(label: l10n.activityOutput, value: formatTokens(usage.output)),
-              ),
-              Expanded(
-                child: _Stat(label: l10n.activityCacheHit, value: hit == null ? '—' : formatPercent(hit)),
-              ),
-              if (speed case final speed?)
-                Expanded(
-                  child: _Stat(label: l10n.hubSessionTokenSpeed, value: speed),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final scaler = MediaQuery.textScalerOf(context);
+              final direction = Directionality.of(context);
+              final figureStyle = AppType.tabular(
+                theme.textTheme.titleLarge!.copyWith(
+                  fontSize: 20,
+                  height: 1.3,
+                  fontWeight: FontWeight.w500,
                 ),
-            ],
+              );
+              final labelStyle = theme.textTheme.bodySmall!;
+              double measure(String text, TextStyle style) {
+                final painter = TextPainter(
+                  text: TextSpan(text: text, style: style),
+                  textScaler: scaler,
+                  maxLines: 1,
+                  textDirection: direction,
+                )..layout();
+                final width = painter.width;
+                painter.dispose();
+                return width;
+              }
+
+              final minimumWidth = stats.fold<double>(0, (width, stat) {
+                final valueWidth = measure(stat.value, figureStyle);
+                final labelWidth = measure(stat.label, labelStyle);
+                final requiredWidth = valueWidth > labelWidth ? valueWidth : labelWidth;
+                return requiredWidth > width ? requiredWidth : width;
+              });
+              bool fits(int columns) =>
+                  (constraints.maxWidth - 8 * (columns - 1)) / columns >= minimumWidth;
+              final columns = stats.length >= 4 && fits(4)
+                  ? 4
+                  : stats.length == 3 && fits(3)
+                  ? 3
+                  : fits(2)
+                  ? 2
+                  : 1;
+              final rows = <Widget>[];
+              for (var start = 0; start < stats.length; start += columns) {
+                if (rows.isNotEmpty) rows.add(const SizedBox(height: 12));
+                final end = math.min(start + columns, stats.length);
+                rows.add(
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var index = start; index < end; index++) ...[
+                        if (index > start) const SizedBox(width: 8),
+                        Expanded(child: _Stat(label: stats[index].label, value: stats[index].value)),
+                      ],
+                    ],
+                  ),
+                );
+              }
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+            },
           ),
           const SizedBox(height: 10),
           Text(notes.join(' · '), style: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary)),
@@ -607,16 +654,20 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        UsageFigure(
-          value,
-          style: theme.textTheme.titleLarge!.copyWith(fontSize: 20, height: 1.3, fontWeight: FontWeight.w500),
-        ),
-        const SizedBox(height: 2),
-        Text(label, style: theme.textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary)),
-      ],
+    return Semantics(
+      label: '$label: $value',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          UsageFigure(
+            value,
+            style: theme.textTheme.titleLarge!.copyWith(fontSize: 20, height: 1.3, fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 2),
+          Text(label, style: theme.textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary)),
+        ],
+      ),
     );
   }
 }

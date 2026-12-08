@@ -4,44 +4,6 @@ import 'diagnostics_bundle.dart';
 import 'diagnostics_channel.dart';
 import 'redact.dart';
 
-/// Only these content-free facts may be sent by automatic analysis. Manual
-/// exports retain their existing, broader collection and consent boundary.
-Map<String, Object?> diagnosticsAnalysisFacts(DiagnosticsSnapshot s) {
-  Object? fact(Object? value) => value is num || value is bool
-      ? value
-      : value is String && value.length <= 128 && RegExp(r'^[A-Za-z0-9 ._+()-]+$').hasMatch(value)
-      ? value
-      : null;
-  Map<String, Object?> fields(Map<String, Object?> source, List<String> keys) => {
-    for (final key in keys) key: ?fact(source[key]),
-  };
-  final failure = s.status.failure;
-  return {
-    'generatedAt': s.at.toUtc().toIso8601String(),
-    'app': fields(s.native.app, ['versionName', 'versionCode', 'abi']),
-    'device': fields(s.native.device, [
-      'manufacturer',
-      'model',
-      'android',
-      'sdkInt',
-      'platform',
-      'osVersion',
-      'apiVersion',
-    ]),
-    'runtime': {
-      'phase': s.status.phase.name,
-      'mode': s.status.mode.name,
-      if (failure != null)
-        'failure': {
-          'at': failure.at.toUtc().toIso8601String(),
-          'kind': failure.kind.name,
-          'exitCode': failure.exitCode,
-        },
-    },
-    'evidence': diagnosticEvidenceFacts(s.native.evidence),
-  };
-}
-
 const diagnosticsSectionBytes = 16 * 1024;
 
 /// Each MCP section is independently bounded. JSON stays parseable even when

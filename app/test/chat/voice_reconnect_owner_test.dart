@@ -1,7 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
-import 'package:dsh_app/remote/relay/relay_backend.dart';
+import 'package:dsh_app/remote/direct/direct_link.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -23,11 +24,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../plugins/support/fake_plugin_host.dart' show FakeMuxLink;
-import '../remote/support/fake_relay.dart';
 import 'support/composer_fakes.dart';
 import 'support/harness.dart';
 
-const _host = HostRef.relay('mac');
+const _host = HostRef.direct('mac');
+const _config = DirectHostConfig(id: 'mac', name: 'Workstation', baseUri: 'https://host.invalid');
 
 class _SelectedHost extends ActiveHostController {
   @override
@@ -37,25 +38,27 @@ class _SelectedHost extends ActiveHostController {
 class _Wire extends FakeRpcCarrier {
   _Wire() : super({'speech/catalog': (_) => readySpeechCatalog()});
   bool closed = false;
+  bool rejectMux = false;
 
   @override
-  Future<DshMuxLink> openLink(MuxOptions options) async => FakeMuxLink();
+  Future<DshMuxLink> openLink(MuxOptions options) async {
+    if (rejectMux) throw const DshHttpException(401, 'session expired');
+    return FakeMuxLink();
+  }
 
   @override
   Future<void> close() async => closed = true;
 }
 
-class _Relay extends FakeRelayBackend {
-  _Relay() : super(user: sampleRelayUser);
-  late RelayStateCallback stateChanged;
+class _Direct {
   final wires = <DshClient, _Wire>{};
 
-  @override
-  Future<DshClient> connectHost(RelayHost host, {RelayStateCallback? onState}) async {
-    stateChanged = onState!;
-    onState(RelayConnectionState.connecting, null);
-    onState(RelayConnectionState.handshaking, null);
-    connected.add(host.id);
+  Future<DshClient> connect({
+    required Uri baseUri,
+    String? token,
+    DshCookie? cookie,
+    DshBasicAuth? basicAuth,
+  }) async {
     final wire = _Wire();
     final client = DshClient.withCarrier(wire);
     wires[client] = wire;
@@ -93,8 +96,8 @@ class _LiveModels extends StreamingAsrModelStore {
 
 class _Scene {
   _Scene(this.backend, this.link, this.bridge, this.container, this.published);
-  final _Relay backend;
-  final RelayHostLink link;
+  final _Direct backend;
+  final DirectHostLink link;
   final _Bridge bridge;
   final ProviderContainer container;
   final List<DshClient> published;
@@ -109,11 +112,18 @@ class _Scene {
     String? session = 'first-chat',
     StreamingAsrModelStore? liveModels,
   }) async {
-    SharedPreferences.setMockInitialValues({VoiceSettingsController.preferenceKey: mode.name});
+    SharedPreferences.setMockInitialValues({
+      VoiceSettingsController.preferenceKey: mode.name,
+      HostsController.directPrefsKey: jsonEncode([_config.toJson()]),
+    });
     usePhoneView(tester);
     mockClipboard(tester);
-    final backend = _Relay();
-    final link = RelayHostLink(backend: backend, hostId: _host.id, resolveHost: () async => sampleRelayHosts.first);
+    final backend = _Direct();
+    final link = DirectHostLink(
+      config: _config,
+      loadSecrets: () async => const DirectSecrets(token: 'fixture-token'),
+      connectClient: backend.connect,
+    );
     final bridge = _Bridge();
     final published = <DshClient>[];
     final subscription = link.clients.listen(published.add);
@@ -139,9 +149,11 @@ class _Scene {
       ),
     );
     final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
+    await container.read(hostsProvider.notifier).ready;
     await container.read(remoteConnectionProvider(_host).future);
     await pumpFrames(tester);
     final scene = _Scene(backend, link, bridge, container, published);
+    expect(scene.client, same(link.currentClient));
     await scene.voice(tester).refresh();
     return scene;
   }
@@ -157,11 +169,17 @@ class _Scene {
     final before = client;
     final screen = tester.state(find.byType(ChatScreen));
     final controller = voice(tester);
-    backend.stateChanged(RelayConnectionState.failed, const HostLinkError(HostLinkErrorKind.other, 'closed'));
+    final nextClient = link.clients.first;
+    backend.wires[before]!.rejectMux = true;
+    before.mux.reconnect();
+    await tester.pump();
+    expect(before.mux.state, DshConnectionState.unauthorized);
+    expect(link.status.phase, HostLinkPhase.reconnecting);
     container.read(remoteConnectionProvider(_host).notifier).retry();
-    final replacement = await container.read(remoteConnectionProvider(_host).future);
     await tester.pump();
+    await nextClient;
     await tester.pump();
+    final replacement = container.read(remoteConnectionProvider(_host)).requireValue;
     expect(replacement!.client, isNot(same(before)));
     expect(client, same(replacement.client));
     expect(published, contains(same(replacement.client)));

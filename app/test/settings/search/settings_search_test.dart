@@ -122,7 +122,13 @@ void main() {
         expect(_search(query), isEmpty, reason: query);
       }
       expect(_search('bash').first.spot, SettingsIndex.entry(SettingsPageId.shell));
-      for (final query in ['Relay', 'P2P', 'TURN']) {
+      for (final query in ['Relay', 'P2P', 'GitHub Star', '彩蛋']) {
+        expect(_search(query), isEmpty, reason: query);
+      }
+      // TURN also matches ordinary English text such as "turn off notifications".
+      expect(_ids('TURN'), isNot(contains(SettingsIndex.entry(SettingsPageId.remote).id)));
+      expect(_ids('TURN'), contains(Spots.notifyEnabled.id));
+      for (final query in ['SSH', '直连', 'direct']) {
         expect(_ids(query), contains(SettingsIndex.entry(SettingsPageId.remote).id));
       }
     });

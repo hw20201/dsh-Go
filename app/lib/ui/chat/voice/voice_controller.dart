@@ -444,7 +444,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     if (!_current(operation) || _engine != VoiceEngine.system || _switching || _phase != VoicePhase.starting) return;
-    Feel.moment(Haptic.micOn, Cue.micOn);
+    Feel.moment(Haptic.micOn);
     _setPhase(VoicePhase.listening);
   }
 
@@ -487,7 +487,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     unawaited(_startLive(operation));
-    Feel.moment(Haptic.micOn, Cue.micOn);
+    Feel.moment(Haptic.micOn);
     _setPhase(VoicePhase.listening);
     if (fallback) _say(VoiceMessage(appL10n.voiceFallbackStarted));
   }
@@ -507,7 +507,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (!_current(operation) || _phase != VoicePhase.starting) return;
     unawaited(_startLive(operation));
-    Feel.moment(Haptic.micOn, Cue.micOn);
+    Feel.moment(Haptic.micOn);
     _setPhase(VoicePhase.listening);
     if (_runMode == VoiceMode.auto) unawaited(_cloudNoticeOnce());
   }
@@ -622,7 +622,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> stop() async {
     if (_phase != VoicePhase.listening) return;
     final operation = _operation;
-    Feel.moment(Haptic.micOff, Cue.micOff);
+    Feel.moment(Haptic.micOff);
     _setPhase(VoicePhase.transcribing);
     _stopLive();
     if (_engine == VoiceEngine.system) {
@@ -704,7 +704,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> cancel() {
     if (_cancelling case final pending?) return pending;
     if (!active) return _releasingRecording ?? Future<void>.value();
-    if (_phase == VoicePhase.listening) Feel.moment(Haptic.micOff, Cue.micOff);
+    if (_phase == VoicePhase.listening) Feel.moment(Haptic.micOff);
     _restoreDraft();
     if (_recording != null) {
       _finish();

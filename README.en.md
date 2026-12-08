@@ -55,19 +55,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ccch1mneyyy/dsh-go/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/ccch1mneyyy/dsh-go?style=flat-square&logo=github&label=Star&color=4B67B4&labelColor=2B3245"></a>
-</p>
-
-<p align="center">
   <sub>New here? Start with the <a href="docs/guide/README.md">user guide</a>, and bring questions to the <a href="#community">forum and QQ group</a>.</sub><br>
   <sub>An early test build signed with a different key can't be updated in place: uninstall it first, which clears your chats, the Linux environment and settings.</sub>
 </p>
 
 <br>
 
-<h3 align="center">Runs on your phone. Drives your computer.</h3>
+<h3 align="center">Use DSH on your computer or server</h3>
 
-<p align="center">A Linux environment built in, no root and no Termux. Switch to the DSH on your computer in one tap.</p>
+<p align="center">This fork's Android app connects over direct HTTP/WebSocket or SSH and retains chat and work features. It does not install Linux or a local engine on the phone.</p>
 
 <p align="center">
   <picture>
@@ -86,19 +82,6 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-steer-en-dark.webp">
     <img src="docs/assets/f-steer-en-light.webp" width="100%" alt="A queued message during a reply; the folded process after it">
-  </picture>
-</p>
-
-<br>
-
-<h3 align="center">Native, with the web interface one tap away</h3>
-
-<p align="center">Switch between the native app and the official web interface on the same chat. It reopens in whichever you used last.</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-web-en-dark.webp">
-    <img src="docs/assets/f-web-en-light.webp" width="100%" alt="The same chat in the native and the web interface">
   </picture>
 </p>
 
@@ -156,47 +139,31 @@
 
 <br>
 
-<h3 align="center">Phone control</h3>
-
-<p align="center">DSH reads the screen and taps for you. Sensitive actions stay with you by default; understand the risks before relaxing app rules or lifting limits.</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-phone-en-dark.webp">
-    <img src="docs/assets/f-phone-en-light.webp" width="100%" alt="Phone control and its confirmation modes">
-  </picture>
-</p>
-
-<br>
-
 ## Features
 
-DSH Go combines a chat interface, an on-device runtime and remote connections. It is a third-party project built on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). The DSH engine runs on your phone; model requests are still handled by the model provider you configure.
+This fork is a third-party mobile client for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). Android connects to DSH on a computer or server and no longer distributes a local Linux/DSH engine. Model requests use the provider configured on the connected host. Native iOS/OH engine implementations remain in the repository; their presence does not imply on-device support on Android.
 
-- **On-device runtime:** install Ubuntu, Node.js and DSH from the app without Root or a separate Termux installation.
-- **Remote connections:** use DSH on a computer or server through SSH or [DSHarness Remote](https://github.com/liguobao/ds-harness-remote), developed by Li Guobao (liguobao).
-- **Chat and tools:** switch models, send images, use voice input, and respond to tool approvals and questions. Chat and web interfaces are available.
-- **Plugin interfaces:** use native tool cards, forms and panels from plugins adapted for DSH Go. This repository includes an SDK, guides and examples.
-- **Phone control:** after you enable the required permissions, let the local engine read the screen, tap and type. You can stop it at any time.
-- **Sharing and appearance:** share, export and replay conversations, and customize themes, icons and pets.
+- **Remote work:** direct HTTP/WebSocket (DirectHost) or SSH connections, with chat, workspaces, files, terminal, approvals, subagents and other work features according to host capabilities.
+- **Chat and voice input:** switch models, send images and files, dictate text with ASR, and answer approvals and questions.
+- **Plugins and Bots:** native tool cards, forms, panels, plugin management and DS Bot remain available. The repository includes an SDK, guides and examples.
+- **Sharing and appearance:** share, export and replay conversations; retain themes, icons, pixel pets, Workshop, video wallpapers and custom launch-video audio tracks.
+- **Haptics and notifications:** action and streaming-reply haptics, system notifications and notification sounds remain available.
 
-Capabilities depend on the host and connection. DSHarness Remote currently accepts image attachments only, does not open the web interface inside the app, limits plugin management to enabling or disabling plugins, and does not support DS Bot or conversation-log export. See [Engine and remote hosts](docs/guide/en/03-engine-hosts.md).
+The Android local engine, phone control, Tavern, in-app community, embedded official Web UI, AI calls, TTS read-aloud and companion rooms have been retired. Easter-egg badges, Star verification/prompts, launch/action sound cues, and DSH Remote account/QR/Relay/P2P/WebRTC entries have also been removed. Direct HTTP/WebSocket and SSH connections remain supported. See [Remote hosts](docs/guide/en/03-engine-hosts.md).
 
 ## Install
 
 Installation requires Android 8.0 (API 26) or later. The **arm64** package on the Releases page is for typical 64-bit Android phones; the x64 package for x86_64 devices and emulators is under “Other builds” at the end of the release notes. This repository has no 32-bit ARM build.
 
-1. Download the APK for your device architecture from [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) or the [download page](https://go.dshtui.com/download), and follow Android's prompt to allow that installation source.
-2. On first launch, choose an on-device runtime or a remote host.
-3. Configure a model and its credentials for the selected host, then start a conversation. Some remote providers must be configured on the host itself.
+1. Download the APK for your device architecture from [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) or the [download page](https://go.dshtui.com/download), and follow Android's prompt to allow that installation source. Upstream releases may have a different feature scope from this fork; check the relevant release notes.
+2. On first launch, add a direct HTTP/WebSocket or SSH host and test the connection.
+3. Configure a model and the required credentials for the selected host, then start a conversation. Host-managed credentials and plugins remain configured on the host.
 
-A remote-only setup does not need a local runtime on the phone. Phone control works with the local engine outside safe mode and requires permissions such as Accessibility, as explained in the app. Non-disruptive mode additionally requires Android 14 or later and Shizuku or self-ADB. Follow the [user guide](docs/guide/README.md) for setup.
-
-The local engine uses compatible PRoot startup by default. Direct startup is off by default in Developer options; see [Troubleshooting](docs/guide/en/11-faq.md) for compatibility and fallback behavior. The current Android build targets APK sideloading, not Google Play distribution.
+The current Android app does not install or start a phone-local engine. Follow the [user guide](docs/guide/README.md) to set up remote access. Android builds target APK sideloading, not Google Play distribution.
 
 ## Data and permissions
 
-Model requests go to the provider you configure. During phone-control tasks, relevant screen text may be sent to the model, and vision-capable models may receive screenshots. Read the app's permission disclosure before enabling the feature.
+Model requests are handled by the connected host and the provider you choose. Cloud voice recognition uploads recordings; system dictation and on-device ASR depend on platform support. Review information before sharing or sending files.
 
 “Send anonymous usage statistics” is on by default. You can turn it off during onboarding or in Settings → Privacy and sharing. See [Troubleshooting](docs/guide/en/11-faq.md) for the fields collected and what happens when it is disabled. Review content before sharing it; recipients can save a copy of a shared link or file's contents.
 
@@ -205,7 +172,7 @@ Model requests go to the provider you configure. During phone-control tasks, rel
 DSH Go is an unofficial community project. It is not affiliated with, endorsed by, or a representative of DeepSeek. Before using it, please understand:
 
 - **AI is fallible:** answers, code and actions may be wrong, and malicious instructions in web pages, messages or files may mislead it. Verify important results; do not rely solely on AI output for high-stakes medical, legal or investment decisions.
-- **Tools have real effects:** commands and file changes on local or remote hosts, as well as phone control, may cause data loss, privacy breaches, or harm to accounts, funds or devices. Skipping confirmations, relaxing app rules or lifting limits reduces safeguards; confirmation and blocking mechanisms cannot eliminate all risks. Keep default protections, grant only necessary permissions, and avoid lifting limits on devices holding payment or banking details. See the [phone-control guide](docs/guide/en/04-phone-control.md).
+- **Tools have real effects:** commands and file changes on the connected host can cause data loss, privacy breaches or harm to accounts and devices. Keep necessary approvals, connect only to trusted hosts and verify irreversible actions.
 - **Third-party services and costs:** models, remote hosts and plugins operate under their own terms. Data handling, availability and charges depend on the services and configuration you choose. Running locally does not mean the model is offline or that data never leaves the device.
 - **Take precautions:** back up important data, connect only to trusted hosts, install only trusted plugins, and monitor model usage and costs. Do not leave AI unattended on irreversible or high-risk tasks.
 - **No warranty and limits of liability:** to the extent permitted by applicable law, the software is provided “as is,” without guarantees of accuracy, continuous availability or fitness for a particular purpose. See sections 15–17 of [LICENSE](LICENSE) for warranty disclaimers and liability limits. This notice does not exclude or limit liability that cannot legally be excluded or limited, or reduce your statutory rights.
@@ -216,7 +183,7 @@ DSH Go is an unofficial community project. It is not affiliated with, endorsed b
 <summary><b>Is this an official DeepSeek app?</b></summary>
 <br>
 
-No. DSH Go is an unofficial client made by the community, built on the open-source [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). DSH itself runs on your phone; model requests go to the provider you configure, so it needs a connection and bills your account with that provider.
+No. DSH Go is an unofficial community client built on open-source [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). This fork's Android app connects to remote DSH; the selected host's model provider processes requests and bills its configured account.
 
 </details>
 
@@ -224,7 +191,7 @@ No. DSH Go is an unofficial client made by the community, built on the open-sour
 <summary><b>Is it safe?</b></summary>
 <br>
 
-The local web interface only answers to the app itself. Shared links are end-to-end encrypted: the key lives only in the link, and the server never sees the content, but anyone with the complete link can read and save it. Phone control retains sensitive-action protections by default; relaxing app rules or using “Lift limits” reduces those protections. Safeguards cannot guarantee zero risk. See [Risks and disclaimer](#risks-and-disclaimer) and the [phone-control guide](docs/guide/en/04-phone-control.md).
+Shared links are end-to-end encrypted and the key is in the link; anyone with the complete link can still read and save the contents. Remote hosts and plugins can execute real commands and file operations, so keep necessary approvals and verify results. See [Risks and disclaimer](#risks-and-disclaimer).
 
 </details>
 
@@ -240,7 +207,7 @@ Some battery savers hold apps back. When that happens, DSH Go tells you and open
 <summary><b>What phone do I need?</b></summary>
 <br>
 
-Android 8 or later. On a phone, download the package on the Releases page; the x86_64 build for emulators is under “Other builds” at the end of the release notes. Running DSH on the phone needs the built-in environment, so keep about 1 GB free; connecting to DSH on a computer or server doesn't.
+Android 8 or later, with an APK matching the phone or emulator's architecture. This fork's Android app connects to remote DSH and does not need the roughly 1 GB local Linux environment. Optional ASR models and custom media still use storage.
 
 </details>
 
@@ -254,9 +221,9 @@ Yes. The code is in this repository under [AGPL-3.0](LICENSE); `sdk/` and `examp
 
 ## Build from source
 
-The following workflow targets **Linux x86_64**. The toolchain script currently defaults to JDK 17, Flutter 3.47.7 and the Android SDK/NDK. The app requires Dart `^3.13.5`. Prepare Bash, Git, curl, tar, unzip, xz, Python 3, zstd (for unpacking zstd-compressed deb archives when Python does not provide `compression.zstd`), file and standard GNU utilities. Resolving Ubuntu package locks again also requires gpgv.
+The following workflow targets **Linux x86_64**. Use the Dart SDK required by `app/pubspec.yaml` and the Flutter version pinned in `.github/workflows/build-apk.yml`; toolchain-script defaults may predate the app, so verify them before building. Android requires JDK 17 and the matching Android SDK/NDK.
 
-Start with the complete source tree and project assets. Fonts, images and other files declared in `app/pubspec.yaml` are build inputs. The following script generates the runtime bundle.
+Start with the complete source tree and project assets. Fonts, images and other files declared in `app/pubspec.yaml` are build inputs. Android no longer builds or packages an on-device Linux runtime.
 
 ```bash
 git clone https://github.com/ccch1mneyyy/dsh-go.git
@@ -294,8 +261,8 @@ DSH_BETA_TOKEN_FILE= bash tooling/build-apk.sh --dry-run -f all
 | --- | --- |
 | `app/` | Flutter interface, Android Kotlin code, and iOS Swift/WidgetKit code under development |
 | `packages/dsh_client/` | Dart client for the DSH Web API |
-| `packages/dsh_remote/` | Dart client for DSH Remote |
-| `runtime/` | Android Linux runtime assembly, iOS runtime specialization, engine patches and the app bridge |
+| `packages/dsh_remote/` | Retained pure Dart protocol/shared utilities used by SSH and DirectHost; no app Relay/WebRTC entry |
+| `runtime/` | Retained iOS/OH runtimes and shared media code; no Android Linux engine distribution |
 | `sdk/plugin-kit/` | Native plugin authoring kit, used from the repository and not published to npm |
 | `examples/plugins/` | Example plugins |
 | `docs/guide/`, `docs/plugins/`, `docs/pets/`, `docs/live2d/` | User guides, plugin development, pet packs and Live2D companion authoring |

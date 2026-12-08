@@ -52,22 +52,6 @@ class _Account extends AccountController {
   void set(AccountState value) => state = value;
 }
 
-class _Relay extends RelayAccountController {
-  _Relay(this.initial);
-  final RelayAccountState initial;
-  @override
-  Future<RelayAccountState> build() async => initial;
-  void set(RelayAccountState value) => state = AsyncData(value);
-}
-
-class _Server extends RelayServerController {
-  _Server(this.value);
-  final String? value;
-  @override
-  String? build() => value;
-  void set(String? value) => state = value;
-}
-
 const ssh = SshHostConfig(
   id: 'same-id',
   name: 'Work',
@@ -213,42 +197,34 @@ void main() {
     expect(c.read(readListIdentityProvider), isNull);
   });
 
-  test('relay server/account/pinned device fingerprint all isolate snapshots', () async {
-    RelayAccountState relay({
-      String user = 'u',
-      String key = 'key',
-      String? version,
-      RelayTrust trust = RelayTrust.pinned,
-    }) => RelayAccountState(
-      available: true,
-      user: RelayUser(id: user, displayName: 'User'),
-      hosts: [
-        RelayHost(id: 'device', name: 'Device', online: true, fingerprint: key, trust: trust, harnessVersion: version),
-      ],
+  test('direct URL, Basic Auth and credential generation isolate snapshots', () {
+    const direct = DirectHostConfig(
+      id: 'same-id',
+      name: 'Device',
+      baseUri: 'https://direct-one.invalid',
+      basicAuthUser: 'user',
     );
-    final account = _Relay(relay());
-    final server = _Server('https://relay-one.invalid');
+    final hosts = _Hosts(const HostsState());
     final c = container([
-      activeHostProvider.overrideWith(() => _Host(const HostRef.relay('device'))),
-      relayServerProvider.overrideWith(() => server),
-      relayAccountProvider.overrideWith(() => account),
+      activeHostProvider.overrideWith(() => _Host(const HostRef.direct('same-id'))),
+      hostsProvider.overrideWith(() => hosts),
     ]);
     expect(c.read(readListIdentityProvider), isNull);
-    await c.read(relayAccountProvider.future);
+    hosts.set(const HostsState(loaded: true));
+    expect(c.read(readListIdentityProvider), isNull);
+    hosts.set(const HostsState(loaded: true, direct: [direct]));
     final first = c.read(readListIdentityProvider)!;
-    server.set('https://relay-two.invalid');
-    expect(c.read(readListIdentityProvider), isNot(first));
-    server.set('https://relay-one.invalid');
-    account.set(relay(user: 'another-account'));
-    expect(c.read(readListIdentityProvider), isNot(first));
-    account.set(relay(version: 'v2'));
-    expect(c.read(readListIdentityProvider), isNot(first));
-    account.set(relay(key: 'new-key'));
-    expect(c.read(readListIdentityProvider), isNot(first));
-    for (final trust in [RelayTrust.unknown, RelayTrust.unpinned, RelayTrust.keyChanged]) {
-      account.set(relay(trust: trust));
-      expect(c.read(readListIdentityProvider), isNull);
+    for (final changed in [
+      direct.copyWith(baseUri: 'https://direct-two.invalid'),
+      direct.copyWith(basicAuthUser: () => 'another-user'),
+    ]) {
+      hosts.set(HostsState(loaded: true, direct: [changed]));
+      expect(c.read(readListIdentityProvider), isNot(first));
     }
+    hosts.set(HostsState(loaded: true, direct: [direct.copyWith(name: 'Renamed only')]));
+    expect(c.read(readListIdentityProvider), first, reason: 'a label is not the source');
+    c.read(readListCredentialEpochProvider.notifier).advance();
+    expect(c.read(readListIdentityProvider), isNot(first));
   });
 
   test('unknown SSH local fallback and AsyncLoading previous client are not live proof', () async {

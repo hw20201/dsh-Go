@@ -94,7 +94,7 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Build release APK (R8)
         working-directory: app
-        run: bash ../tooling/build-apk.sh --keep-daemon --no-star
+        run: bash ../tooling/build-apk.sh --keep-daemon
       - name: Show APKs and hashes
         working-directory: app
         run: |

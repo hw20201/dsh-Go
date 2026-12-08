@@ -1,6 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
-import 'package:dsh_app/remote/relay/relay_backend.dart';
+import 'package:dsh_app/remote/direct/direct_link.dart';
 import 'package:dsh_app/state/artifact_files.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -10,12 +11,14 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../media/support.dart' show drawPicture;
-import '../remote/support/fake_relay.dart';
+import '../plugins/support/fake_plugin_host.dart' show FakePluginCarrier;
 import 'support/harness.dart';
 
-const _host = HostRef.relay('mac');
+const _host = HostRef.direct('mac');
+const _config = DirectHostConfig(id: 'mac', name: 'Workstation', baseUri: 'https://host.invalid');
 const _path = '/root/workspace/chart.png';
 
 class _SelectedHost extends ActiveHostController {
@@ -31,18 +34,41 @@ class _Name extends Notifier<String> {
 
 final _name = NotifierProvider<_Name, String>(_Name.new);
 
-class _Relay extends FakeRelayBackend {
-  _Relay() : super(user: sampleRelayUser);
-  late RelayStateCallback stateChanged;
+class _Wire extends FakePluginCarrier {
+  _Wire(this.onClosed);
+  final void Function() onClosed;
+  bool rejectMux = false;
 
   @override
-  Future<DshClient> connectHost(RelayHost host, {RelayStateCallback? onState}) {
-    stateChanged = onState!;
-    return super.connectHost(host, onState: onState);
+  Future<DshMuxLink> openLink(MuxOptions options) async {
+    if (rejectMux) throw const DshHttpException(401, 'session expired');
+    return super.openLink(options);
+  }
+
+  @override
+  Future<void> close() async => onClosed();
+}
+
+class _Direct {
+  final wires = <DshClient, _Wire>{};
+  final closedClients = <DshClient>{};
+
+  Future<DshClient> connect({
+    required Uri baseUri,
+    String? token,
+    DshCookie? cookie,
+    DshBasicAuth? basicAuth,
+  }) async {
+    late DshClient client;
+    final wire = _Wire(() => closedClients.add(client));
+    client = DshClient.withCarrier(wire);
+    wires[client] = wire;
+    await client.mux.start();
+    return client;
   }
 }
 
-// Only image I/O is held. Connection publication runs through RelayHostLink,
+// Only image I/O is held. Connection publication runs through DirectHostLink,
 // RemoteConnectionController, activeConnectionProvider and ArtifactFiles.
 class _Reader implements WorkspaceImageReader {
   final calls = <(String, String)>[];
@@ -59,8 +85,8 @@ class _Reader implements WorkspaceImageReader {
 
 class _Scene {
   _Scene(this.backend, this.link, this.container, this.readers, this.published);
-  final _Relay backend;
-  final RelayHostLink link;
+  final _Direct backend;
+  final DirectHostLink link;
   final ProviderContainer container;
   final Map<DshClient, _Reader> readers;
   final List<DshClient> published;
@@ -72,8 +98,15 @@ class _Scene {
   }
 
   static Future<_Scene> mount(WidgetTester tester) async {
-    final backend = _Relay();
-    final link = RelayHostLink(backend: backend, hostId: _host.id, resolveHost: () async => sampleRelayHosts.first);
+    SharedPreferences.setMockInitialValues({
+      HostsController.directPrefsKey: jsonEncode([_config.toJson()]),
+    });
+    final backend = _Direct();
+    final link = DirectHostLink(
+      config: _config,
+      loadSecrets: () async => const DirectSecrets(token: 'fixture-token'),
+      connectClient: backend.connect,
+    );
     addTearDown(link.close);
     final published = <DshClient>[];
     final subscription = link.clients.listen(published.add);
@@ -104,10 +137,12 @@ class _Scene {
       ),
     );
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold)));
+    await container.read(hostsProvider.notifier).ready;
     await container.read(remoteConnectionProvider(_host).future);
     await tester.pump();
     await tester.pump();
     final scene = _Scene(backend, link, container, readers, published);
+    expect(scene.client, same(link.currentClient));
     expect(scene.reader.calls, [('s1', _path)]);
     return scene;
   }
@@ -115,11 +150,17 @@ class _Scene {
   Future<void> reconnect(WidgetTester tester) async {
     final before = client;
     final imageState = tester.state(find.byType(MarkdownImage));
-    backend.stateChanged(RelayConnectionState.failed, const HostLinkError(HostLinkErrorKind.other, 'closed'));
+    final nextClient = link.clients.first;
+    backend.wires[before]!.rejectMux = true;
+    before.mux.reconnect();
+    await tester.pump();
+    expect(before.mux.state, DshConnectionState.unauthorized);
+    expect(link.status.phase, HostLinkPhase.reconnecting);
     container.read(remoteConnectionProvider(_host).notifier).retry();
-    final next = await container.read(remoteConnectionProvider(_host).future);
     await tester.pump();
+    await nextClient;
     await tester.pump();
+    final next = container.read(remoteConnectionProvider(_host)).requireValue;
     expect(next!.client, isNot(same(before)));
     expect(client, same(next.client));
     expect(published, contains(same(next.client)));
