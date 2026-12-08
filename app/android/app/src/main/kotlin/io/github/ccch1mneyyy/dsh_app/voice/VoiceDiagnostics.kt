@@ -34,15 +34,8 @@ object VoiceDiagnostics {
             servicePackage = component?.packageName,
             serviceVersion = pkg?.let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else it.versionCode.toLong() },
             serviceUpdatedAt = pkg?.lastUpdateTime,
-            // The room's compatibility service delegates recognition. Its registration alone
-            // should not make dictation look available on a phone without a recognizer.
             recognizerAvailable = runCatching {
-                when (default) {
-                    companion -> component != null
-                    null -> context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
-                        .any { ComponentName(it.serviceInfo.packageName, it.serviceInfo.name) != companion }
-                    else -> SpeechRecognizer.isRecognitionAvailable(context)
-                }
+                SpeechRecognizer.isRecognitionAvailable(context)
             }.getOrDefault(false),
             // Both this query and the on-device factory were introduced in API 31, not 33.
             onDeviceAvailable = if (Build.VERSION.SDK_INT >= 31) {

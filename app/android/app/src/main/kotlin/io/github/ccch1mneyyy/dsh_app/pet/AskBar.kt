@@ -399,6 +399,3 @@ internal class AskBarView(
             !text.isNullOrBlank() && !problem && !sending && !listening
     }
 }
-
-/** Three dots that rise in turn while she is about to answer; held still without motion. */
-@SuppressLint("ViewConstructor")
