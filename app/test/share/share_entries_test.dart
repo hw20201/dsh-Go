@@ -59,10 +59,15 @@ class _Links implements ConversationLinkMaker {
 }
 
 Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 30; i++) {
+  // File writes need real I/O time; pumpAndSettle advances only the test clock.
+  final elapsed = Stopwatch()..start();
+  for (var i = 0; ; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await tester.pump(const Duration(milliseconds: 16));
     if (i > 4 && find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    if (elapsed.elapsed >= const Duration(seconds: 10)) {
+      fail('Share operation stayed busy for 10 seconds of real I/O time.');
+    }
   }
   await tester.pumpAndSettle();
 }
