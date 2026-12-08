@@ -15,22 +15,14 @@ struct PetOverlayContract {
     checkRestoreAndTemporarySource()
     var policy = PetOverlayPolicy()
     check(!policy.enabled && !policy.alwaysShow && !policy.hasDemand, "default off")
-    check(policy.begin(id: 3, sessionID: "fixture", line: "Maps"), "authenticated owner begin")
-    check(!policy.hasDemand, "task cannot enable the feature")
+    policy.active = true
+    check(!policy.hasDemand, "conversation activity cannot enable the feature")
     policy.enabled = true
-    check(policy.hasDemand, "enabled active task has demand")
-    check(!policy.end(id: 2) && policy.task?.id == 3, "stale end cannot end current task")
-    check(policy.requestPause() == 3 && policy.paused, "system pause locks exact owner")
-    check(policy.requestPause() == nil, "pause callback is delivered once")
-    check(!policy.confirmResume(id: 2) && policy.paused, "stale resume cannot unlock current task")
-    check(!policy.mayConfirmStop(id: 2) && policy.mayConfirmStop(id: 3), "stop confirmation is owner bound")
-    check(policy.confirmResume(id: 3) && !policy.paused, "explicit current-owner resume")
-    policy.update(id: 2, line: "stale", progress: 0.8)
-    check(policy.task?.line == "Maps", "stale progress is ignored")
-    check(policy.end(id: 3) && !policy.hasDemand, "task end is immediate, without Android grace period")
-    check(!policy.begin(id: 3, sessionID: "fixture", line: nil), "ended task cannot be revived by stale begin")
+    check(policy.hasDemand, "enabled active conversation has demand")
+    policy.active = false
+    check(!policy.hasDemand, "idle conversation ends ordinary demand immediately")
     policy.alwaysShow = true
-    check(policy.hasDemand, "separately chosen alwaysShow survives end")
+    check(policy.hasDemand, "separately chosen alwaysShow survives idle")
     policy.snoozed = true
     check(!policy.hasDemand, "system close suppresses automatic restart")
     check(!PetOverlayState.safeAssetComponent("../deepy-whale"), "pack path cannot escape assets")
@@ -111,43 +103,23 @@ struct PetOverlayContract {
     var policy = PetOverlayPolicy()
     check(!policy.allowsTemporarySource && !policy.consumeRestore(), "idle has no preview or pending navigation")
     policy.enabled = true
+    policy.active = true
+    check(policy.hasDemand && policy.allowsTemporarySource,
+      "active conversation permits a visible pet preview")
+    policy.requestRestore()
+    check(policy.consumeRestore() && !policy.consumeRestore(), "one explicit restore navigates once")
+    check(policy.active && policy.hasDemand, "navigation does not change conversation activity")
+    policy.active = false
+    check(!policy.hasDemand && !policy.allowsTemporarySource, "idle removes the ordinary preview")
     policy.alwaysShow = true
-    check(policy.hasDemand && !policy.allowsTemporarySource,
-      "alwaysShow alone needs a real embedded source, not a temporary window preview")
-    check(policy.begin(id: 70, sessionID: "restore-owner", line: nil), "restore fixture owner begins")
-    check(policy.allowsTemporarySource, "a current enabled phone task may show the temporary source")
-    check(policy.requestPause() == 70 && policy.wantsRestore, "first pause requests one owner navigation")
-    check(policy.consumeRestore(), "first foreground restore consumes navigation")
-    check(policy.paused && policy.needsStopConfirmation && policy.allowsTemporarySource,
-      "navigation does not approve, resume or remove the paused task preview")
-    check(!policy.consumeRestore() && !policy.consumeRestore(),
-      "repeated foreground returns do not repeatedly navigate while kept paused")
-    check(policy.needsStopConfirmation, "later foreground confirmation is independent of consumed navigation")
-    check(policy.requestPause() == nil && !policy.wantsRestore, "duplicate pause cannot request another navigation")
-    for intent in ["system Restore", "reviewPausedTask"] {
-      policy.requestRestore()
-      check(policy.consumeRestore() && !policy.consumeRestore(), intent + " explicitly requests one more navigation")
-      check(policy.paused && policy.needsStopConfirmation, intent + " cannot implicitly resume")
-    }
+    check(policy.hasDemand && policy.allowsTemporarySource, "separate alwaysShow permits a visible idle preview")
     policy.requestRestore()
-    check(!policy.confirmResume(id: 69) && policy.wantsRestore, "stale resume leaves current intent untouched")
-    check(policy.confirmResume(id: 70) && !policy.wantsRestore && !policy.needsStopConfirmation,
-      "confirmed resume clears the old pause intent")
-    check(policy.requestPause() == 70 && policy.consumeRestore(), "a new pause can request navigation again")
-    policy.requestRestore()
-    check(!policy.end(id: 69) && policy.wantsRestore, "stale end cannot consume current navigation")
-    check(policy.end(id: 70) && !policy.wantsRestore && !policy.allowsTemporarySource && policy.hasDemand,
-      "task end removes pending navigation and temporary preview, retaining separate alwaysShow demand")
-    policy.requestRestore()
-    check(policy.consumeRestore() && !policy.consumeRestore(), "explicit no-task Restore can target the current chat once")
-    policy.requestRestore()
-    check(policy.begin(id: 71, sessionID: "next-owner", line: nil) && !policy.wantsRestore,
-      "a new owner cannot inherit an old restore request")
+    check(policy.consumeRestore() && !policy.consumeRestore(), "idle restore can target the current chat once")
     policy.snoozed = true
-    check(!policy.allowsTemporarySource, "snooze forbids the temporary source")
+    check(!policy.hasDemand && !policy.allowsTemporarySource, "snooze forbids the preview")
     policy.snoozed = false
     policy.enabled = false
-    check(!policy.allowsTemporarySource, "disabled forbids the temporary source even with an owner")
+    check(!policy.hasDemand && !policy.allowsTemporarySource, "disabled forbids the preview even with alwaysShow")
   }
 
   static func checkFailureRecovery() {
@@ -204,17 +176,16 @@ struct PetOverlayContract {
 
     var policy = PetOverlayPolicy()
     policy.enabled = true
-    check(policy.begin(id: 40, sessionID: "recovery-fixture", line: nil), "recovery owner begins")
-    check(policy.requestPause() == 40, "interrupted owner was paused")
+    policy.active = true
     policy.snoozed = true
     failure.record("overlay_audio_interrupted")
     check(failure.recover(protectedDataAvailable: true, audioMayPrepare: true), "readiness recovers independently")
-    check(policy.paused && policy.needsStopConfirmation && policy.snoozed,
-      "automatic recovery cannot resume an existing task or clear user-close snooze")
-    check(!policy.confirmResume(id: 39) && policy.paused, "recovery cannot authorize an old owner")
-    check(policy.end(id: 40) && failure.code == nil, "ending the owner does not retain an old audio failure")
+    check(policy.snoozed && !policy.hasDemand,
+      "automatic audio recovery cannot clear user-close snooze")
+    policy.active = false
+    check(failure.code == nil && !policy.hasDemand, "idle does not retain an old audio failure")
     policy.snoozed = false // Explicit user choice, not an effect of recovery.
-    check(policy.begin(id: 41, sessionID: "next-fixture", line: nil) && !policy.paused && policy.hasDemand,
-      "fresh owner is eligible after recovery; its action approval remains outside overlay policy")
+    policy.active = true
+    check(policy.hasDemand, "a fresh active conversation is eligible after explicit recovery")
   }
 }

@@ -119,24 +119,12 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     IOSAudioSessionLease(role: role, coordinator: coordinator)
   }
 
-  func testCallTakesOnePlayAndRecordLeaseAndReleasesIt() throws {
-    let backend = AudioCoordinatorRecordingBackend()
-    let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let call = lease(.call, coordinator)
-    try call.acquire()
-    XCTAssertEqual(backend.configuration, .call)
-    XCTAssertTrue(call.isValid)
-    call.release()
-    XCTAssertFalse(call.isHeld)
-    XCTAssertEqual(backend.activations, [true, false])
-  }
-
   func testConstructionAndReadinessDoNotActivateOrAdoptAnUnownedTuple() throws {
     let backend = AudioCoordinatorRecordingBackend()
     backend.configuration = .sharedOutput
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let voice = lease(.companion, coordinator)
-    XCTAssertNil(coordinator.blocker(for: .companion))
+    let voice = lease(.pictureInPicture, coordinator)
+    XCTAssertNil(coordinator.blocker(for: .pictureInPicture))
     XCTAssertFalse(voice.isHeld)
     XCTAssertFalse(voice.isValid)
     XCTAssertTrue(backend.configurations.isEmpty)
@@ -153,8 +141,8 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
         let backend = AudioCoordinatorRecordingBackend()
         let baseline = backend.configuration
         let coordinator = IOSAudioSessionCoordinator(session: backend)
-        let first = lease(petFirst ? .pictureInPicture : .companion, coordinator)
-        let second = lease(petFirst ? .companion : .pictureInPicture, coordinator)
+        let first = lease(petFirst ? .pictureInPicture : .pictureInPicture, coordinator)
+        let second = lease(petFirst ? .pictureInPicture : .pictureInPicture, coordinator)
         try first.acquire(); try second.acquire()
         XCTAssertTrue(first.isValid && second.isValid)
         XCTAssertEqual(backend.configurations, [.sharedOutput])
@@ -181,7 +169,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
       options: [.duckOthers, .mixWithOthers])
     let baseline = backend.configuration
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let pet = lease(.pictureInPicture, coordinator), voice = lease(.companion, coordinator)
+    let pet = lease(.pictureInPicture, coordinator), voice = lease(.pictureInPicture, coordinator)
     try pet.acquire(); try voice.acquire()
     pet.onRevoked = { [weak pet] _ in backend.steps.append("stop-pet"); pet?.release() }
     voice.onRevoked = { [weak voice] _ in backend.steps.append("stop-voice"); voice?.release() }
@@ -212,7 +200,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     let coordinator = IOSAudioSessionCoordinator(session: backend)
     let old = try coordinator.acquire(.recording) { _, _ in }
     let configurations = backend.configurations, activations = backend.activations
-    for role in [IOSAudioSessionRole.companion, .pictureInPicture, .nativeMedia, .silentVideo, .recording] {
+    for role in [IOSAudioSessionRole.pictureInPicture, .pictureInPicture, .nativeMedia, .silentVideo, .recording] {
       XCTAssertThrowsError(try coordinator.acquire(role) { _, _ in }) {
         XCTAssertEqual($0 as? IOSAudioSessionFailure, .busy)
       }
@@ -220,7 +208,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     XCTAssertEqual(backend.configurations, configurations)
     XCTAssertEqual(backend.activations, activations)
     coordinator.release(old)
-    let next = try coordinator.acquire(.companion) { _, _ in }
+    let next = try coordinator.acquire(.pictureInPicture) { _, _ in }
     let beforeStale = backend.activations
     coordinator.release(old); coordinator.release(old)
     XCTAssertTrue(coordinator.isValid(next))
@@ -232,7 +220,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     let backend = AudioCoordinatorRecordingBackend()
     let baseline = backend.configuration
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let launch = lease(.silentVideo, coordinator), voice = lease(.companion, coordinator)
+    let launch = lease(.silentVideo, coordinator), voice = lease(.pictureInPicture, coordinator)
     try launch.acquire()
     XCTAssertTrue(launch.isValid)
     XCTAssertEqual(backend.configurations, [.silentVideo])
@@ -252,7 +240,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
   func testLaunchJoiningOutputDoesNotDowngradeAndMediaRevokesBothBeforeTakingTheSession() throws {
     let backend = AudioCoordinatorRecordingBackend()
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let voice = lease(.companion, coordinator), launch = lease(.silentVideo, coordinator)
+    let voice = lease(.pictureInPicture, coordinator), launch = lease(.silentVideo, coordinator)
     try voice.acquire(); try launch.acquire()
     XCTAssertEqual(backend.configurations, [.sharedOutput])
     XCTAssertEqual(backend.activations, [true])
@@ -275,7 +263,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
       IOSAudioSessionConfiguration(category: .playback, mode: .default, options: [])] {
       let backend = AudioCoordinatorRecordingBackend()
       let coordinator = IOSAudioSessionCoordinator(session: backend)
-      let voice = lease(.companion, coordinator)
+      let voice = lease(.pictureInPicture, coordinator)
       try voice.acquire()
       var reasons: [IOSAudioSessionRevocation] = []
       voice.onRevoked = { reasons.append($0) }
@@ -295,7 +283,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     coordinator.mediaServicesReset()
     coordinator.retry(userInitiated: false)
     coordinator.interruptionBegan(); coordinator.interruptionEnded(); coordinator.poll()
-    for role in [IOSAudioSessionRole.companion, .pictureInPicture, .recording, .nativeMedia, .silentVideo] {
+    for role in [IOSAudioSessionRole.pictureInPicture, .pictureInPicture, .recording, .nativeMedia, .silentVideo] {
       XCTAssertEqual(coordinator.blocker(for: role), .userActionRequired)
       XCTAssertThrowsError(try coordinator.acquire(role) { _, _ in })
     }
@@ -303,7 +291,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     XCTAssertTrue(backend.activations.isEmpty)
     coordinator.retry(userInitiated: true) // Synthetic native user choice; no UI assertion.
     XCTAssertTrue(backend.activations.isEmpty) // Clearing the gate does not play anything.
-    let token = try coordinator.acquire(.companion) { _, _ in }
+    let token = try coordinator.acquire(.pictureInPicture) { _, _ in }
     XCTAssertEqual(backend.activations, [true])
     coordinator.release(token)
   }
@@ -312,7 +300,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     let backend = AudioCoordinatorRecordingBackend()
     let baseline = backend.configuration
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let pet = lease(.pictureInPicture, coordinator), voice = lease(.companion, coordinator)
+    let pet = lease(.pictureInPicture, coordinator), voice = lease(.pictureInPicture, coordinator)
     try pet.acquire(); try voice.acquire()
     var reasons: [IOSAudioSessionRevocation] = []
     pet.onRevoked = { reasons.append($0) }; voice.onRevoked = { reasons.append($0) }
@@ -344,7 +332,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     let backend = AudioCoordinatorRecordingBackend()
     let coordinator = IOSAudioSessionCoordinator(session: backend)
     var old: IOSAudioSessionCoordinator.Token?
-    old = try coordinator.acquire(.companion) { token, _ in
+    old = try coordinator.acquire(.pictureInPicture) { token, _ in
       coordinator.release(token)
       // A do/catch rather than XCTAssertThrowsError: a `try` in its autoclosure would make this
       // revocation handler a throwing closure, which acquire doesn't take.
@@ -370,12 +358,12 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     backend.onConfigure = { [weak coordinator] config in
       if config == .sharedOutput { coordinator?.mediaServicesReset() }
     }
-    let voice = lease(.companion, coordinator)
+    let voice = lease(.pictureInPicture, coordinator)
     XCTAssertThrowsError(try voice.acquire())
     XCTAssertFalse(voice.isHeld || voice.isValid)
     XCTAssertTrue(backend.activations.isEmpty)
     XCTAssertEqual(backend.configuration, baseline)
-    XCTAssertEqual(coordinator.blocker(for: .companion), .userActionRequired)
+    XCTAssertEqual(coordinator.blocker(for: .pictureInPicture), .userActionRequired)
   }
 
   func testInterruptionDuringActivationRejectsCandidateAndOnlyCleansItsOwnConfiguration() {
@@ -383,19 +371,19 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     let baseline = backend.configuration
     let coordinator = IOSAudioSessionCoordinator(session: backend)
     backend.onActivate = { [weak coordinator] value in if value { coordinator?.interruptionBegan() } }
-    let voice = lease(.companion, coordinator)
+    let voice = lease(.pictureInPicture, coordinator)
     XCTAssertThrowsError(try voice.acquire())
     XCTAssertFalse(voice.isHeld)
     XCTAssertEqual(backend.activations, [true, false])
     XCTAssertEqual(backend.configuration, baseline)
-    XCTAssertEqual(coordinator.blocker(for: .companion), .interrupted)
+    XCTAssertEqual(coordinator.blocker(for: .pictureInPicture), .interrupted)
   }
 
   func testUncoordinatedReplacementDuringActivationIsNotDeactivatedByCandidateCleanup() {
     let backend = AudioCoordinatorRecordingBackend()
     let coordinator = IOSAudioSessionCoordinator(session: backend)
     backend.onActivate = { [weak backend] value in if value { backend?.configuration = .recording } }
-    let voice = lease(.companion, coordinator)
+    let voice = lease(.pictureInPicture, coordinator)
     XCTAssertThrowsError(try voice.acquire())
     XCTAssertFalse(voice.isHeld)
     XCTAssertEqual(backend.configuration, .recording)
@@ -409,7 +397,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
       let baseline = backend.configuration
       let coordinator = IOSAudioSessionCoordinator(session: backend)
       backend.failNextConfiguration = timing
-      let voice = lease(.companion, coordinator)
+      let voice = lease(.pictureInPicture, coordinator)
       XCTAssertThrowsError(try voice.acquire())
       XCTAssertFalse(voice.isValid)
       XCTAssertTrue(backend.activations.isEmpty)
@@ -423,7 +411,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     let coordinator = IOSAudioSessionCoordinator(session: backend)
     let generation = coordinator.availabilityGeneration
     backend.failNextActivation = true
-    let voice = lease(.companion, coordinator)
+    let voice = lease(.pictureInPicture, coordinator)
     XCTAssertThrowsError(try voice.acquire())
     coordinator.poll(); coordinator.poll()
     XCTAssertFalse(voice.isHeld)
@@ -442,7 +430,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     mic.release()
     XCTAssertEqual(backend.configuration, .recording)
     XCTAssertFalse(mic.isHeld)
-    let voice = lease(.companion, coordinator)
+    let voice = lease(.pictureInPicture, coordinator)
     try voice.acquire() // Proven residual ownership, not arbitrary recording takeover.
     XCTAssertTrue(voice.isValid)
     voice.release()
@@ -453,7 +441,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
   func testReleaseRechecksOwnershipAfterDeactivationAndNeverRestoresOverAReplacement() throws {
     let backend = AudioCoordinatorRecordingBackend()
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let voice = lease(.companion, coordinator)
+    let voice = lease(.pictureInPicture, coordinator)
     try voice.acquire()
     backend.onActivate = { [weak backend] value in if !value { backend?.configuration = .recording } }
     voice.release()
@@ -483,103 +471,13 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     let coordinator = IOSAudioSessionCoordinator(session: backend)
     var pet: IOSAudioSessionLease? = lease(.pictureInPicture, coordinator)
     weak var weakPet = pet
-    let voice = lease(.companion, coordinator)
+    let voice = lease(.pictureInPicture, coordinator)
     try pet?.acquire(); try voice.acquire()
     pet = nil
     XCTAssertNil(weakPet)
     XCTAssertTrue(voice.isValid)
     XCTAssertEqual(backend.activations, [true])
     voice.release()
-    XCTAssertEqual(backend.configuration, baseline)
-  }
-
-  func testRouteLossStopsOnlyAudibleMembersAndLeavesPiPAndSilentVideoInstalled() throws {
-    let backend = AudioCoordinatorRecordingBackend()
-    let baseline = backend.configuration
-    let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let pet = lease(.pictureInPicture, coordinator), voice = lease(.companion, coordinator)
-    let silent = lease(.silentVideo, coordinator)
-    try pet.acquire(); try voice.acquire(); try silent.acquire()
-    var revoked: [String] = []
-    pet.onRevoked = { _ in revoked.append("pet") }
-    voice.onRevoked = { reason in
-      XCTAssertEqual(reason, .routeLost)
-      XCTAssertTrue(pet.isValid && silent.isValid) // Also valid during the transition callback.
-      revoked.append("voice")
-    }
-    silent.onRevoked = { _ in revoked.append("silent") }
-    let configurations = backend.configurations, activations = backend.activations
-    let availability = coordinator.availabilityGeneration
-    coordinator.routeLost(); coordinator.routeLost()
-    XCTAssertEqual(revoked, ["voice"])
-    XCTAssertTrue(pet.isValid && silent.isValid)
-    XCTAssertFalse(voice.isHeld)
-    XCTAssertEqual(backend.configurations, configurations)
-    XCTAssertEqual(backend.activations, activations)
-    XCTAssertEqual(coordinator.availabilityGeneration, availability)
-    pet.release()
-    XCTAssertTrue(silent.isValid)
-    XCTAssertEqual(backend.activations, activations)
-    silent.release()
-    XCTAssertEqual(backend.configuration, baseline)
-    XCTAssertEqual(backend.activations, activations + [false])
-  }
-
-  func testRouteLossRestoresOnlyWhenNoQuietMemberRemains() throws {
-    for role in [IOSAudioSessionRole.companion, .nativeMedia, .recording] {
-      let backend = AudioCoordinatorRecordingBackend()
-      let baseline = backend.configuration
-      let coordinator = IOSAudioSessionCoordinator(session: backend)
-      let output = lease(role, coordinator)
-      var stops = 0, notifications = 0
-      output.setOutputStop { stops += 1 }
-      output.onRevoked = { reason in
-        XCTAssertEqual(reason, .routeLost)
-        XCTAssertEqual(stops, 1) // Physical stop precedes the logical event.
-        notifications += 1
-      }
-      try output.acquire()
-      coordinator.routeLost(); coordinator.routeLost(); output.release()
-      XCTAssertEqual(stops, 1)
-      XCTAssertEqual(notifications, 1)
-      XCTAssertFalse(output.isHeld)
-      XCTAssertEqual(backend.configuration, baseline)
-      XCTAssertEqual(backend.activations, [true, false])
-    }
-  }
-
-  func testRouteLossDuringSharedConfigurationPreservesTheExistingSilentToken() throws {
-    let backend = AudioCoordinatorRecordingBackend()
-    let baseline = backend.configuration
-    let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let silent = lease(.silentVideo, coordinator), voice = lease(.companion, coordinator)
-    try silent.acquire()
-    backend.onConfigure = { value in if value == .sharedOutput { coordinator.routeLost() } }
-    XCTAssertThrowsError(try voice.acquire())
-    XCTAssertFalse(voice.isHeld)
-    XCTAssertTrue(silent.isValid)
-    XCTAssertTrue(backend.activations.isEmpty)
-    XCTAssertEqual(backend.configuration, .sharedOutput)
-    backend.onConfigure = nil
-    silent.release()
-    XCTAssertEqual(backend.configuration, baseline)
-    XCTAssertTrue(backend.activations.isEmpty)
-  }
-
-  func testRouteLossDuringActivationKeepsSilentMembershipUntilItsOwnRelease() throws {
-    let backend = AudioCoordinatorRecordingBackend()
-    let baseline = backend.configuration
-    let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let silent = lease(.silentVideo, coordinator), voice = lease(.companion, coordinator)
-    try silent.acquire()
-    backend.onActivate = { value in if value { coordinator.routeLost() } }
-    XCTAssertThrowsError(try voice.acquire())
-    XCTAssertTrue(silent.isValid)
-    XCTAssertFalse(voice.isHeld)
-    XCTAssertEqual(backend.activations, [true]) // No deactivation over the survivor.
-    backend.onActivate = nil
-    silent.release()
-    XCTAssertEqual(backend.activations, [true, false])
     XCTAssertEqual(backend.configuration, baseline)
   }
 
@@ -602,7 +500,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     let backend = AudioCoordinatorRecordingBackend()
     let baseline = backend.configuration
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let silent = lease(.silentVideo, coordinator), voice = lease(.companion, coordinator)
+    let silent = lease(.silentVideo, coordinator), voice = lease(.pictureInPicture, coordinator)
     try silent.acquire()
     backend.onConfigure = { value in
       if value == .sharedOutput { silent.release(); coordinator.routeLost() }
@@ -622,7 +520,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     let backend = AudioCoordinatorRecordingBackend()
     let baseline = backend.configuration
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let silent = lease(.silentVideo, coordinator), voice = lease(.companion, coordinator)
+    let silent = lease(.silentVideo, coordinator), voice = lease(.pictureInPicture, coordinator)
     try silent.acquire()
     backend.onConfigure = { value in if value == .sharedOutput { silent.release() } }
     try voice.acquire()
@@ -640,7 +538,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     let backend = AudioCoordinatorRecordingBackend()
     let baseline = backend.configuration
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let pet = lease(.pictureInPicture, coordinator), voice = lease(.companion, coordinator)
+    let pet = lease(.pictureInPicture, coordinator), voice = lease(.pictureInPicture, coordinator)
     try pet.acquire(); try voice.acquire()
     voice.onRevoked = { _ in pet.release() }
     coordinator.routeLost()
@@ -653,14 +551,14 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
   func testResetDuringRouteCancellationKeepsTheUserActionGate() throws {
     let backend = AudioCoordinatorRecordingBackend()
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let silent = lease(.silentVideo, coordinator), voice = lease(.companion, coordinator)
+    let silent = lease(.silentVideo, coordinator), voice = lease(.pictureInPicture, coordinator)
     try silent.acquire()
     backend.onConfigure = { value in
       if value == .sharedOutput { coordinator.mediaServicesReset(); coordinator.routeLost() }
     }
     XCTAssertThrowsError(try voice.acquire())
     XCTAssertFalse(silent.isHeld || voice.isHeld)
-    XCTAssertEqual(coordinator.blocker(for: .companion), .userActionRequired)
+    XCTAssertEqual(coordinator.blocker(for: .pictureInPicture), .userActionRequired)
     XCTAssertTrue(backend.activations.isEmpty)
   }
 
@@ -686,7 +584,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
       let prior = IOSAudioSessionConfiguration(category: .playback, mode: mode, options: .mixWithOthers)
       backend.configuration = prior
       let coordinator = IOSAudioSessionCoordinator(session: backend)
-      XCTAssertEqual(coordinator.blocker(for: .companion), .busy)
+      XCTAssertEqual(coordinator.blocker(for: .pictureInPicture), .busy)
       XCTAssertEqual(coordinator.blocker(for: .pictureInPicture), .busy)
       XCTAssertNil(coordinator.blocker(for: .recording))
       let mic = lease(.recording, coordinator)
@@ -704,7 +602,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
       let backend = AudioCoordinatorRecordingBackend()
       backend.configuration = IOSAudioSessionConfiguration(category: category, mode: .default, options: [])
       let coordinator = IOSAudioSessionCoordinator(session: backend)
-      for role in [IOSAudioSessionRole.recording, .nativeMedia, .companion, .pictureInPicture, .silentVideo] {
+      for role in [IOSAudioSessionRole.recording, .nativeMedia, .pictureInPicture, .pictureInPicture, .silentVideo] {
         XCTAssertEqual(coordinator.blocker(for: role), .busy)
         XCTAssertThrowsError(try coordinator.acquire(role) { _, _ in })
       }
@@ -724,7 +622,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     XCTAssertEqual(backend.configuration, .recording)
     XCTAssertEqual(backend.configurations, [.recording])
     XCTAssertEqual(backend.activations, [true, false])
-    let voice = lease(.companion, coordinator)
+    let voice = lease(.pictureInPicture, coordinator)
     try voice.acquire()
     XCTAssertTrue(voice.isValid)
     XCTAssertEqual(backend.activations, [true, false, true]) // Residual was not assumed active.
@@ -737,14 +635,14 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
   func testFailedDeactivationWithForeignReplacementDoesNotRetainOwnership() throws {
     let backend = AudioCoordinatorRecordingBackend()
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let voice = lease(.companion, coordinator)
+    let voice = lease(.pictureInPicture, coordinator)
     try voice.acquire()
     backend.failNextActivation = false
     backend.onActivate = { value in if !value { backend.configuration = .recording } }
     voice.release()
     XCTAssertEqual(backend.configurations, [.sharedOutput])
     XCTAssertEqual(backend.configuration, .recording)
-    XCTAssertEqual(coordinator.blocker(for: .companion), .busy)
+    XCTAssertEqual(coordinator.blocker(for: .pictureInPicture), .busy)
   }
 
   func testSuccessfulDeactivationThenFailedRestoreDoesNotRepeatDeactivationForSilentUse() throws {
@@ -760,27 +658,6 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     try silent.acquire(); silent.release()
     XCTAssertEqual(backend.configuration, baseline)
     XCTAssertEqual(backend.activations, [true, false])
-  }
-
-  func testOrdinarySpeechMembershipDoesNotVersionPiPRecovery() throws {
-    let backend = AudioCoordinatorRecordingBackend()
-    let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let empty = coordinator.availabilityGeneration
-    for _ in 0..<3 {
-      let voice = lease(.companion, coordinator)
-      try voice.acquire(); voice.release()
-      XCTAssertEqual(coordinator.availabilityGeneration, empty)
-    }
-    let pet = lease(.pictureInPicture, coordinator)
-    try pet.acquire()
-    let active = coordinator.availabilityGeneration
-    for _ in 0..<3 {
-      let voice = lease(.companion, coordinator)
-      try voice.acquire(); voice.release()
-      XCTAssertEqual(coordinator.availabilityGeneration, active)
-      XCTAssertTrue(pet.isValid)
-    }
-    pet.release()
   }
 
   func testActualPiPLossVersionsRecoveryEvenWhenTheFinalForeignTupleIsAdoptable() throws {
@@ -805,7 +682,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     final class Output {}
     let backend = AudioCoordinatorRecordingBackend()
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    let voice = lease(.companion, coordinator)
+    let voice = lease(.pictureInPicture, coordinator)
     var output: Output? = Output()
     weak var weakOutput = output
     voice.setOutputStop { [held = output!] in _ = held }
@@ -819,7 +696,7 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
   func testBackgroundLeaseDestructionStillStopsItsOutputBeforePreemption() async throws {
     let backend = AudioCoordinatorRecordingBackend()
     let coordinator = IOSAudioSessionCoordinator(session: backend)
-    var old: IOSAudioSessionLease? = lease(.companion, coordinator)
+    var old: IOSAudioSessionLease? = lease(.pictureInPicture, coordinator)
     var order: [String] = []
     old?.setOutputStop { XCTAssertTrue(Thread.isMainThread); order.append("stop-old") }
     try old?.acquire()
@@ -936,15 +813,5 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
       XCTAssertTrue(backend.configurations.isEmpty)
       XCTAssertTrue(backend.activations.isEmpty)
     }
-  }
-}
-
-final class IOSPCMChunkJoinerTests: XCTestCase {
-  func testOddNetworkChunksKeepEveryCompleteSampleInOrder() {
-    var joiner = IOSPCMChunkJoiner()
-    XCTAssertEqual(Array(joiner.append(Data([0x01]))), [])
-    XCTAssertEqual(Array(joiner.append(Data([0x02, 0x03]))), [0x01, 0x02])
-    XCTAssertEqual(Array(joiner.append(Data([0x04, 0x05, 0x06]))), [0x03, 0x04, 0x05, 0x06])
-    XCTAssertEqual(joiner.oddChunks, 2)
   }
 }

@@ -4,11 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../runtime/runtime_state.dart';
 import '../../state/android_features.dart';
 import '../../state/live_activity_state.dart';
 import '../../state/notify_state.dart';
-import '../phone/phone_widgets.dart';
+import '../common/native_permission_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -229,13 +228,7 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
         ),
         SettingsSection(
           title: l10n.pluginsAlerts,
-          footer: Text(
-            !ohos
-                ? l10n.pluginsRemoteAlertsRequirement
-                : ref.watch(localRuntimeProvider.select((s) => s.status.longTaskEligible))
-                ? l10n.harmonyAlertsRequirementLong
-                : l10n.harmonyAlertsRequirement,
-          ),
+          footer: Text(l10n.pluginsRemoteAlertsRequirement),
           children: [
             SettingsSwitchTile(
               spot: Spots.notifyDone,

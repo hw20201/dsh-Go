@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/runtime/android_background_turns.dart';
@@ -12,7 +13,6 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../packages/dsh_client/test/support/companion_signal_host.dart';
 
 class _Client extends DshClient {
   _Client(this.source) : super.withCarrier(source.carrier);
@@ -58,12 +58,11 @@ List<SessionSummary> _running(String id) => [
 ];
 
 void main() {
-  // The session lifecycle reads the phone channel; without a native host it reports not ready.
   TestWidgetsFlutterBinding.ensureInitialized();
-  // The binding answers every HttpClient request with 400; the companion host below is real.
+  // The binding answers every HttpClient request with 400; the loopback host below is real.
   HttpOverrides.global = null;
   test('keeps only current local work, never restoring a finished turn from a late snapshot', () async {
-    final host = await CompanionSignalTestHost.start();
+    final host = await _MuxTestHost.start();
     addTearDown(host.close);
     final client = _Client(await host.connect());
     final bridge = _Bridge();
@@ -112,4 +111,69 @@ void main() {
     await container.pump();
     expect(bridge.signals, [true, false, true, false, true, false]);
   });
+}
+
+/// Session status receipts only: no optional companion or phone API is required.
+class _MuxTestHost {
+  _MuxTestHost._(this.server) { server.listen(_handle); }
+  static Future<_MuxTestHost> start() async =>
+      _MuxTestHost._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
+  final HttpServer server;
+  final sockets = <WebSocket>[];
+  final clients = <DshClient>[];
+  final eventIds = <WebSocket, String>{};
+
+  Future<DshClient> connect() async {
+    final client = await DshClient.connect(
+      baseUri: Uri.parse('http://127.0.0.1:${server.port}'), token: 'test',
+      muxOptions: const MuxOptions(autoReconnect: false),
+    );
+    clients.add(client);
+    return client;
+  }
+
+  Future<void> _handle(HttpRequest request) async {
+    if (request.uri.path == '/' && request.uri.queryParameters['token'] == 'test') {
+      request.response..statusCode = 303
+        ..headers.set('location', './')
+        ..headers.add('set-cookie', 'dsh-auth-work=v1.test; Path=/; HttpOnly');
+      await request.response.close();
+      return;
+    }
+    if (request.headers.value('cookie') != 'dsh-auth-work=v1.test') {
+      request.response.statusCode = 401;
+      await request.response.close();
+      return;
+    }
+    if (request.uri.path == '/api/remote.mux') {
+      final socket = await WebSocketTransformer.upgrade(request);
+      sockets.add(socket);
+      socket.listen((raw) {
+        final frame = jsonDecode(raw as String) as Map;
+        if (frame['type'] == 'open' && frame['endpoint'] == r'$events') {
+          eventIds[socket] = frame['streamId'] as String;
+          _event(socket, {'type': 'ready', 'clientId': 'client-${sockets.length}',
+            'host': {'home': '/test'}});
+        }
+      });
+      return;
+    }
+    request.response.statusCode = 404;
+    await request.response.close();
+  }
+
+  void _event(WebSocket socket, Map<String, Object?> value) =>
+      socket.add(jsonEncode({'type': 'item', 'streamId': eventIds[socket], 'value': value}));
+
+  Future<void> proof(DshClient client, {String session = 'task', bool running = false}) async {
+    final received = client.mux.hostEventReceipts.firstWhere((r) => r.event is SessionStatusEvent);
+    _event(sockets.last, {'type': 'emit', 'event': 'api-session/status', 'args': [session, running]});
+    await received;
+  }
+
+  Future<void> close() async {
+    for (final client in clients) { await client.close(); }
+    for (final socket in sockets) { await socket.close(); }
+    await server.close(force: true);
+  }
 }

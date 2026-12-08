@@ -1,4 +1,4 @@
-// The overview card at the top of hub pages (settings, phone control): the one
+// The overview card at the top of hub pages (settings, remote hosts): the one
 // thing on the page that matters most, at a glance.
 
 import 'package:flutter/material.dart';
@@ -28,9 +28,9 @@ import 'status_chip.dart';
 /// 用法:
 /// ```dart
 /// OverviewCard(
-///   leading: OverviewGlyph(AppIcons.phoneControl, tint: 6),
-///   title: const Text('手机操控'),
-///   subtitle: const Text('可以操作手机'),
+///   leading: OverviewGlyph(AppIcons.remoteHost, tint: 6),
+///   title: const Text('远程主机'),
+///   subtitle: const Text('SSH 连接已就绪'),
 ///   trailing: Switch.adaptive(value: on, onChanged: ...),   // 不传且有 onTap 时画箭头
 ///   onTap: ...,
 ///   footer: OverviewFooter(tone: StatusTone.ok, text: '无障碍已开启'),

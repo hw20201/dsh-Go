@@ -76,7 +76,7 @@ WorkshopPublicationInput workshopSampleInput({
       '带着小灯出发，遇见星星就停下来看看 🌙', ['旅途', '星空 ✨']),
     WorkshopSampleText.english => (
       'Evening Fox', 'Evening Fox', 'Maple Studio',
-      'A quiet companion for reading, coding, and late evening sketches.',
+      'A quiet pet for reading, coding, and late evening sketches.',
       ['evening', 'hand-drawn']),
   };
   return WorkshopPublicationInput(id: 'moon-cat', version: '2.0.0', minApp: '1.0.0',
@@ -98,17 +98,17 @@ WorkshopEntry workshopSampleEntry({String kind = 'pet', String id = 'moon-cat',
 
 WorkshopInstalled workshopSampleInstalled({String kind = 'pet', String id = 'moon-cat',
   String version = '2.0.0', Uri? origin, String? issue, String? hash}) => WorkshopInstalled(
-    localId: kind == 'companion' ? 'companion' : 'user-$id', issue: issue,
+    localId: 'user-$id', issue: issue,
     receipt: WorkshopReceipt(kind: kind, id: id, version: version,
       sha256: hash ?? 'a' * 64, origin: origin ?? stateOrigin));
 
 WorkshopCatalogSnapshot _sampleCatalog({List<WorkshopEntry>? entries,
-  bool stale = false, bool companion = true,
+  bool stale = false,
   List<WorkshopInstalled> withdrawn = const [], WorkshopException? refreshError,
   String? cacheIssue}) => WorkshopCatalogSnapshot(
     catalog: WorkshopCatalog.fromJson({
       'schema': 1, 'generatedAt': '2026-11-12T00:00:00.000Z',
-      'features': {'uploads': true, 'companion': companion},
+      'features': {'uploads': true},
       'entries': (entries ?? [workshopSampleEntry()]).map((item) => item.toJson()).toList(),
       'withdrawn': [for (final item in withdrawn) {
         'kind': item.receipt.kind, 'id': item.receipt.id, 'version': item.receipt.version,

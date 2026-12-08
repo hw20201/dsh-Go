@@ -1,6 +1,7 @@
 import 'package:dsh_app/state/agents_state.dart';
 import 'package:dsh_app/state/session_detail_state.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart';
+import 'package:dsh_app/ui/session/conversation_overview.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../chat/support/harness.dart';
@@ -41,12 +42,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('普通详情入口没有派活记录时仍默认轨迹且不增加子代理页签', (tester) async {
+  testWidgets('会话信息默认概览且无派活记录时仍可进入六类工作信息', (tester) async {
     await pumpPage(tester, fromSubagents: false);
     final tabs = tester.widget<GlassSegments>(find.byType(GlassSegments));
-    expect(tabs.labels, isNot(contains('子代理')));
-    expect(tabs.labels[tabs.controller.index], '轨迹');
-    expect(find.byType(TrajectoryTab), findsOneWidget);
+    expect(tabs.labels, containsAll(['文件', '改动', '进度', '上下文', '子代理', '后台']));
+    expect(tabs.labels[tabs.controller.index], '信息');
+    expect(find.byType(ConversationOverview), findsOneWidget);
     expect(find.text('没有派出子代理'), findsNothing);
     expect(tester.takeException(), isNull);
   });

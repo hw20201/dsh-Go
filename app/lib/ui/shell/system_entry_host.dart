@@ -9,8 +9,6 @@
 //                      conversation → that conversation, on its host
 //   Quick Settings     新对话
 //   pet screenshot     新对话 with the image attached, focused and unsent
-//   companion phone    back to her room when the task was asked for there;
-//   task               otherwise the app as it was
 //   a file opened with the app that no feature claims → 新对话 with it attached
 //
 // and keeps the launcher's recent conversations current. Bridges:
@@ -25,7 +23,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../companion/companion_state.dart' show companionSessionFilterProvider, companionSessionsProvider;
 import '../../l10n/l10n.dart';
 import '../../links/app_links.dart';
 import '../../links/launcher_entries.dart';
@@ -35,11 +32,8 @@ import '../../state/attachments.dart';
 import '../../state/compose_inbox.dart';
 import '../../state/draft_store.dart';
 import '../../state/hosts_state.dart';
-import '../../state/phone_skill_draft_target.dart';
 import '../../state/sessions_state.dart';
 import '../common/discard_guard.dart';
-import '../companion/companion_page.dart';
-import '../companion/companion_tasks_page.dart';
 
 /// Draws nothing. Put it once in the home shell's stack, next to [LinkHost].
 class SystemEntryHost extends ConsumerStatefulWidget {
@@ -57,7 +51,6 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
   StreamSubscription<LauncherEntry>? _entries;
   VoidCallback? _offFiles;
   int _entryGeneration = 0;
-  int _lastDraftEntry = 0;
 
   @override
   void initState() {
@@ -123,19 +116,7 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
 
   Future<void> _onEntry(LauncherEntry entry) async {
     final generation = ++_entryGeneration;
-    var selection = entry is OpenChatEntry && entry.draftId != null
-        ? ref.read(currentSessionProvider.notifier).selectionRevision
-        : null;
-    if (selection != null) _lastDraftEntry = generation;
-    bool current() => mounted && generation >= _lastDraftEntry &&
-        (selection == null ||
-            (generation == _entryGeneration && ref.read(currentSessionProvider.notifier).selectionRevision == selection));
-    if (entry is OpenChatEntry) {
-      // A cold start may still be reading her saved sessions.
-      await ref.read(companionSessionsProvider.notifier).ready;
-      if (!current()) return;
-      entry = entry.forCompanion(ref.read(companionSessionFilterProvider), active: ref.read(activeHostProvider));
-    }
+    bool current() => mounted && generation == _entryGeneration;
     switch (entry) {
       case NewChatEntry(:final voice, :final text):
         // The microphone opens only for an app on screen; the shortcut's
@@ -154,7 +135,7 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
         );
         await _untilResumed();
         if (mounted) await _compose(request);
-      case OpenChatEntry(:final host, :final sessionId, :final draftId):
+      case OpenChatEntry(:final host, :final sessionId):
         if (!await _showChat(current: current) || !current()) return;
         if (host.kind == HostKind.ssh) {
           final selection = ref.read(currentSessionProvider.notifier).selectionRevision;
@@ -170,33 +151,8 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
         }
         // Always select the host: it also stops a pending restore of the last
         // one from switching away on a cold start (as notification taps do).
-        if (draftId != null && !ref.read(activeHostProvider).isLocal && ref.read(currentSessionProvider) != null) {
-          final previousHost = ref.read(activeHostProvider);
-          final session = ref.read(currentSessionProvider.notifier)..select(null);
-          selection = session.selectionRevision;
-          await WidgetsBinding.instance.endOfFrame;
-          if (!mounted) return;
-          if (!current() || ModalRoute.isCurrentOf(context) == false || ref.read(activeHostProvider) != previousHost) return;
-        }
         ref.read(activeHostProvider.notifier).select(host);
         ref.read(currentSessionProvider.notifier).select(sessionId);
-        if (draftId != null || ref.exists(phoneSkillDraftTargetProvider)) {
-          ref.read(phoneSkillDraftTargetProvider.notifier).open(sessionId, draftId);
-        }
-      case OpenCompanionTaskEntry(:final taskId, :final taskRev):
-        await _untilResumed();
-        if (mounted) {
-          await Navigator.of(context, rootNavigator: true).push(
-            MaterialPageRoute<void>(
-              builder: (_) => CompanionTasksPage(taskId: taskId, openedRevision: taskRev),
-            ),
-          );
-        }
-      case CompanionAssistantEntry():
-        if (mounted) await openCompanionAssistant(context, ref, entry);
-      case OpenCompanionEntry(:final room):
-        // Never _showChat: closing the room would end her turn, and she is no chat.
-        if (room && mounted) await showCompanionRoom(context, ref);
     }
   }
 

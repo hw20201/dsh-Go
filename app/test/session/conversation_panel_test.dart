@@ -90,8 +90,9 @@ void main() {
       expect(find.byType(ModelChip), findsNothing);
       expect(find.descendant(of: find.byType(ChatHeader), matching: find.textContaining('V4 Pro')), findsNothing);
       final title = tester.getRect(find.byKey(const ValueKey('chat-title-pill')));
-      final call = tester.getRect(find.byKey(const ValueKey('chat-call')));
-      expect(call.left - title.right, lessThan(12), reason: 'a long title reaches the keys');
+      final fresh = tester.getRect(find.byKey(const ValueKey('chat-new-chat')));
+      expect(find.byKey(const ValueKey('chat-call')), findsNothing);
+      expect(fresh.left - title.right, lessThan(12), reason: 'a long title reaches the keys');
       expect(tester.takeException(), isNull);
     });
 
@@ -910,7 +911,11 @@ void main() {
       }
       expect(find.text('思考深度'), findsOneWidget);
       for (final card in ['进度', '后台任务', '子代理']) {
-        expect(find.text(card), findsNothing, reason: card);
+        expect(
+          find.descendant(of: find.byType(ConversationOverview), matching: find.text(card)),
+          findsNothing,
+          reason: card,
+        );
       }
     });
 
@@ -942,7 +947,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('进度'), findsOneWidget);
+      expect(find.descendant(of: find.byType(ConversationOverview), matching: find.text('进度')), findsOneWidget);
       expect(find.text('修好登录的重复提交'), findsOneWidget);
       expect(find.text('进行中 · 第 2 / 8 轮'), findsOneWidget);
       expect(find.text('1/3'), findsOneWidget);

@@ -22,8 +22,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../chat/support/harness.dart' show FakeChatController;
-import '../phone/support.dart' show FixedActiveHost;
 import '../shell/golden_harness.dart' as shell;
+
+class FixedActiveHost extends ActiveHostController {
+  FixedActiveHost(this.host);
+  final HostRef host;
+  @override
+  HostRef build() => host;
+}
 
 const _session = 's1';
 

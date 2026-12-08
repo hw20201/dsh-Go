@@ -262,7 +262,7 @@ void main() {
           _known(stateInstalled(id: 'far', origin: otherStateOrigin), unavailable: 'workshop_other_origin'),
           _known(stateInstalled(id: 'lost'), unavailable: 'workshop_not_found'),
           _local(stateInstalled(id: 'broken', issue: 'workshop_pet_bad_pack')),
-          _local(stateInstalled(kind: 'companion', id: 'she', version: '3.1.0')),
+          _local(stateInstalled(id: 'she', version: '3.1.0')),
           _local(_untrusted),
         ]),
       );
@@ -277,7 +277,7 @@ void main() {
       expect(find.text('1.0.0 · 来自别的工坊'), findsOneWidget);
       expect(find.text('1.0.0 · 工坊里现在找不到它'), findsOneWidget);
       expect(find.text('1.0.0 · 这个包损坏了'), findsOneWidget);
-      expect(find.text('伙伴 · 3.1.0'), findsOneWidget);
+      expect(find.text('像素宠物 · 3.1.0'), findsOneWidget);
       // No trusted receipt: the local id and the problem, nothing guessed.
       expect(find.text('user:untrusted'), findsOneWidget);
       expect(find.text('安装记录对不上'), findsOneWidget);
@@ -285,7 +285,7 @@ void main() {
     });
 
     testWidgets('a problem code nobody has named gets the general line', (tester) async {
-      await _pump(tester, _list([_local(stateInstalled(issue: 'workshop_companion_disabled'))]));
+      await _pump(tester, _list([_local(stateInstalled(issue: 'workshop_future_issue'))]));
 
       expect(find.text('1.0.0 · 这一项有问题'), findsOneWidget);
       _expectNoRawText();
@@ -609,21 +609,21 @@ void main() {
     });
 
     testWidgets('failed: the row keeps saying so and its sheet says why, in words', (tester) async {
-      final local = stateInstalled(kind: 'companion', id: 'she');
+      final local = stateInstalled(id: 'she');
       final bench = await _pump(
         tester,
         _list([_local(local)], removal: WorkshopRemovalState(phase: WorkshopRemovalPhase.removing, target: local)),
       );
 
       // A re-read hands out a new object for the same receipt.
-      final again = stateInstalled(kind: 'companion', id: 'she');
+      final again = stateInstalled(id: 'she');
       bench.installed.show(
         _list(
           [_local(again)],
           removal: WorkshopRemovalState(
             phase: WorkshopRemovalPhase.failed,
             target: local,
-            error: 'workshop_readers_busy',
+            error: 'workshop_storage',
           ),
         ),
       );
@@ -636,7 +636,7 @@ void main() {
 
       await tester.tap(find.text('she'));
       await tester.pumpAndSettle();
-      expect(_inSheet('没能卸载。她正在使用中，先退出「伙伴小屋」或关闭悬浮窗再试。'), findsOneWidget);
+      expect(_inSheet('没能卸载。没能读写手机上的文件。'), findsOneWidget);
       // Trying again is the person's call, and goes through the question again.
       expect(_sheetUninstall, findsOneWidget);
       expect(bench.installed.uninstalled, isEmpty);
@@ -644,12 +644,12 @@ void main() {
     });
 
     testWidgets('a failed uninstall is put away by 「知道了」, and the row says what the phone says again', (tester) async {
-      final local = stateInstalled(kind: 'companion', id: 'she');
+      final local = stateInstalled(id: 'she');
       final bench = await _pump(
         tester,
         _list(
           [_local(local)],
-          removal: WorkshopRemovalState(phase: WorkshopRemovalPhase.failed, target: local, error: 'workshop_readers_busy'),
+          removal: WorkshopRemovalState(phase: WorkshopRemovalPhase.failed, target: local, error: 'workshop_storage'),
         ),
       );
       expect(find.text('没能卸载'), findsOneWidget);
@@ -698,7 +698,7 @@ void main() {
       final failed = WorkshopRemovalState(
         phase: WorkshopRemovalPhase.failed,
         target: local,
-        error: 'workshop_readers_busy',
+        error: 'workshop_storage',
       );
       // An uninstall fails while the catalogue is being asked; the read after it works.
       bench.installed.duringCatalog = () => bench.installed.show(_list([_local(local)], removal: failed));

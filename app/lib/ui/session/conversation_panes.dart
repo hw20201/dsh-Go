@@ -33,15 +33,17 @@ class ConversationPane {
 
   static final overview = ConversationPane(
     id: 'overview',
+    tab: SessionTab.overview,
     icon: AppIcons.info,
     label: () => appL10n.shellPanelOverview,
-    build: (id) => ConversationOverview(sessionId: id),
+    build: (id) => ConversationOverview(sessionId: id, showHeader: false),
   );
 
   static ConversationPane _ofTab(SessionTab tab, IconData icon, Widget Function(String) build) =>
       ConversationPane(id: tab.name, icon: icon, label: () => tab.label, build: build, tab: tab);
 
   static final Map<SessionTab, ConversationPane> _tabs = {
+    SessionTab.overview: overview,
     SessionTab.files: _ofTab(SessionTab.files, AppIcons.files, (id) => WorkspaceFilesTab(sessionId: id)),
     SessionTab.trajectory: _ofTab(SessionTab.trajectory, AppIcons.trajectory, (id) => TrajectoryTab(sessionId: id)),
     SessionTab.changes: _ofTab(SessionTab.changes, AppIcons.diff, (id) => ChangesTab(sessionId: id)),

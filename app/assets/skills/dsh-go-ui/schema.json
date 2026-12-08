@@ -155,7 +155,7 @@
         "subagents", "reference", "schedules", "permission", "agent-presets", "models", "subagent-settings",
         "agent-loop", "shell-settings", "web-search", "plugins", "plugin-inventory", "cordis", "agent-team",
         "cot-translation", "voice-input", "ds-bot", "share-profile", "search",
-        "notifications", "workspaces", "general", "account", "remote", "phone", "system-actions", "diagnostics",
+        "notifications", "workspaces", "account", "remote", "diagnostics",
         "new-chat", "settings"
       ]
     },

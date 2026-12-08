@@ -19,7 +19,7 @@ On a phone, tap into the composer, then tap the model under it. On a tablet or w
 
 ## Images, files and voice
 
-Tap the plus button next to the composer and choose **Photos**, **Take photo** or **File**. You can attach up to 9 items per message. Under **This chat** in the same panel you can change this chat's **Permissions** and turn **Plan mode** on or off; while phone control is on, **Confirmation** is there too.
+Tap the plus button next to the composer and choose **Photos**, **Take photo** or **File**. You can attach up to 9 items per message. Under **This chat** in the same panel you can change this chat's **Permissions** and turn **Plan mode** on or off.
 
 - On DSH Remote, **File** appears when the host's Remote plugin supports uploads. The app adds no separate 20 MB limit; the normal 200 MB attachment limit still applies. The host decides whether it can accept the file based on its plugin version and current network path (Relay/TURN typically allow up to 20 MB). Files are uploaded in chunks to the current chat's working directory when you send. Existing files are never overwritten; the host assigns a new name on collision. If an upload fails, the question is not sent. Older hosts accept images only; update their Remote plugin and reconnect.
 - If the current model can't view images, they're sent to the AI as files. Switch to a model that can view images to let the AI see them.
@@ -27,15 +27,6 @@ Tap the plus button next to the composer and choose **Photos**, **Take photo** o
 Tap an image to view it full screen. Pinch to zoom in or out, up to 8x; double-tap to zoom to 2.5x around the touch point, then double-tap again to fit. Swipe left or right through images in the same attachment group, reply or tool output; the page count is shown. Workspace and web images in a reply form separate groups. While zoomed in, dragging pans the picture instead of turning pages; return to fit before swiping. Save and the long-press menu apply to the current picture.
 
 When the composer is empty and speech recognition is available, the send button becomes a microphone. Tap it and speak; your words fill the composer so you can check them before sending. When you're signed in to DeepSeek or have an API key, DeepSeek's recognizer is used by default (the recording is sent to DeepSeek; you're told the first time); otherwise the voice model or the phone's service. When the recognition service isn't available, **Change** on the notice opens the voice settings.
-
-## Read aloud and voice calls
-
-Under each reply there is a **Read aloud** key: tap it to hear the reply, tap again to stop. It's also in the reply's long-press menu. Code blocks, tables and link addresses are left out. DeepSeek's voice is used by default, paid by your signed-in DeepSeek account, or the API key in Settings when signed out. To use the phone's own voice or another service:
-
-<!-- nav: commonSettings,voiceSettingsTitle,speechVoiceTitle -->
-`Settings › Voice › Reading voice`
-
-**Voice call** in the plus panel opens a call: just speak, pause, and it is sent; the answer is read while it is written. Start talking while the AI speaks and it stops to listen (turn off **Interrupt by speaking** in Settings); tap the light in the middle to skip an answer. At the bottom are **Mute**, **Hang up** and **Speaker** / **Earpiece**. Approvals and questions appear on the call page. The key at the top right changes the **Call background**: **Deep sea**, **My picture**, or your **Companion** from the companion room, who speaks along with the voice. Calls end when the app goes to the background.
 
 ## Create images and video
 
@@ -45,7 +36,7 @@ Add reference images from the plus panel as usual. For video, the first image is
 
 Created images appear in the chat with a line that says **AI-generated**, the model and the aspect, plus an estimated cost when the price is reliable. Tap an image to view it full screen and swipe through the batch. Under the images you can save to Photos, share or **Regenerate**; More has **Edit**, **Copy prompt** and **Details**. When a description doesn't pass content review, tap **Revise** on the card to get it back in the composer. If an image fails to load, **Reload image** reads the file again without generating again or incurring generation charges. Tap a video for in-App playback, pause and seeking; opening in another app remains available if playback fails. Images and videos can both be saved to the gallery. Local videos without a poster get a first-frame preview; remote videos download only when you open them, never just for scrolling previews.
 
-If the host doesn't have the plugin yet, **Create** offers **Install on this host**. Services and API keys are set under Capabilities in [Settings](10-settings.md).
+If the host doesn't have the plugin yet, **Create** offers **Install on this host**. Services and API keys are set under Hosts and work in [Settings](10-settings.md).
 
 ## Commands
 
@@ -56,7 +47,7 @@ Type `/` in the composer for the command list, or `@` to reference a file or ano
 - `/plan`: enter or leave Plan mode.
 - `/goal`: set or view the goal for a long-running task.
 - `/permission`: switch the permission preset.
-- `/new`, `/model`, `/features`: new chat, choose model, all features.
+- `/new`, `/model`, `/features`: new chat, choose model, remote work.
 
 ## Steer or stop the AI while it works
 
@@ -76,11 +67,11 @@ Question cards: pick an answer, or tap **Other answer** to write your own, then 
 
 Approval cards: check the command, files and reason, then tap **Allow once** or **Decline**.
 
-**Allow for chat** approves ordinary tool approvals for the rest of this chat, including requests already waiting. **Auto-approving** appears above the composer; tap it to turn it off. Approvals are asked again after the app restarts. A chat with **Full access** or **Auto review** also shows a capsule above the composer; tap it to change the chat's permissions. To skip approvals in all new chats on this phone's engine, set the new-chat default to **Full access** under Permissions in [Settings](10-settings.md).
+**Allow for chat** approves ordinary tool approvals for the rest of this chat, including requests already waiting. **Auto-approving** appears above the composer; tap it to turn it off. Approvals are asked again after the app restarts. A chat with **Full access** or **Auto review** also shows a capsule above the composer; tap it to change the chat's permissions. Configure new-chat permissions using the options the current host provides in [Settings](10-settings.md).
 
 ### Separate authorization for scheduled tasks
 
-With the patched bundled engine, creating a task or changing its name, instructions or timing requires a separate confirmation. The question shows the complete instructions, rule, time zone and resolved trigger time. Review them, select "授权 / Authorize", then submit. Full access, Auto review and chat-wide auto-approval cannot replace this confirmation. While saving in the task editor, the confirmation appears there; tasks requested in a chat are confirmed in that chat.
+On a host that supports separate authorization, creating a task or changing its name, instructions or timing requires a separate confirmation. The question shows the complete instructions, rule, time zone and resolved trigger time. Review them, select "授权 / Authorize", then submit. Full access, Auto review and chat-wide auto-approval cannot replace this confirmation. While saving in the task editor, the confirmation appears there; tasks requested in a chat are confirmed in that chat.
 
 Rejection, no answer, a two-minute authorization timeout or an unavailable confirmation interface does not save the change. A trigger time that has already passed must be proposed and confirmed again. A rejected edit leaves the existing task unchanged. Cancelling a save, leaving the editor or switching hosts attempts to reject that page's outstanding requests; it cannot undo an operation another client already confirmed first.
 
@@ -97,9 +88,9 @@ Touch and hold the text of your sent message, then tap **Edit and resend** in th
 - **Regenerate** works on the last reply of the chat and resends right away. It's unavailable while the AI replies, while messages are steered or queued, or when the question had files attached.
 - **Edit and resend** needs attachments added again.
 
-## All features
+## Remote work
 
-The round button at the bottom of the chat list opens **All features**, with features including: chat details, files the AI produced, files, the terminal, background tasks, skills, subagents, schedules and more. See [All features](14-all-features.md).
+The round button at the bottom of the chat list opens **Remote work**, with features including: chat details, files the AI produced, files, the terminal, background tasks, skills, subagents, schedules and more. See [Remote work](14-all-features.md).
 
 ## Organize the chat list
 

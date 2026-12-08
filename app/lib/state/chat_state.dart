@@ -13,7 +13,7 @@ import 'chat_error_text.dart';
 import 'connection_state.dart';
 import 'hosts_state.dart';
 import 'models_state.dart';
-import 'notify_state.dart' show callChatProvider, viewedChatProvider;
+import 'notify_state.dart' show viewedChatProvider;
 import 'run_pulse.dart';
 import 'sessions_state.dart';
 
@@ -644,16 +644,9 @@ class ChatController extends Notifier<ChatState> {
     if (_sameClock) {
       _quiet = false;
     } else {
-      final onScreen = viewedChatProvider.select(
-        (target) => target?.host == host && target?.sessionId == sessionId,
-      );
-      final inCall = callChatProvider.select(
-        (target) => target?.host == host && target?.sessionId == sessionId,
-      );
-      bool liveNeeded() => ref.read(onScreen) || ref.read(inCall);
-      _onScreen(liveNeeded(), building: true);
-      ref.listen(onScreen, (_, _) => _onScreen(liveNeeded()));
-      ref.listen(inCall, (_, _) => _onScreen(liveNeeded()));
+      final onScreen = viewedChatProvider.select((target) => target?.host == host && target?.sessionId == sessionId);
+      _onScreen(ref.read(onScreen), building: true);
+      ref.listen(onScreen, (_, next) => _onScreen(next));
     }
     // Token speed and compaction for the activity pill (see run_pulse.dart).
     final pulse = ref.watch(runPulseProvider(sessionId));
@@ -682,7 +675,7 @@ class ChatController extends Notifier<ChatState> {
   /// the conversation has been out of sight for [quietAfter], a running turn
   /// follows without them (durable events, approvals and turn ends still
   /// arrive); viewing it again takes them up from a fresh snapshot. The
-  /// viewed-chat owner includes an active voice call and route visibility.
+  /// viewed-chat owner follows route visibility.
   bool _quiet = false;
 
   void _onScreen(bool onScreen, {bool building = false}) {
@@ -1805,6 +1798,7 @@ class ChatController extends Notifier<ChatState> {
     void done() {
       if (!settled.isCompleted) settled.complete();
     }
+
     final unlisten = listenSelf((_, next) {
       if (!next.stopping) done();
     });
@@ -1863,6 +1857,7 @@ class ChatController extends Notifier<ChatState> {
       undispose();
       lease.close();
     }
+
     void check() {
       scheduled = false;
       if (closed) return;
@@ -1871,13 +1866,14 @@ class ChatController extends Notifier<ChatState> {
         return;
       }
       if (!state.controlReady) return;
-      final echo = events.whereType<UserMessageEvent>().where(
-        (e) => e.isHumanPrompt && !e.message.source.raw.containsKey('principal') && e.requestId == requestId,
-      ).firstOrNull;
+      final echo = events
+          .whereType<UserMessageEvent>()
+          .where((e) => e.isHumanPrompt && !e.message.source.raw.containsKey('principal') && e.requestId == requestId)
+          .firstOrNull;
       if (echo != null) {
-        final turn = state.turns.reversed.where(
-          (t) => t.startSeq <= echo.seq && (t.endSeq == null || echo.seq <= t.endSeq!),
-        ).firstOrNull;
+        final turn = state.turns.reversed
+            .where((t) => t.startSeq <= echo.seq && (t.endSeq == null || echo.seq <= t.endSeq!))
+            .firstOrNull;
         if (turn == null) return;
         if (turn.running && state.runningTurn?.turn == turn.turn && !state.stopping) {
           unawaited(_stop(_ChatOperation(owner, client, _syncScope), failure: appL10n.stateChatStopFailed));
@@ -1892,11 +1888,14 @@ class ChatController extends Notifier<ChatState> {
       }
       if (pending != null && pending.inboxId != null && pending.inboxId != lastSlot) {
         lastSlot = pending.inboxId;
-        unawaited(withdrawQueued(pending).then((ok) {
-          if (ok) close(); // A concurrent claim will instead arrive as an echo.
-        }));
+        unawaited(
+          withdrawQueued(pending).then((ok) {
+            if (ok) close(); // A concurrent claim will instead arrive as an echo.
+          }),
+        );
       }
     }
+
     unlisten = listenSelf((_, _) {
       if (!scheduled && !closed) {
         scheduled = true;

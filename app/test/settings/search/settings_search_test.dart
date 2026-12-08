@@ -11,6 +11,7 @@ import 'package:dsh_app/state/ask_ai.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/features/feature_catalog.dart';
 import 'package:dsh_app/ui/settings/index/spot_anchor.dart';
 import 'package:dsh_app/ui/settings/index/spots.dart';
@@ -24,7 +25,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../phone/support.dart' show FixedActiveHost, FixedHosts;
+import '../host_support.dart' show FixedActiveHost, FixedHosts;
 import '../../shell/golden_harness.dart';
 
 final _zh = lookupL10n(AppLocale.zhCN);
@@ -102,23 +103,28 @@ void main() {
           hit.spot?.id,
       ];
       expect(ids('桌面宠物'), contains(Spots.petOutsideApp.id));
-      expect(ids('悬浮窗里显示'), isNot(contains(Spots.petOverlayShows.id)));
+      expect(ids('悬浮窗里显示'), isNot(contains('pet-overlay-shows')));
     });
 
-    test('Android system commands find the phone page, not the engine shell', () {
-      final androidShell = SettingsIndex.entry(SettingsPageId.phoneAndroidShell);
-      for (final query in ['Android Shell', '系统命令', 'system-command']) {
-        expect(_search(query).first.spot, androidShell, reason: query);
+    test('removed device and speech features cannot be found in either language', () {
+      for (final query in [
+        'Android Shell',
+        '手机操控',
+        'phone control',
+        '无障碍',
+        '语音通话',
+        'voice call',
+        '朗读',
+        'TTS',
+        '伙伴小屋',
+        'companion cabin',
+      ]) {
+        expect(_search(query), isEmpty, reason: query);
       }
       expect(_search('bash').first.spot, SettingsIndex.entry(SettingsPageId.shell));
-    });
-
-    test('「始终允许」 finds the always-allow page', () {
-      final alwaysAllow = SettingsIndex.entry(SettingsPageId.phoneAlwaysAllow);
-      for (final query in ['始终允许', 'always allow']) {
-        expect(_ids(query).first, alwaysAllow.id, reason: query);
+      for (final query in ['Relay', 'P2P', 'TURN']) {
+        expect(_ids(query), contains(SettingsIndex.entry(SettingsPageId.remote).id));
       }
-      expect(_ids('不再询问'), contains(alwaysAllow.id));
     });
 
     test('lower case, full width folded, spaces dropped', () {
@@ -149,7 +155,10 @@ void main() {
       expect(hit.spot, SettingsIndex.entry(SettingsPageId.background));
       expect(hit.synonym, '保活');
       expect(_search('后台保活').first.spot, SettingsIndex.entry(SettingsPageId.background));
-      final title = _search('后台运行').first;
+      final legacy = _search('后台运行').first;
+      expect(legacy.spot, SettingsIndex.entry(SettingsPageId.background));
+      expect(legacy.synonym, '后台运行');
+      final title = _search(_zh.hubBackgroundTitle).first;
       expect(title.spot, SettingsIndex.entry(SettingsPageId.background));
       expect(title.synonym, isNull);
     });
@@ -211,10 +220,15 @@ void main() {
       for (final word in SettingsSearchPage.suggestions(_zh)) {
         expect(find.text(word), findsOneWidget);
       }
-      await tester.tap(find.text('深色模式'));
+      await tester.tap(find.text(_zh.searchSuggestRemote));
       await tester.pumpAndSettle();
-      expect(find.textContaining('外观'), findsWidgets);
-      expect(find.text('设置 › 外观 › 主题'), findsOneWidget);
+      expect(find.textContaining(_zh.commonRemoteHost), findsWidgets);
+      final remote = find.widgetWithText(ListPageRow, _zh.commonRemoteHost);
+      expect(remote, findsOneWidget);
+      expect(
+        find.descendant(of: remote, matching: find.text('设置 › ${_zh.hubGroupWork} › ${_zh.commonRemoteHost}')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a synonym hit names the synonym after the title', (tester) async {
@@ -253,19 +267,20 @@ void main() {
       expect(find.text('最近'), findsOneWidget);
       await tester.tap(find.text('保活'));
       await tester.pumpAndSettle();
-      expect(find.text('后台运行 · 保活'), findsOneWidget);
+      expect(find.text('${_zh.hubBackgroundTitle} · 保活'), findsOneWidget);
     });
 
-    testWidgets('a row that isn\'t there right now says why', (tester) async {
+    testWidgets('removed local-only preferences have no search result', (tester) async {
       await _pumpSearch(tester, overrides: _overrides(host: const HostRef.ssh('lab')));
       await _type(tester, '个人偏好');
-      expect(find.text('连接本机时可用'), findsOneWidget);
+      expect(find.text(_zh.searchNoResults), findsOneWidget);
+      expect(find.text('连接本机时可用'), findsNothing);
     });
 
     testWidgets('nothing found: 问 AI with the question as typed, into a new chat', (tester) async {
       await _pumpSearch(tester);
       await _type(tester, '怎么把对话导出成 PDF');
-      expect(find.text('没有找到相关设置'), findsOneWidget);
+      expect(find.text(_zh.searchNoResults), findsOneWidget);
       await tester.tap(find.text('问 AI：「怎么把对话导出成 PDF」'));
       await tester.pumpAndSettle();
       expect(_container(tester).read(composeInboxProvider).single.text, '/dsh-go-guide 怎么把对话导出成 PDF');
@@ -274,7 +289,7 @@ void main() {
     testWidgets('no 问 AI in 网页模式', (tester) async {
       await _pumpSearch(tester, overrides: [..._overrides(), askAiAvailableProvider.overrideWithValue(false)]);
       await _type(tester, '怎么把对话导出成 PDF');
-      expect(find.text('没有找到相关设置'), findsOneWidget);
+      expect(find.text(_zh.searchNoResults), findsOneWidget);
       expect(find.textContaining('问 AI'), findsNothing);
     });
 
@@ -287,25 +302,15 @@ void main() {
       }
     });
 
-    testWidgets('on HarmonyOS: what only Android has says so, a typo stays a typo', (tester) async {
+    testWidgets('removed phone functions stay absent on HarmonyOS', (tester) async {
       await _pumpSearch(tester, overrides: [..._overrides(), operatingSystemProvider.overrideWithValue('ohos')]);
-      for (final q in ['悬浮窗', '无障碍', '电池优化']) {
+      for (final q in ['手机操控', 'phone control', '无障碍', 'TTS']) {
         await _type(tester, q);
-        expect(find.text(_zh.harmonySearchUnavailable), findsOneWidget, reason: q);
-        expect(find.text('没有找到相关设置'), findsNothing, reason: q);
-      }
-      // 手机操控 by its old name finds what stands in for it there.
-      for (final q in ['手机操控', 'phone control']) {
-        await _type(tester, q);
+        expect(find.text(_zh.searchNoResults), findsOneWidget, reason: q);
         expect(find.text(_zh.harmonySearchUnavailable), findsNothing, reason: q);
-        expect(find.textContaining(_zh.systemActionsTitle, findRichText: true), findsWidgets, reason: q);
       }
-      await _type(tester, '怎么把对话导出成 PDF');
-      expect(find.text('没有找到相关设置'), findsOneWidget);
-      expect(find.text(_zh.harmonySearchUnavailable), findsNothing);
-      await _type(tester, '后台运行');
-      expect(find.text('没有找到相关设置'), findsNothing);
-      expect(find.text(_zh.harmonySearchUnavailable), findsNothing);
+      await _type(tester, _zh.hubBackgroundTitle);
+      expect(find.text(_zh.searchNoResults), findsNothing);
     });
 
     testWidgets('on HarmonyOS: the progress notification is listed by its own name', (tester) async {
@@ -317,13 +322,13 @@ void main() {
 
     testWidgets('on Android: those words find their pages, and it never says so', (tester) async {
       await _pumpSearch(tester, overrides: [..._overrides(), operatingSystemProvider.overrideWithValue('android')]);
-      for (final q in ['悬浮窗', '手机操控', '无障碍', 'phone control', '电池优化']) {
+      for (final q in ['悬浮窗', '电池优化', '语音输入', '远程主机']) {
         await _type(tester, q);
-        expect(find.text('没有找到相关设置'), findsNothing, reason: q);
+        expect(find.text(_zh.searchNoResults), findsNothing, reason: q);
         expect(find.text(_zh.harmonySearchUnavailable), findsNothing, reason: q);
       }
       await _type(tester, '怎么把对话导出成 PDF');
-      expect(find.text('没有找到相关设置'), findsOneWidget);
+      expect(find.text(_zh.searchNoResults), findsOneWidget);
       expect(find.text(_zh.harmonySearchUnavailable), findsNothing);
     });
   });

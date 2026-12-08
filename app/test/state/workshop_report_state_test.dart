@@ -12,7 +12,7 @@ import 'workshop_personal_test_support.dart';
 void main() {
   test('report sends one explicit attempt, retains the id and works while uploads are disabled', () async {
     final client = PersonalClient()
-      ..value = WorkshopCapabilities.fromJson(workshopCaps(account: authAccount.toString(), uploads: false, companion: false));
+      ..value = WorkshopCapabilities.fromJson(workshopCaps(account: authAccount.toString(), uploads: false));
     final harness = personalHarness(client);
     try {
       await authReady(harness.container);

@@ -11,13 +11,13 @@ Tap the capsule for the list: a lineage tree, each row naming the task and its s
 ## Finding subagents
 
 - The chat header capsule: the team when Agent Teams is on, otherwise the number of subagents sent.
-- **Subagents** in All features: opens this chat's **Chat details** on the subagents tab.
+- **Subagents** in Remote work: opens this chat's **Chat details** on the subagents tab.
 
 <!-- nav: chatChats,catalogAllFeatures,catalogSubagents -->
-`Chats › All features › Subagents`
+`Chats › Remote work › Subagents`
 
 <!-- nav: chatChats,catalogAllFeatures,catalogChatDetails -->
-`Chats › All features › Chat details`
+`Chats › Remote work › Chat details`
 
 ## Moving between a parent and its subagents
 
@@ -28,7 +28,7 @@ A subagent conversation is titled with the task its parent gave it; the top-left
 A team lets several agents in one lead chat share the work: they share a task board that records who does what and how far along it is.
 
 <!-- nav: chatChats,catalogAllFeatures,catalogAgentTeam -->
-`Chats › All features › Agent team`
+`Chats › Remote work › Agent team`
 
 [Open](dshgo://open/agent-team)
 

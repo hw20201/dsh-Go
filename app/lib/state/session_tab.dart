@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 
 /// The tabs of 对话详情.
 enum SessionTab {
+  overview,
   trajectory,
   changes,
   files,
@@ -19,6 +20,7 @@ enum SessionTab {
   plugins;
 
   String get label => switch (this) {
+    SessionTab.overview => appL10n.shellPanelOverview,
     SessionTab.trajectory => appL10n.hubTabTrajectory,
     SessionTab.changes => appL10n.hubTabChanges,
     SessionTab.files => appL10n.hubTabFiles,

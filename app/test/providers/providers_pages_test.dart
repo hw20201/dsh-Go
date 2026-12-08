@@ -9,6 +9,7 @@ import 'package:dsh_app/ui/common/page_hero.dart';
 import 'package:dsh_app/ui/common/status_chip.dart';
 import 'package:dsh_app/ui/providers/provider_detail_page.dart';
 import 'package:dsh_app/ui/providers/provider_form_page.dart';
+import 'package:dsh_app/ui/providers/provider_user_agent.dart';
 import 'package:dsh_app/ui/providers/provider_widgets.dart' show Monogram;
 import 'package:dsh_app/ui/providers/providers_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
@@ -33,6 +34,13 @@ Future<void> _pump(WidgetTester tester, Widget home, List<Override> overrides) a
 }
 
 void main() {
+  testWidgets('offline UA status waits for a Host without suggesting an extension', (tester) async {
+    await _pump(tester, const Scaffold(body: ProviderUserAgentStatus()), providerOverrides(null));
+    expect(find.text('等待引擎连接'), findsOneWidget);
+    expect(find.textContaining('请安装匹配的主机 UA 扩展'), findsNothing);
+    expect(find.text('重试'), findsNothing);
+  });
+
   testWidgets('the settings hub has a 模型 row in AI', (tester) async {
     await _pump(tester, const SettingsScreen(), providerOverrides(sampleBackend()));
     await tester.scrollUntilVisible(find.text('模型'), 200);
@@ -172,6 +180,18 @@ void main() {
       await tester.tap(find.text('测试连接'));
       await settle(tester);
       expect(find.text('连不上这个地址，检查 Base URL 和网络'), findsOneWidget);
+    });
+
+    testWidgets('detail shows effective UA from the Host and refreshes a failed read', (tester) async {
+      final backend = sampleBackend()..supportsUserAgent = true;
+      backend.userAgentError = StateError('raw-secret');
+      await _pump(tester, const ProviderDetailPage(providerId: 'custom-mygw'), providerOverrides(backend));
+      expect(find.text('无法读取这台主机的 UA 支持情况，请重试。'), findsOneWidget);
+      expect(find.textContaining('raw-secret'), findsNothing);
+      backend.userAgentError = null;
+      await tester.tap(find.text('User-Agent'));
+      await settle(tester);
+      expect(find.text('deepseek-harness/test\n使用主机默认 UA'), findsOneWidget);
     });
 
     testWidgets('delete asks first, then removes the route and its key', (tester) async {

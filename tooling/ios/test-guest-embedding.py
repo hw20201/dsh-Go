@@ -34,10 +34,16 @@ class GuestEmbedding(unittest.TestCase):
             file = self.root / path
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text('fixture\n')
-        for name in ('actions.mjs', 'bridge.mjs', 'plugin.mjs', 'descriptions.mjs', 'catalog.json'):
+        for name in ('bridge.mjs', 'plugin.mjs'):
             file = self.root / 'runtime/ios/phone' / name
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text('fixture\n')
+        for domain, names in [('browser', ('actions.mjs', 'catalog.json', 'agent.js')),
+                              ('system', ('actions.mjs', 'results.mjs', 'catalog.json'))]:
+            for name in names:
+                file = self.root / 'runtime/ios' / domain / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text('retained tool fixture\n')
         for slice_name in ('ios-arm64', 'ios-arm64-simulator'):
             framework = self.engine / 'NodeMobile.xcframework' / slice_name / 'NodeMobile.framework'
             framework.mkdir(parents=True)
@@ -79,6 +85,10 @@ printf '%s' "$1" >"$2/DshGuestBridge.framework/DshGuestBridge"
                 stale_owner = stale.parent.parent / 'DshGuestBridge.framework/old.node'
                 stale_owner.parent.mkdir(parents=True)
                 stale_owner.write_text('stale owner code')
+                stale_phone = self.root / 'products' / sdk / 'Runner.app/dsh-runtime/phone'
+                stale_phone.mkdir(parents=True)
+                for name in ('actions.mjs', 'descriptions.mjs', 'catalog.json'):
+                    (stale_phone / name).write_text('retired phone executor')
                 result, app = self.run_embed(sdk)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 guest = app / 'Frameworks/DshGuest.framework'
@@ -90,6 +100,11 @@ printf '%s' "$1" >"$2/DshGuestBridge.framework/DshGuestBridge"
                 self.assertEqual(owner.read_text(), sdk)
                 self.assertTrue((app / 'dsh-runtime/runtime.zip').is_file())
                 self.assertFalse((app / 'dsh-runtime/DshGuest').exists())
+                self.assertEqual({file.name for file in (app / 'dsh-runtime/phone').iterdir()},
+                                 {'plugin.mjs', 'bridge.mjs'})
+                for relative in ('browser/actions.mjs', 'browser/catalog.json', 'browser/agent.js',
+                                 'system/actions.mjs', 'system/results.mjs', 'system/catalog.json'):
+                    self.assertTrue((app / 'dsh-runtime' / relative).is_file(), relative)
 
     def test_guest_compile_failure_stops_the_embed_phase(self):
         (self.root / 'fail-guest').touch()

@@ -19,6 +19,7 @@
 library;
 
 import 'background_session_read.dart';
+import 'errors.dart';
 import 'features_api.dart';
 import 'json.dart';
 import 'session_api.dart';
@@ -493,7 +494,44 @@ class ConfigurableProvider {
   final String? error;
 }
 
+/// User-Agent values reported by the Host for model requests.
+class ProviderUserAgentInfo {
+  const ProviderUserAgentInfo({required this.effectiveUserAgent, this.configuredUserAgent});
+
+  /// The value the Host sends, including an intentionally empty string.
+  final String effectiveUserAgent;
+
+  /// The route override, or null when the Host uses its default.
+  final String? configuredUserAgent;
+}
+
 extension ProvidersApi on DshClient {
+  /// `providerUserAgent/describe`: the effective model-request User-Agent for
+  /// [provider], or the Host default when omitted. Null means the endpoint is
+  /// missing or explicitly reports `supported: false`. Other failures surface.
+  Future<ProviderUserAgentInfo?> providerUserAgent({String? provider}) async {
+    final Object? value;
+    try {
+      value = await rpc.call('providerUserAgent/describe', {'provider': ?provider});
+    } on DshHttpException catch (error) {
+      if (error.statusCode != 404) rethrow;
+      return null;
+    } on DshRemoteException catch (error) {
+      if (!const {'gateway/method-unavailable', 'gateway/invocation-unavailable'}.contains(error.code)) {
+        rethrow;
+      }
+      return null;
+    }
+    final map = asMap(value);
+    if (map?['supported'] == false) return null;
+    final effective = asString(map?['effectiveUserAgent']);
+    final configured = map?['configuredUserAgent'];
+    if (map?['supported'] != true || effective == null || (configured != null && configured is! String)) {
+      throw const DshProtocolException('providerUserAgent/describe: invalid User-Agent description');
+    }
+    return ProviderUserAgentInfo(effectiveUserAgent: effective, configuredUserAgent: asString(configured));
+  }
+
   /// The pi-ai section (`settings/describe`); null when the Host does not
   /// mount the adapter.
   Future<ProviderSettings?> providerSettings() async {

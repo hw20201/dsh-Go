@@ -31,20 +31,8 @@ enum AskAiTopic {
   /// 设置 › 关于 › 使用帮助.
   overview,
 
-  /// 手机操控's page and the disclosure before it is turned on.
-  phoneControl,
-
-  /// 确认方式 › 始终免确认.
-  phoneAlways,
-
-  /// 应用名单: letting DSH into a banking app, or skipping its step checks.
-  appRules,
-
-  /// 自动执行命令 and the 完全权限 preset.
+  /// The 完全权限 preset.
   fullAccess,
-
-  /// 访问手机文件.
-  phoneFiles,
 
   /// The approval card's 本对话都允许.
   allowForChat,
@@ -57,11 +45,7 @@ enum AskAiTopic {
 
   String get question => switch (this) {
     overview => appL10n.askAiQuestionOverview,
-    phoneControl => appL10n.askAiQuestionPhoneControl,
-    phoneAlways => appL10n.askAiQuestionPhoneAlways,
-    appRules => appL10n.askAiQuestionAppRules,
     fullAccess => appL10n.askAiQuestionFullAccess,
-    phoneFiles => appL10n.askAiQuestionPhoneFiles,
     allowForChat => appL10n.askAiQuestionAllowForChat,
     plugins => appL10n.askAiQuestionPlugins,
     remote => appL10n.askAiQuestionRemote,
@@ -69,8 +53,7 @@ enum AskAiTopic {
 
   /// The page of `docs/guide/<lang>/` that answers [question].
   String get guidePage => switch (this) {
-    overview || fullAccess || phoneFiles => '10-settings',
-    phoneControl || phoneAlways || appRules => '04-phone-control',
+    overview || fullAccess => '10-settings',
     allowForChat => '01-chat',
     plugins => '08-plugins',
     remote => '03-engine-hosts',
@@ -102,12 +85,12 @@ typedef GuidePageReader = Future<String> Function(String asset);
 
 final guidePageReaderProvider = Provider<GuidePageReader>((ref) => rootBundle.loadString);
 
-/// The asset of a guide [page] (`04-phone-control`): flat in the skill's
+/// The asset of a guide [page] (`03-engine-hosts`): flat in the skill's
 /// asset folder, prefixed with the language (tool/guide_sync.py).
 String guidePageAsset(String page, {required bool english}) =>
     'assets/skills/$guideSkillName/${english ? 'en' : 'zh'}-$page.md';
 
-/// The attachment's name: `dsh-go-guide-phone-control.md`.
+/// The attachment's name: `dsh-go-guide-engine-hosts.md`.
 String guideAttachmentName(String page) => '$guideSkillName-${page.replaceFirst(RegExp(r'^\d+-'), '')}.md';
 
 /// The guide page a question of the person's own (typed into settings

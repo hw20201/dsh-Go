@@ -207,7 +207,6 @@ class _AuthorKnockTileState extends ConsumerState<_AuthorKnockTile> {
       await notifier.ready;
       final signals = await notifier.readAmbientSignals();
       notifier.unlockFromKnocks(
-        hasCompanion: signals.hasCompanion,
         hasRemoteHost: signals.hasRemoteHost,
       );
       if (mounted) {

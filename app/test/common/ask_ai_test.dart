@@ -1,7 +1,7 @@
 // 「问 AI」 (state/ask_ai.dart, ui/common/ask_ai.dart): what goes into the new
 // conversation's composer on each kind of host, that every entry closes the
 // pages above the chat and queues its own question, that the bar key mirrors
-// the back key, and that 网页模式 shows no entry at all.
+// the back key, and that unavailable help shows no entry at all.
 
 import 'dart:convert';
 import 'dart:io';
@@ -11,11 +11,11 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/ask_ai.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/state/features_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/ui/common/ask_ai.dart';
-import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/common/risk_notice.dart';
 import 'package:dsh_app/ui/features/permission_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
@@ -29,15 +29,14 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../phone/support.dart' show FixedActiveHost;
+import '../settings/host_support.dart' show FixedActiveHost;
 import '../plugins/support/fake_plugin_host.dart';
 import '../shell/golden_harness.dart';
 
 /// The bundled guide pages, as a map (tests don't read the asset bundle).
 Future<String> _pages(String asset) async => switch (asset) {
-  'assets/skills/dsh-go-guide/zh-04-phone-control.md' => '# 手机操控\n让 DSH 看屏幕。',
-  'assets/skills/dsh-go-guide/en-04-phone-control.md' => '# Phone control\nLet DSH read the screen.',
-  'assets/skills/dsh-go-guide/zh-03-engine-hosts.md' => '# 本机引擎与远程主机',
+  'assets/skills/dsh-go-guide/en-03-engine-hosts.md' => '# Remote hosts\nConnect your computer.',
+  'assets/skills/dsh-go-guide/zh-03-engine-hosts.md' => '# 远程主机',
   _ => throw StateError('no asset $asset'),
 };
 
@@ -55,30 +54,25 @@ void main() {
     });
 
     test("this phone's engine: the skill's /name and the question", () async {
-      final request = await askAiRequest(AskAiTopic.phoneControl, route: GuideRoute.skill, read: _pages);
-      expect(request.text, '/dsh-go-guide 手机操控是怎么工作的？有什么风险？');
+      final request = await askAiRequest(AskAiTopic.remote, route: GuideRoute.skill, read: _pages);
+      expect(request.text, '/dsh-go-guide 怎么连接自己的电脑或服务器？主机和工作区该怎么选择？');
       expect(request.attachments, isEmpty);
       expect(request.note, isNull);
     });
 
     test('a remote host that takes files: the matching guide page rides along', () async {
-      final request = await askAiRequest(AskAiTopic.phoneControl, route: GuideRoute.attachment, read: _pages);
-      expect(request.text, '关于 DSH Go App：手机操控是怎么工作的？有什么风险？\n请按附件里的使用说明回答。');
+      final request = await askAiRequest(AskAiTopic.remote, route: GuideRoute.attachment, read: _pages);
+      expect(request.text, '关于 DSH Go App：怎么连接自己的电脑或服务器？主机和工作区该怎么选择？\n请按附件里的使用说明回答。');
       final file = request.attachments.single;
-      expect(file.name, 'dsh-go-guide-phone-control.md');
+      expect(file.name, 'dsh-go-guide-engine-hosts.md');
       expect(file.isImage, isFalse);
-      expect(utf8.decode(file.bytes), '# 手机操控\n让 DSH 看屏幕。');
+      expect(utf8.decode(file.bytes), '# 远程主机');
       expect(request.note, isNull);
     });
 
     test('English picks the English page', () async {
-      final request = await askAiRequest(
-        AskAiTopic.phoneControl,
-        route: GuideRoute.attachment,
-        read: _pages,
-        english: true,
-      );
-      expect(utf8.decode(request.attachments.single.bytes), startsWith('# Phone control'));
+      final request = await askAiRequest(AskAiTopic.remote, route: GuideRoute.attachment, read: _pages, english: true);
+      expect(utf8.decode(request.attachments.single.bytes), startsWith('# Remote hosts'));
     });
 
     test('a host without files, or a page that cannot be read: the question and a note', () async {
@@ -179,7 +173,7 @@ void main() {
       expect(request.note, isNotNull);
     });
 
-    testWidgets('not in 网页模式', (tester) async {
+    testWidgets('not when help is unavailable', (tester) async {
       await pumpPage(tester, overrides: [askAiAvailableProvider.overrideWithValue(false)]);
       expect(find.byTooltip('问 AI'), findsNothing);
       // The title stays centred on the bar.
@@ -223,10 +217,9 @@ void main() {
       expect(_container(tester).read(composeInboxProvider).single.text, '/dsh-go-guide DSH Go 能做什么？我该从哪里开始？');
     });
 
-    testWidgets('使用帮助 is not there in 网页模式', (tester) async {
+    testWidgets('使用帮助 is absent when guided questions are unavailable', (tester) async {
       await pumpSettings(tester, overrides: [askAiAvailableProvider.overrideWithValue(false)]);
-      // Fork: the '社区' tile is gone with community/workshop; the 关于 tile
-      // in the same 帮助与关于 section is the landmark now.
+      // The about row remains reachable while guided questions are unavailable.
       await tester.scrollUntilVisible(find.text('关于 DSH Go'), 300, scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(SettingsTile, '关于 DSH Go'), findsOneWidget);
@@ -237,28 +230,47 @@ void main() {
   group('权限', () {
     late FakePluginCarrier carrier;
     late DshClient client;
+    late String defaultPreset;
+    late int revision;
 
     setUp(() {
       carrier = FakePluginCarrier();
       client = DshClient.withCarrier(carrier);
+      defaultPreset = 'workspace-write';
+      revision = 7;
       const options = [
         {'value': 'workspace-write', 'name': 'workspace-write'},
         {'value': 'danger-full-access', 'name': 'danger-full-access'},
       ];
+      Map<String, Object?> permissionSection() => {
+        'ns': 'permission',
+        'value': {'defaultPreset': defaultPreset},
+        'revision': revision,
+      };
       carrier.handlers['settings/describe'] = (_) => {
         'writable': true,
-        'namespaces': [
-          {
-            'ns': 'permission',
-            'value': {'defaultPreset': 'workspace-write'},
-            'revision': 7,
-          },
-        ],
+        'namespaces': [permissionSection()],
+      };
+      carrier.handlers['settings/mutate'] = (args) {
+        expect(args, {
+          'ns': 'permission',
+          'ops': [
+            {
+              'op': 'set',
+              'path': ['defaultPreset'],
+              'value': 'danger-full-access',
+            },
+          ],
+          'expectedRevision': revision,
+        });
+        defaultPreset = 'danger-full-access';
+        revision++;
+        return permissionSection();
       };
       carrier.handlers['permissionPresets/catalog'] = (_) => {
         'options': options,
         'defaultOptions': options,
-        'defaultPreset': 'workspace-write',
+        'defaultPreset': defaultPreset,
       };
     });
     tearDown(() => client.close());
@@ -298,30 +310,28 @@ void main() {
       expect(find.text('开启完全权限？'), findsOneWidget);
       await tester.tap(find.descendant(of: find.byType(SheetHeader), matching: find.byType(SheetIconButton)));
       await tester.pumpAndSettle();
-      expect(_container(tester).read(settingsProvider).autoApproveCommands, isFalse);
+      expect(carrier.argsOf('settings/mutate'), isEmpty);
+      expect(defaultPreset, 'workspace-write');
 
       await pick();
       await tester.tap(find.byKey(const ValueKey('risk-confirm')));
       await tester.pumpAndSettle();
-      // On this phone, 完全权限 for new conversations is the app's own switch.
-      expect(_container(tester).read(settingsProvider).autoApproveCommands, isTrue);
-    });
-
-    testWidgets('访问手机文件 names what AI may touch before asking the system', (tester) async {
-      await pumpPermission(tester);
-      final row = find.widgetWithText(ListPageRow, '访问手机文件');
-      await tester.ensureVisible(row);
-      await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
-      await tester.pumpAndSettle();
-      expect(find.text('让 AI 访问手机文件？'), findsOneWidget);
-      expect(find.text('AI 能读取和修改相册、下载、文档等手机文件，引擎会重启一次。'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, '允许读写'), findsOneWidget);
-      // 问 AI from here: the switch stays off, the question goes to the chat.
-      await tester.tap(find.text('不确定？问 AI'));
-      await tester.pumpAndSettle();
+      expect(carrier.argsOf('settings/mutate'), [
+        {
+          'ns': 'permission',
+          'ops': [
+            {
+              'op': 'set',
+              'path': ['defaultPreset'],
+              'value': 'danger-full-access',
+            },
+          ],
+          'expectedRevision': 7,
+        },
+      ]);
+      expect(defaultPreset, 'danger-full-access');
       expect(find.byType(RiskNoticeSheet), findsNothing);
-      expect(_container(tester).read(composeInboxProvider).single.text, '/dsh-go-guide 「访问手机文件」打开后，AI 能读写哪些文件？怎么关掉？');
+      expect(_container(tester).read(permissionStateProvider(null)).value?.hostDefault, 'danger-full-access');
     });
   });
 

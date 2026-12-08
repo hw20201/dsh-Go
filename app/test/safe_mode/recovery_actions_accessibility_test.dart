@@ -27,11 +27,11 @@ void main() {
                   child: Padding(
                     padding: const EdgeInsets.all(32),
                     child: RecoveryActions(
-                      primaryLabel: appL10n.phoneFailureRestore,
+                      primaryLabel: appL10n.commonStop,
                       onPrimary: () {},
                       secondary: [
                         (label: appL10n.phoneFailureEnterSafe, onPressed: () {}),
-                        (label: appL10n.phoneFailureStartNormal, onPressed: () {}),
+                        (label: appL10n.catalogCordisRemove, onPressed: () {}),
                       ],
                       onLog: () {},
                       onExport: () {},

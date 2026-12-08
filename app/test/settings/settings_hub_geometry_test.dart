@@ -15,7 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../phone/support.dart' show FixedActiveHost, FixedHosts;
+import 'host_support.dart' show FixedActiveHost, FixedHosts;
 import '../shell/golden_harness.dart';
 
 const _tol = 0.6;
@@ -24,7 +24,7 @@ const _width = 390.0;
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('six groups on one grid', (tester) async {
+  testWidgets('three remote settings groups on one grid', (tester) async {
     tester.view.devicePixelRatio = 2;
     tester.view.physicalSize = const Size(_width * 2, 2600 * 2);
     addTearDown(tester.view.reset);
@@ -45,7 +45,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final sections = tester.widgetList<SettingsSection>(find.byType(SettingsSection)).toList();
-    expect([for (final s in sections) s.title], ['AI', '能力', '外观', '通用', '主机', '帮助与关于']);
+    expect(
+      [for (final s in sections) s.title],
+      [appL10n.hubGroupWork, appL10n.hubGroupPreferences, appL10n.hubGroupMaintenance],
+    );
 
     final capsule = tester.getRect(find.byType(SearchCapsuleButton));
     for (final section in find.byType(SettingsSection).evaluate()) {

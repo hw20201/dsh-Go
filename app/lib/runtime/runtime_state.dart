@@ -127,6 +127,9 @@ class LocalRuntimeController extends Notifier<LocalRuntimeState> {
 
   @override
   LocalRuntimeState build() {
+    if (!_bridge.supportsLocalRuntime) {
+      return const LocalRuntimeState(loaded: true, available: false);
+    }
     // Keep collecting before the log screen opens, without watching its updates.
     ref.read(localRuntimeLogsProvider);
     _sub = _bridge.events.listen(_onEvent, onError: (_) {});
@@ -279,6 +282,7 @@ class LocalRuntimeLogsController extends Notifier<List<String>> {
   List<String> build() {
     final r = ref;
     final bridge = r.read(runtimeBridgeProvider);
+    if (!bridge.supportsLocalRuntime) return const [];
     final lines = ListQueue<String>();
     final pending = ListQueue<RuntimeLogEntry>();
     var loading = true;

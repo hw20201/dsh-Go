@@ -16,7 +16,7 @@ import '../../state/hosts_state.dart';
 import '../../state/sessions_state.dart';
 import '../common/app_dialog.dart';
 import '../common/brief_notice.dart';
-import '../phone/phone_widgets.dart';
+import '../common/native_permission_widgets.dart';
 
 /// What the last process knew about the reset it asked for.
 const _receiptKey = 'engine_reset_receipt';

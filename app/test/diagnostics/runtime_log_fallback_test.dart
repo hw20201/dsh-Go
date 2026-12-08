@@ -3,6 +3,7 @@ import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/settings/diagnostics_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,11 +43,12 @@ void main() {
     final result = await c.read(collect);
     expect(result.engineLog, logs);
     final report = DiagnosticsPage.report(
-      runtime: c.read(localRuntimeProvider),
+      host: const HostRef.ssh('fixture'),
       settings: const AppSettings(),
       connection: 'test',
-      logLines: logs.length,
     );
-    expect((report['runtime'] as Map)['logLines'], 3);
+    expect(report['runtime'], isNull);
+    expect((report['host'] as Map)['kind'], 'ssh');
+    expect(report['connection'], 'test');
   });
 }

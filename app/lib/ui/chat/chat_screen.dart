@@ -17,14 +17,12 @@ import '../agents/header_agents.dart' show HeaderBack;
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../notify/chat_alerts.dart' show AlertKind, approvalText, questionText;
-import '../../speech/read_aloud.dart';
 import '../../speech/voice_cloud.dart';
 import '../../runtime/local_footprint.dart' show RuntimeMissing;
 import '../../runtime/runtime_bridge.dart' show RuntimePhase;
 import '../../runtime/runtime_state.dart' show localRuntimeProvider;
 import '../../state/android_features.dart';
 import '../../state/account_state.dart';
-import '../speech/voice_call_page.dart';
 import '../../state/streaming_asr_state.dart';
 import '../../state/streaming_pcm_state.dart';
 import '../../voice/live_words.dart';
@@ -38,7 +36,6 @@ import '../../state/chat_state.dart';
 import '../../state/commands_state.dart';
 import '../../state/compose_inbox.dart';
 import '../../state/composer_insert.dart';
-import '../../state/phone_skill_use.dart';
 import '../../state/composer_quote.dart';
 import '../../state/connection_state.dart';
 import '../../state/draft_store.dart';
@@ -118,7 +115,6 @@ import 'widgets/permission_pill.dart';
 import 'widgets/plus_panel.dart';
 import 'widgets/quote_chip.dart';
 import 'widgets/read_only_bar.dart';
-import 'widgets/phone_skill_banner.dart';
 import 'widgets/unknown_results_banner.dart';
 
 /// A turn this long lands with its full beat and chime when it finishes in the conversation on
@@ -166,7 +162,7 @@ class ChatScreen extends ConsumerStatefulWidget {
   /// Opens the sessions drawer (the shell owns the drawer).
   final VoidCallback? onOpenDrawer;
 
-  /// Opened over another page (伙伴小屋): the header's 「‹」 returns to it.
+  /// Opened over another page: the header's 「‹」 returns to it.
   final HeaderBack? back;
 
   /// False when the shell already paints the page backdrop.
@@ -192,7 +188,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (current == _routeCurrent) return;
     _routeCurrent = current;
     if (current) {
-      // A chat opened over this one (伙伴小屋's) may have changed the same draft.
+      // A chat opened over this one may have changed the same draft.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_routeCurrent) return;
         final stored = ref.read(draftStoreProvider).drafts[_draftKey];
@@ -261,7 +257,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   late final VoiceInputController _voice;
 
   /// Where [_voice] says it is on, for what waits for a quiet moment.
-  late final VoiceInputActiveController _voiceFlag;
   final _focus = FocusNode();
 
   // Keep this slash draft closed until it leaves slash input or starts again at "/".
@@ -336,51 +331,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// The open conversation's id, or `new`.
   late String _draftKey;
 
-  PreparedPhoneSkill? _preparedPhoneSkill;
-  PreparedPhoneSkill? _sendingPhoneSkill;
-  bool get _phoneSkillSending => _sendingPhoneSkill != null;
-
-  void _dropPreparedPhoneSkill() {
-    final prepared = _preparedPhoneSkill;
-    _preparedPhoneSkill = null;
-    // If send is waiting, its final source predicate will reject. If it already
-    // dispatched, only its own completion can report what was accepted.
-    if (prepared != null && !identical(prepared, _sendingPhoneSkill)) unawaited(prepared.discard());
-  }
-
-  bool _phoneSkillCurrent(PreparedPhoneSkill prepared) =>
-      mounted &&
-      identical(_preparedPhoneSkill, prepared) &&
-      prepared.origin.current(ProviderScope.containerOf(context, listen: false));
-
-  Future<void> _sendPhoneSkill() async {
-    final prepared = _preparedPhoneSkill;
-    if (prepared == null || _phoneSkillSending) return;
-    if (!_phoneSkillCurrent(prepared)) {
-      setState(_dropPreparedPhoneSkill);
-      _composerToast(appL10n.phoneSkillReplaySourceChanged);
-      return;
-    }
-    setState(() => _sendingPhoneSkill = prepared);
-    final chat = ref.read(chatProvider(prepared.origin.sessionId).notifier);
-    bool ok = false;
-    try {
-      // No ordinary input, quote or attachments are consumed. Queue rather than
-      // steer an existing turn; the final predicate runs beside client.prompt.
-      ok = await chat.send(prepared.text, mode: SendMode.queue, deliveryAllowed: () => _phoneSkillCurrent(prepared));
-    } finally {
-      if (!ok) unawaited(prepared.discard());
-      if (mounted) {
-        final showReceipt = _phoneSkillCurrent(prepared);
-        setState(() {
-          if (identical(_preparedPhoneSkill, prepared)) _preparedPhoneSkill = null;
-          if (identical(_sendingPhoneSkill, prepared)) _sendingPhoneSkill = null;
-        });
-        if (showReceipt) _composerToast(ok ? appL10n.phoneSkillReplayQueued : appL10n.phoneSkillReplaySendUncertain);
-      }
-    }
-  }
-
   void _saveDraft() => _draftStore.save(_draftKey, _input.text, _drafts);
 
   /// Attachments first: setting the text saves both.
@@ -393,12 +343,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     );
   }
 
-  void _reportVoice() => _voiceFlag.set(_voice.active);
-
   void _switchDraft(String? sessionId) {
     final key = sessionId ?? 'new';
     if (key == _draftKey) return;
-    _dropPreparedPhoneSkill();
     _draftScope = Object();
     _creating = null;
     _syncWait = null;
@@ -425,6 +372,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _voice = VoiceInputController(
       input: _input,
       bridge: ref.read(voiceBridgeProvider),
+      acquireRecording: () => ref.read(voiceInputActiveProvider.notifier).acquire(),
       mode: () async {
         final mode = await ref.read(voiceSettingsProvider.notifier).ready();
         return mounted && ref.read(harmonyLocalVoiceProvider) ? voiceModeOnHarmonyLocal(mode) : mode;
@@ -454,8 +402,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         if (mounted) ref.read(usageStatsProvider.notifier).count(UsageCount.voice);
       },
     );
-    _voiceFlag = ref.read(voiceInputActiveProvider.notifier);
-    _voice.addListener(_reportVoice);
     _draftKey = ref.read(currentSessionProvider) ?? 'new';
     _draftStore = ref.read(draftStoreProvider.notifier);
     // Start reading what earlier sessions still owe before the first send.
@@ -464,12 +410,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _showDraft(ref.read(draftStoreProvider).drafts[_draftKey]);
     _input.addListener(_saveDraft);
     ref.listenManual(currentSessionProvider, (_, next) {
-      // Another conversation: nothing of this one is read aloud any more.
-      ref.read(readAloudProvider.notifier).stop();
       _switchDraft(next);
     });
     ref.listenManual(activeConnectionProvider.select((c) => c.value?.client), (_, _) {
-      _dropPreparedPhoneSkill();
       _draftScope = Object();
       if (_creating != null || _syncWait != null) {
         setState(() {
@@ -517,19 +460,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   void _takeComposerInsert() {
     final insert = ref.read(composerInsertProvider.notifier).take();
     if (insert == null || !mounted) return;
-    if (insert.phoneSkill case final prepared?) {
-      if (!prepared.origin.current(ProviderScope.containerOf(context, listen: false)) ||
-          insert.sessionId != prepared.origin.sessionId) {
-        unawaited(prepared.discard());
-        _composerToast(appL10n.phoneSkillReplaySourceChanged);
-        return;
-      }
-      setState(() {
-        _dropPreparedPhoneSkill();
-        _preparedPhoneSkill = prepared;
-      });
-      return;
-    }
     if (ref.read(currentSessionProvider) != insert.sessionId) {
       ref.read(currentSessionProvider.notifier).select(insert.sessionId);
     }
@@ -578,7 +508,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   @override
   void dispose() {
     _toTop?.dispose();
-    _dropPreparedPhoneSkill();
     WidgetsBinding.instance.removeObserver(this);
     _endInteraction?.call();
     _endInteraction = null;
@@ -590,11 +519,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _slashDraft.dispose();
     _input.removeListener(_saveDraft);
     _mentions.dispose();
-    _voice.removeListener(_reportVoice);
     _voice.dispose();
     // The page is gone, and its dictation with it.
-    final flag = _voiceFlag;
-    scheduleMicrotask(() => flag.set(false));
     _input.dispose();
     _focus.dispose();
     _scrolledUnder.dispose();
@@ -817,8 +743,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       return;
     }
     setState(() => _drafts = const []);
-    // A new message: the reply being read aloud is old news.
-    ref.read(readAloudProvider.notifier).stop();
     _input.clear();
     // An already empty field does not notify, and the saved draft still holds the attachments.
     _saveDraft();
@@ -1171,12 +1095,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         files: canStageFiles(ref.read(activeConnectionProvider).value, ref.read(activeHostProvider)),
         sessionId: ref.read(currentSessionProvider),
         generate: ref.read(mediaPluginProvider) != MediaPluginState.absent,
-        call: true,
       );
-      if (choice is CallChoice) {
-        if (ownsDraft() && mounted) await _startCall(ownsDraft);
-        return;
-      }
       if (choice is GenerateChoice) {
         if (ownsDraft()) _enterGenerate();
         return;
@@ -1578,51 +1497,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   void _openUsage(String sessionId, ModelSelection? model) {
     final turns = ref.read(chatProvider(sessionId)).turns;
     showUsageSheet(context, sessionId: sessionId, model: model, speed: speedFigure(tracesTokensPerSecond(turns)));
-  }
-
-  /// The header's 语音通话 key: a call with the conversation on screen.
-  void _callFromHeader() {
-    Feel.tick();
-    final scope = _draftScope;
-    unawaited(_startCall(() => mounted && identical(_draftScope, scope)));
-  }
-
-  /// 「语音通话」 with this conversation (a new chat gets its conversation
-  /// with the first thing said); [ownsDraft]: still the conversation it was asked from.
-  Future<void> _startCall(bool Function() ownsDraft) async {
-    final host = ref.read(activeHostProvider);
-    // Dictation gives the microphone back first (what it heard so far goes, as on a draft switch).
-    await _voice.cancel();
-    if (!mounted || !ownsDraft() || ref.read(activeHostProvider) != host) return;
-    final sessionId = ref.read(currentSessionProvider);
-    final listed = sessionId == null ? null : ref.read(chatProvider(sessionId)).title;
-    final title = listed != null && listed.trim().isNotEmpty ? chatTitleShown(listed.trim()) : appL10n.commonNewChat;
-    // The call stays with the conversation it began in, whatever is opened meanwhile.
-    var pinned = sessionId;
-    unawaited(
-      openChatCall(
-        context,
-        title: title,
-        session: () async {
-          // Another host now: its conversation of the same id is not this call's.
-          if (!mounted || ref.read(activeHostProvider) != host) return null;
-          final id = pinned;
-          if (id == null) {
-            // Begun on the new-chat screen: another conversation opened since is not this call's.
-            if (ref.read(currentSessionProvider) != null) return null;
-            String? created;
-            final made = await _ensureSession(isCurrent: () => mounted, onCreated: (id) => created = id);
-            // Made but its picks failed to apply: still this call's, the next line retries them.
-            pinned = made ?? created;
-            return made;
-          }
-          // Picks it still owes (a failed apply on the new-chat screen) are settled before it is spoken to.
-          final owed = ref.read(owedSetupsProvider.notifier).of(host, id);
-          if (owed != null && !await _applyOwedSetup(host, id, owed, () => mounted)) return null;
-          return id;
-        },
-      ),
-    );
   }
 
   /// The stop key; what waits in the inbox goes right away (see
@@ -2112,7 +1986,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                 Feel.tick();
                                 ref.read(currentSessionProvider.notifier).select(null);
                               },
-                        onCall: isChild ? null : _callFromHeader,
                         // The title pill opens the whole session's details (on a
                         // wide window it folds and unfolds the panel beside us).
                         onTitleTap: sessionId == null
@@ -2285,14 +2158,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                 SmoothSize(
                                   duration: AppMotion.of(context, AppMotion.standard),
                                   curve: AppMotion.std,
-                                  alignment: Alignment.bottomCenter,
-                                  child: sessionId != null && !readOnly
-                                      ? PhoneSkillBanner(sessionId: sessionId, padding: const EdgeInsets.only(bottom: 8))
-                                      : const SizedBox(width: double.infinity),
-                                ),
-                                SmoothSize(
-                                  duration: AppMotion.of(context, AppMotion.standard),
-                                  curve: AppMotion.std,
                                   alignment: Alignment.bottomLeft,
                                   child: switch (pillsInCapsules ? null : composerPills) {
                                     final pill? => Padding(
@@ -2346,49 +2211,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                       visible: !running,
                                       leading: pillsInCapsules ? composerPills : null,
                                       strip: false,
-                                    ),
-                                  ),
-                                if (_preparedPhoneSkill case final prepared?)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: GlassSurface(
-                                      tier: GlassTier.card,
-                                      borderRadius: AppShape.radiusLg,
-                                      padding: const EdgeInsets.all(14),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            l10n.phoneSkillReplayReview,
-                                            style: Theme.of(context).textTheme.titleSmall,
-                                          ),
-                                          const SizedBox(height: 6),
-                                          SelectableText(
-                                            prepared.text,
-                                            style: Theme.of(context).textTheme.bodyMedium,
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Row(
-                                            mainAxisAlignment: MainAxisAlignment.end,
-                                            children: [
-                                              TextButton(
-                                                onPressed: _phoneSkillSending
-                                                    ? null
-                                                    : () => setState(_dropPreparedPhoneSkill),
-                                                child: Text(l10n.commonClose),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              FilledButton(
-                                                onPressed: _phoneSkillSending || readOnly || !connected
-                                                    ? null
-                                                    : _sendPhoneSkill,
-                                                child: Text(l10n.phoneSkillReplayQueue),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
                                     ),
                                   ),
                                 if (readOnly)

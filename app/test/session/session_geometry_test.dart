@@ -60,6 +60,46 @@ void main() {
     }
   });
 
+  for (final scale in [1.0, 1.6]) {
+    testWidgets('eight work tabs reveal a distant selection at text scale $scale', (tester) async {
+      usePhoneView(tester);
+      final controller = TabController(length: 8, vsync: const TestVSync());
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        testApp(
+          MediaQuery.withClampedTextScaling(
+            minScaleFactor: scale,
+            maxScaleFactor: scale,
+            child: Scaffold(
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: GlassSegments(
+                    controller: controller,
+                    labels: const ['信息', '文件', '改动', '进度', '上下文', '子代理', '后台', '轨迹'],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpFrames(tester, 6);
+      controller.index = 7;
+      await pumpFrames(tester, 12);
+      final viewport = tester.getRect(find.byType(GlassSegments));
+      final selected = tester.getRect(find.text('轨迹'));
+      expect(selected.left, greaterThanOrEqualTo(viewport.left));
+      expect(selected.right, lessThanOrEqualTo(viewport.right));
+      controller.index = 0;
+      await pumpFrames(tester, 12);
+      final first = tester.getRect(find.text('信息'));
+      expect(first.left, greaterThanOrEqualTo(viewport.left));
+      expect(first.right, lessThanOrEqualTo(viewport.right));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('bar: back key mirrored, title centred once collapsed', (tester) async {
     usePhoneView(tester);
     final harness = ChatHarness(session: 's1', states: {'s1': runInfoState(finished: true)});

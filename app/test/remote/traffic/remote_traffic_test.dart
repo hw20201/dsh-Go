@@ -17,7 +17,7 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
-import 'package:dsh_app/state/notify_state.dart' show callChatProvider, chatOnScreenProvider;
+import 'package:dsh_app/state/notify_state.dart' show chatOnScreenProvider;
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/shell/home_shell.dart';
 import 'package:flutter/material.dart';
@@ -206,30 +206,6 @@ void main() {
     await app.close();
   });
 
-  testWidgets('active remote voice call keeps assistant stream past quiet interval and restores quiet after hang-up', (
-    tester,
-  ) async {
-    final app = await _open(tester);
-    final container = ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
-    const host = HostRef.relay('mac', name: '家里的 Mac');
-    container.read(callChatProvider.notifier).set((host: host, sessionId: 'S0'));
-    await tester.pump();
-
-    app.meter.reset();
-    app.lifecycle([AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]);
-    await app.wait(const Duration(minutes: 1), step: const Duration(seconds: 5));
-    await app.host.runTurn('S0', () => app.wait(const Duration(seconds: 1)), steps: 4);
-    expect(app.meter.count('item session/follow:assistant-stream'), greaterThan(0));
-
-    // Ending the call while still backgrounded restores the 30 s quiet policy.
-    app.meter.reset();
-    container.read(callChatProvider.notifier).set(null);
-    await app.wait(const Duration(minutes: 1), step: const Duration(seconds: 5));
-    await app.host.runTurn('S0', () => app.wait(const Duration(seconds: 1)), steps: 4);
-    expect(app.meter.count('item session/follow:assistant-stream'), 0);
-    await app.close();
-  });
-
   testWidgets('a short trip away keeps the stream as it is', (tester) async {
     final app = await _open(tester);
     app.meter.reset();
@@ -320,20 +296,6 @@ void main() {
     expect(app.meter.count('item session/follow:assistant-stream'), greaterThan(0));
     expect(app.meter.count('open session/follow'), 0);
     expect(app.meter.count('item session/follow:snapshot'), 0);
-    await app.close();
-  });
-
-  testWidgets('a call keeps its conversation streaming when another chat is selected', (tester) async {
-    final app = await _open(tester);
-    final container = ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
-    container.read(callChatProvider.notifier).set((host: container.read(activeHostProvider), sessionId: 'S0'));
-    container.read(currentSessionProvider.notifier).select('S1');
-    await app.wait(ChatController.quietAfter + const Duration(seconds: 1));
-    app.meter.reset();
-    await app.host.runTurn('S0', () => app.wait(const Duration(seconds: 1)));
-    expect(app.meter.count('item session/follow:assistant-stream'), greaterThan(0));
-    expect(app.meter.count('open session/follow'), 0);
-    container.read(callChatProvider.notifier).set(null);
     await app.close();
   });
 

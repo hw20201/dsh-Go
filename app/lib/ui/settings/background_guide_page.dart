@@ -7,7 +7,8 @@ import '../../l10n/l10n.dart';
 import '../../remote/remote_background.dart';
 import '../../runtime/background_net.dart';
 import '../../runtime/background_protection.dart';
-import '../../runtime/runtime_state.dart';
+import '../../runtime/runtime_state.dart'
+    show batteryExemptProvider, backgroundProtectionProvider, runtimeBridgeProvider;
 import '../../state/android_features.dart';
 import '../../state/app_info.dart';
 import '../../state/notify_state.dart';
@@ -45,7 +46,7 @@ class _KeepRunningGuide extends ConsumerStatefulWidget {
 /// One maker's switch: the name it has in their settings, and the way there.
 typedef _VendorSwitch = ({String name, String key, String path});
 
-class _KeepRunningGuideState extends _ProtectionPageState<_KeepRunningGuide> {
+class _KeepRunningGuideState extends ConsumerState<_KeepRunningGuide> {
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -116,41 +117,9 @@ class _KeepRunningGuideState extends _ProtectionPageState<_KeepRunningGuide> {
     ),
   ];
 
-  Widget _androidProtectionSection(BackgroundProtection protection, {required bool readFailed}) {
-    final l10n = context.l10n;
-    final servicesOff = protection.error == 'android_background_location_services_disabled';
-    final locationIssue = switch ((protection.locationEnabled, servicesOff, protection.locationAuthorization)) {
-      (true, true, _) => l10n.backgroundProtectionLocationServicesOff,
-      (true, false, 'notDetermined') => l10n.androidBackgroundProtectionNeedsLocation,
-      (true, false, 'authorizedWhenInUse') => l10n.androidBackgroundProtectionNeedsAlways,
-      _ => null,
-    };
-    final issues = [?locationIssue, if (protection.hasError && !servicesOff) l10n.backgroundProtectionUnavailable];
-    final issue = issues.isEmpty ? null : issues.join(' · ');
-    final canOpenSettings = !readFailed && locationIssue != null && !_updating;
-    return SettingsSection(
-      title: l10n.androidBackgroundProtectionTitle,
-      footer: Text(l10n.backgroundProtectionDescription),
-      children: [
-        ..._audioAndLocationSwitches(protection, android: true),
-        SettingsTile(
-          key: const ValueKey('background-protection-status'),
-          title: l10n.backgroundProtectionStatus,
-          subtitle: readFailed ? l10n.backgroundProtectionUnavailable : _audioAndLocationStatus(protection, issue),
-          chevron: canOpenSettings,
-          onTap: canOpenSettings ? () => unawaited(_openProtectionSettings()) : null,
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final protection = ref.watch(operatingSystemProvider) == 'android'
-        ? ref.watch(backgroundProtectionProvider)
-        : const AsyncData<BackgroundProtection?>(null);
-    final actual = protection.value;
     // Null without the native side (or on error): no row.
     final exempt = ref.watch(batteryExemptProvider).value;
     final settings = ref.watch(backgroundSettingsProvider).value;
@@ -193,7 +162,6 @@ class _KeepRunningGuideState extends _ProtectionPageState<_KeepRunningGuide> {
               ),
             ],
           ),
-        if (actual != null && actual.supported) _androidProtectionSection(actual, readFailed: protection.hasError),
         if (ref.watch(operatingSystemProvider) == 'android') const _RemoteBackgroundSection(location: true),
         SettingsSection(
           title: l10n.pluginsStayOnline,
@@ -413,20 +381,13 @@ class _SuspendedPageState extends _ProtectionPageState<_SuspendedPage> {
     final system = ref.watch(notifySystemStatusProvider).value;
     // Unknown (not answered, or it couldn't tell): no value rather than a wrong one.
     final notifications = system == null || !system.native ? null : system.allOpen;
-    final longTask = ref.watch(localRuntimeProvider.select((s) => s.status.longTaskEligible));
     return AppPage.list(
       title: l10n.pluginsBackgroundTitle,
-      subtitle: Text(longTask ? l10n.harmonyBackgroundSubtitleLong : l10n.harmonyBackgroundSubtitle),
+      subtitle: Text(l10n.pluginsRemoteAlertsRequirement),
       children: [
         SettingsSection(
           title: l10n.harmonyBackgroundAway,
-          children: [
-            SettingsTile(
-              title: l10n.phoneEngineLocal,
-              subtitle: longTask ? l10n.harmonyBackgroundLocalLong : l10n.harmonyBackgroundLocal,
-            ),
-            SettingsTile(title: l10n.harmonyBackgroundRemoteTitle, subtitle: l10n.harmonyBackgroundRemote),
-          ],
+          children: [SettingsTile(title: l10n.harmonyBackgroundRemoteTitle, subtitle: l10n.harmonyBackgroundRemote)],
         ),
         if (os == 'ohos') const _RemoteBackgroundSection(),
         SettingsSection(

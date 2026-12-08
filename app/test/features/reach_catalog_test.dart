@@ -38,7 +38,13 @@ void main() {
     final items = featureSections.expand((section) => section.items).toList();
     final ids = items.map((item) => item.id).toSet();
     expect(items.where((item) => item.native == null && item.action == null), isEmpty);
-    expect(ids, isNot(contains('web')));
+    expect(
+      ids,
+      containsAll(['remote', 'workspaces', 'schedules', 'jobs', 'agent-team', 'ds-bot', 'skills', 'voice-input']),
+    );
+    for (final id in ['web', 'phone', 'system-actions', 'companion', 'voice-call', 'voice-reading']) {
+      expect(ids, isNot(contains(id)), reason: id);
+    }
     expect(ids, isNot(contains('tavern')));
     expect(ids, isNot(contains('community')));
     expect(ids, isNot(contains('forum')));

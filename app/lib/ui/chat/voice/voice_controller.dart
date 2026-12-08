@@ -19,6 +19,7 @@ import '../../../voice/live_words.dart';
 import '../../../l10n/l10n.dart';
 import '../../../speech/voice_cloud.dart';
 import '../../../state/voice_settings.dart';
+import '../../../state/voice_state.dart' show VoiceRecordingLease;
 import '../../speech/speech_ui.dart';
 import '../mention/mention_text_controller.dart';
 import 'voice_bridge.dart';
@@ -86,6 +87,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     this._liveWords,
     this.onRecognized,
     this.requiredProviderId,
+    this.acquireRecording,
     bool observeLifecycle = true,
   }) : _mode = mode ?? _automatic,
        _inputOwner = inputOwner ?? client,
@@ -111,6 +113,9 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
   final String? requiredProviderId;
   final TextEditingController input;
   final VoiceBridge bridge;
+  final VoiceRecordingLease? Function()? acquireRecording;
+  VoiceRecordingLease? _recording;
+  Future<void>? _releasingRecording;
   final DshClient? Function() client;
 
   /// The draft receiving phone recognition. Defaults to the client; the chat
@@ -273,9 +278,32 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     scheduleMicrotask(() => unawaited(refresh()));
   }
 
+  Future<T> _native<T>(Future<T> Function() action, {bool starts = false, bool ends = false}) {
+    final recording = _recording;
+    if (recording == null && acquireRecording != null) {
+      return Future.error(StateError('Voice recording has been released'));
+    }
+    return recording == null ? Future<T>.sync(action) : recording.run(action, starts: starts, ends: ends);
+  }
+
+  void _releaseRecording() {
+    final recording = _recording;
+    if (recording == null) return;
+    _recording = null;
+    _releasingRecording = recording.close().catchError((Object _) {}).whenComplete(() => _releasingRecording = null);
+  }
+
   Future<void> start() async {
     if (_cancelling case final pending?) await pending;
+    if (_releasingRecording case final pending?) await pending;
     if (active || _disposed || !_foreground) return;
+    if (acquireRecording case final acquire?) {
+      _recording = acquire();
+      if (_recording == null) {
+        _say(VoiceMessage(appL10n.voiceErrorBusy));
+        return;
+      }
+    }
     final operation = ++_operation;
     _fallbackTried = false;
     _switching = false;
@@ -286,7 +314,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     final VoicePermission permission;
     _requestingPermission = true;
     try {
-      permission = await bridge.requestPermission();
+      permission = await _native(bridge.requestPermission);
     } on PlatformException {
       if (_current(operation)) {
         _finish();
@@ -410,7 +438,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     _engine = VoiceEngine.system;
     _listen(operation);
     try {
-      await bridge.startRecognizer();
+      await _native(() => bridge.startRecognizer(), starts: true);
     } on PlatformException catch (error) {
       if (_current(operation) && _engine == VoiceEngine.system) _error(operation, _platformCode(error));
       return;
@@ -442,7 +470,10 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     _switching = false;
     _listen(operation);
     try {
-      await bridge.startRecorder(maxSeconds: (target.catalog.maxSeconds - 1).clamp(1, 600));
+      await _native(
+        () => bridge.startRecorder(maxSeconds: (target.catalog.maxSeconds - 1).clamp(1, 600)),
+        starts: true,
+      );
     } on PlatformException catch (error) {
       if (_current(operation)) {
         _finish();
@@ -466,7 +497,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     _engine = VoiceEngine.cloud;
     _listen(operation);
     try {
-      await bridge.startRecorder(maxSeconds: cloud.maxSeconds);
+      await _native(() => bridge.startRecorder(maxSeconds: cloud.maxSeconds), starts: true);
     } on PlatformException catch (error) {
       if (_current(operation)) {
         _finish();
@@ -481,24 +512,29 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     if (_runMode == VoiceMode.auto) unawaited(_cloudNoticeOnce());
   }
 
-  Future<void> _startLive(int operation) async {
-    final live = await _liveWords?.call((words) {
-      if (_current(operation) && _phase == VoicePhase.listening && words.isNotEmpty) {
-        if (_apply(words, provisional: true)) _liveShown = true;
+  Future<void> _startLive(int operation) {
+    final recording = _recording;
+    Future<void> start() async {
+      final live = await _liveWords?.call((words) {
+        if (_current(operation) && _phase == VoicePhase.listening && words.isNotEmpty) {
+          if (_apply(words, provisional: true)) _liveShown = true;
+        }
+      });
+      if (live == null) return;
+      if (_current(operation)) {
+        _live = live;
+      } else {
+        await live.stop();
       }
-    });
-    if (live == null) return;
-    if (_current(operation)) {
-      _live = live;
-    } else {
-      unawaited(live.stop());
     }
+
+    return recording == null ? start() : recording.run(start).catchError((Object _) {});
   }
 
   void _stopLive() {
     final live = _live;
     _live = null;
-    if (live != null) unawaited(live.stop());
+    if (live != null) unawaited(_native(live.stop).catchError((Object _) {}));
   }
 
   static const cloudNoticeKey = 'speech_cloud_notice_shown';
@@ -522,7 +558,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     final cloud = _cloudRun;
     Uint8List? wav;
     try {
-      wav = await bridge.stop();
+      wav = await _native(bridge.stop, ends: true);
     } on PlatformException catch (error) {
       if (_current(operation)) {
         _finish();
@@ -549,7 +585,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     } catch (error) {
       if (!_current(operation)) return;
       _finish();
-      _say(VoiceMessage(speechErrorText(appL10n, error, listening: true), change: true));
+      _say(VoiceMessage(speechErrorText(appL10n, error), change: true));
     }
   }
 
@@ -565,7 +601,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     _heard = '';
     _setPhase(VoicePhase.starting);
     try {
-      await bridge.cancel();
+      await _native(bridge.cancel, ends: true);
     } catch (_) {}
     if (!_current(operation)) return;
     if (!_hostCurrent) {
@@ -592,11 +628,11 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     if (_engine == VoiceEngine.system) {
       _finalTimeout = Timer(const Duration(seconds: 6), () {
         if (!_current(operation) || _engine != VoiceEngine.system) return;
-        unawaited(bridge.cancel());
+        unawaited(_native(bridge.cancel, ends: true));
         _completeSystem(_heard);
       });
       try {
-        await bridge.stop();
+        await _native(bridge.stop);
       } on PlatformException catch (error) {
         if (_current(operation) && _engine == VoiceEngine.system) _error(operation, _platformCode(error));
       }
@@ -610,7 +646,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     final target = _target;
     Uint8List? wav;
     try {
-      wav = await bridge.stop();
+      wav = await _native(bridge.stop, ends: true);
     } on PlatformException catch (error) {
       if (_current(operation)) {
         _finish();
@@ -667,9 +703,13 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> cancel() {
     if (_cancelling case final pending?) return pending;
-    if (!active) return Future<void>.value();
+    if (!active) return _releasingRecording ?? Future<void>.value();
     if (_phase == VoicePhase.listening) Feel.moment(Haptic.micOff, Cue.micOff);
     _restoreDraft();
+    if (_recording != null) {
+      _finish();
+      return _releasingRecording ?? Future<void>.value();
+    }
     final done = Future<void>.sync(bridge.cancel)
         .catchError((Object _) {
           // The bridge may already have detached.
@@ -725,6 +765,9 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _completeSystem(String text) {
+    // The recognizer ended itself. Wait for any native start/stop reply before
+    // marking its lease ended, so releasing it cannot cancel a completed result.
+    unawaited(_native(() async {}, ends: true));
     if (text.trim().isEmpty) {
       _restoreDraft();
       _finish();
@@ -802,6 +845,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     _engine = null;
     level.value = 0;
     _setPhase(VoicePhase.idle);
+    _releaseRecording();
   }
 
   void _setPhase(VoicePhase phase) {
@@ -830,12 +874,13 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    if (active) {
+    if (active && acquireRecording == null && _recording == null) {
       unawaited(bridge.cancel().catchError((_) {}));
     }
     _operation++;
     _disposed = true;
     _stopLive();
+    _releaseRecording();
     _finalTimeout?.cancel();
     unawaited(_events?.cancel());
     if (_observing) WidgetsBinding.instance.removeObserver(this);

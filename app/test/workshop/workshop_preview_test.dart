@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
 
-Map<String, Object?> _previewContract({List<String> sources = const ['pet-idle', 'companion-preview']}) => {
+Map<String, Object?> _previewContract({List<String> sources = const ['pet-idle']}) => {
   'schema': 1, 'sources': sources, 'format': 'png',
   'maxWidth': 512, 'maxHeight': 512, 'maxPixels': 262144, 'maxBytes': 2097152,
 };
@@ -47,7 +47,7 @@ void main() {
   });
 
   test('preview source is a kind-bound declaration preserved through publication and metadata', () {
-    for (final pair in {'pet': 'pet-idle', 'companion': 'companion-preview'}.entries) {
+    for (final pair in {'pet': 'pet-idle'}.entries) {
       final value = {...workshopMeta(kind: pair.key), 'previewSource': pair.value};
       final metadata = WorkshopMetadata.fromJson(value);
       expect(metadata.previewSource, pair.value);
@@ -62,7 +62,7 @@ void main() {
   });
 
   test('known kinds reject mismatched, null and unknown source declarations', () {
-    for (final pair in {'pet': 'companion-preview', 'companion': 'pet-idle'}.entries) {
+    for (final pair in {'pet': 'theme-preview'}.entries) {
       for (final mode in <Object?>[pair.value, null, '', 'future-preview', 7]) {
         final value = {...workshopMeta(kind: pair.key), 'previewSource': mode};
         expect(() => WorkshopMetadata.fromJson(value), workshopError('workshop_bad_metadata'));
@@ -149,7 +149,7 @@ void main() {
 
   test('preview capability is optional but a present v1 contract is checked completely', () {
     final caps = WorkshopCapabilities.fromJson({...workshopCaps(), 'preview': _previewContract()});
-    expect(caps.preview!.sources, {'pet-idle', 'companion-preview'});
+    expect(caps.preview!.sources, {'pet-idle'});
     expect(() => caps.preview!.sources.add('later'), throwsUnsupportedError);
     for (final fields in <Map<String, Object?>>[
       {'schema': 2}, {'format': 'jpeg'}, {'maxWidth': 513}, {'maxHeight': 513},
@@ -211,7 +211,7 @@ void main() {
       final metadata = WorkshopMetadata.fromJson({...workshopMeta(), 'previewSource': 'pet-idle'});
       for (final caps in [
         workshopCaps(),
-        {...workshopCaps(), 'preview': _previewContract(sources: ['companion-preview'])},
+        {...workshopCaps(), 'preview': _previewContract(sources: ['theme-preview'])},
       ]) {
         http.route = (_, _, _, _) => workshopJsonResponse(caps);
         await expectLater(client.createSubmission(metadata, requestId: workshopTestId,

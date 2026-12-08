@@ -12,13 +12,11 @@ import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/composer_toast.dart';
 import 'package:dsh_app/ui/chat/empty_state.dart';
-import 'package:dsh_app/ui/phone/phone_skill_detail_page.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../phone/support.dart' as phone;
 import 'support/harness.dart';
 
 Future<ProviderContainer> _pump(WidgetTester tester, ChatHarness harness) async {
@@ -101,48 +99,6 @@ void main() {
     expect(_focused(tester), isTrue);
     expect(container.read(draftStoreProvider).drafts['s1']?.text, '还没发的话');
   });
-
-  for (final origin in [const HostRef.ssh('lab'), const HostRef.relay('other-device'), const HostRef.direct('server')]) {
-    testWidgets('a managed phone skill opens a new composer on the selected ${origin.kind} host', (tester) async {
-      const name = 'phone-read-catalog';
-      final native = phone.FakePhoneNative();
-      native.skills[name] = {
-        'name': name, 'display': 'Read catalog', 'description': 'Read items', 'whenToUse': 'When browsing',
-        'apps': ['example.catalog'], 'source': 'learned', 'state': 'active', 'uses': 1, 'recent': ['ok'],
-        'updatedAt': 100, 'history': <int>[],
-        'sections': {for (final k in ['entry', 'steps', 'pitfalls', 'success', 'handoff']) k: 'Check the list.'},
-      };
-      native.install();
-      final harness = ChatHarness(
-        session: 'prior',
-        created: 'fresh',
-        states: {'prior': const ChatState(loading: false)},
-        extra: [activeHostProvider.overrideWith(() => _FixedHost(origin))],
-      );
-      final container = await _pump(tester, harness);
-      tester.view.physicalSize = const Size(780, 4200);
-      await pumpFrames(tester, 3);
-      await tester.enterText(find.byType(TextField), 'Unsent note in the original chat');
-      FocusManager.instance.primaryFocus?.unfocus();
-      await pumpFrames(tester, 3);
-      final context = tester.element(find.byType(ChatScreen));
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PhoneSkillDetailPage(name: name)));
-      await pumpFrames(tester, 12);
-      final use = find.byKey(const ValueKey('phone-skill-use'));
-      await tester.ensureVisible(use);
-      await tester.tap(use);
-      await pumpFrames(tester, 12);
-      expect(container.read(activeHostProvider), origin);
-      expect(container.read(currentSessionProvider), isNull);
-      expect(container.read(draftStoreProvider).drafts['prior']?.text, 'Unsent note in the original chat');
-      expect(_field(tester).text, '/$name ');
-      expect(harness.sessions.creates, 0);
-      await tester.tap(find.byIcon(AppIcons.send));
-      await pumpFrames(tester, 6);
-      expect(harness.sessions.creates, 1);
-      expect(harness.controllers['fresh']!.sent, ['/$name']);
-    });
-  }
 
   testWidgets('asked before the chat was built', (tester) async {
     usePhoneView(tester);

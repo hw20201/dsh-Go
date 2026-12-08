@@ -35,7 +35,7 @@ object VendorSettings {
         /** 自启动. */
         AUTOSTART("autostart"),
 
-        /** 后台弹出界面: phone control brings the app back after a task. */
+        /** 后台弹出界面: the app may open a foreground page from the background. */
         POPUP("popup");
 
         companion object {

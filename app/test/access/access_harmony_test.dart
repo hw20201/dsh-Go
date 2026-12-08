@@ -8,10 +8,7 @@ import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/access_state.dart';
 import 'package:dsh_app/state/android_features.dart';
-import 'package:dsh_app/state/system_actions_state.dart';
 import 'package:dsh_app/ui/access/access_walk.dart';
-import 'package:dsh_app/ui/access/phone_mode_sheet.dart';
-import 'package:dsh_app/ui/phone/phone_disclosure_sheet.dart';
 import 'package:dsh_app/ui/features/feature_catalog.dart';
 import 'package:dsh_app/ui/onboarding/access_step.dart';
 import 'package:dsh_app/ui/settings/index/spots.dart';
@@ -189,20 +186,18 @@ void main() {
   group('what each OS offers', () {
     test('Android: exactly what it always had, in that order, never 回复提醒', () {
       expect(accessFeaturesFor('android'), [
-        AccessFeature.files,
         AccessFeature.pet,
-        AccessFeature.phone,
         AccessFeature.background,
         AccessFeature.voice,
+        AccessFeature.alerts,
       ]);
       expect(accessFeaturesFor('linux'), accessFeaturesFor('android'));
     });
 
     test('HarmonyOS: 回复提醒 and 语音输入, which ask for notifications and the microphone, and 系统操作', () {
-      expect(accessFeaturesFor('ohos'), [AccessFeature.alerts, AccessFeature.systemActions, AccessFeature.voice]);
+      expect(accessFeaturesFor('ohos'), [AccessFeature.alerts, AccessFeature.voice]);
       expect(accessFeaturesFor('ios'), [AccessFeature.alerts, AccessFeature.voice]);
       expect(accessItemsFor(AccessFeature.alerts, null), [AccessItem.notifications]);
-      expect(accessItemsFor(AccessFeature.systemActions, null), isEmpty, reason: 'no permission of its own');
       // A maker's name changes nothing: none of its switches belong to these.
       expect(accessWalk(accessFeaturesFor('ohos'), 'huawei'), [AccessItem.mic, AccessItem.notifications]);
     });
@@ -280,62 +275,26 @@ void main() {
       return phone;
     }
 
-    testWidgets('on HarmonyOS: three rows, and no model promised', (tester) async {
+    testWidgets('on HarmonyOS: notification and voice rows, and no model promised', (tester) async {
       await pick(tester, 'ohos', metered: true);
       expect(find.text(_zh.accessFeatureAlerts), findsOneWidget);
       expect(find.text(_zh.accessFeatureAlertsNeeds), findsOneWidget);
-      expect(find.text(_zh.systemActionsTitle), findsOneWidget);
-      expect(find.text(_zh.catalogSystemActionsSummary), findsOneWidget);
       expect(find.text(_zh.accessFeatureVoice), findsOneWidget);
       expect(find.text(_zh.accessFeatureVoiceNeeds), findsOneWidget);
-      for (final other in [
-        _zh.accessFeatureFiles,
-        _zh.accessFeaturePet,
-        _zh.accessFeaturePhone,
-        _zh.accessFeatureBackground,
-      ]) {
+      for (final other in [_zh.accessFeatureFiles, _zh.accessFeaturePet, '手机操控', _zh.accessFeatureBackground]) {
         expect(find.text(other), findsNothing, reason: other);
       }
       expect(find.text(_zh.accessVoiceModel(241)), findsNothing);
       expect(find.text(_zh.accessVoiceMetered), findsNothing);
     });
 
-    testWidgets('on HarmonyOS: 系统操作 shows its disclosure; turned down, the box stays empty', (tester) async {
-      await pick(tester, 'ohos');
-      await tester.tap(find.text(_zh.systemActionsTitle));
-      await _frames(tester);
-      expect(find.byType(PhoneDisclosureSheet), findsOneWidget);
-      expect(find.text(_zh.systemActionsDisclosureNeverBody), findsOneWidget);
-      await tester.tap(find.text(_zh.phoneDisclosureNotNow));
-      await _frames(tester);
-      expect(tester.widget<FilledButton>(find.byKey(_primary)).onPressed, isNull);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool(SystemActionsController.enabledKey), isNull);
-    });
-
-    testWidgets('on HarmonyOS: 系统操作 alone asks the phone for nothing, and is on when the step ends', (tester) async {
-      final phone = await pick(tester, 'ohos');
-      await tester.tap(find.text(_zh.systemActionsTitle));
-      await _frames(tester);
-      await tester.tap(find.text(_zh.phoneDisclosureAgreeEnable));
-      await _frames(tester);
-      await tester.tap(find.byKey(_primary));
-      await _frames(tester, 12);
-      expect(phone.opened, isEmpty);
-      expect(find.byType(PhoneModeSheet), findsNothing);
-      expect(find.byKey(const ValueKey('access-summary-card')), findsNothing);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool(SystemActionsController.enabledKey), isTrue);
-      expect(prefs.getBool(SystemActionsController.disclosureKey), isTrue);
-    });
-
     testWidgets('on Android: voice asks for permission without promising a model download', (tester) async {
       await pick(tester, 'android', metered: true);
       expect(find.text(_zh.accessVoiceModel(241)), findsNothing);
       expect(find.text(_zh.accessVoiceMetered), findsNothing);
-      expect(find.text(_zh.accessFeatureAlerts), findsNothing);
+      expect(find.text(_zh.accessFeatureAlerts), findsOneWidget);
       expect(find.text(_zh.systemActionsTitle), findsNothing);
-      expect(find.text(_zh.accessFeatureFiles), findsOneWidget);
+      expect(find.text(_zh.accessFeatureFiles), findsNothing);
     });
 
     testWidgets('on HarmonyOS: picked, walked, summed up, and nothing set to download', (tester) async {
@@ -443,7 +402,7 @@ void main() {
     });
 
     test('not by what only Android has', () {
-      for (final q in ['无障碍', '后台弹出界面', '受限制的设置', 'overlay', 'restricted settings']) {
+      for (final q in ['overlay', 'background pop-ups']) {
         expect(ids(q, android: false), isNot(contains('page:systemAccess')), reason: q);
         expect(ids(q, android: true), contains('page:systemAccess'), reason: q);
       }

@@ -1,6 +1,5 @@
-// The side panel with a conversation open: 信息 and 插件, the terminal and the full page
-// beside them, the shortcuts at its foot.
-// Everything else about a conversation is on the page behind its title.
+// The side panel shares its work sections with the page behind the chat title.
+// Plugin panels keep their existing seat and the terminal stays in session info.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,10 +10,9 @@ import '../../state/quick_panel_state.dart';
 import '../common/segmented_pill.dart';
 import '../shell/drawer/drawer_destination.dart';
 import '../shell/quick_panel.dart';
-import '../terminal/terminal_page.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import 'conversation_overview.dart' show openConversationTab;
+import 'session_detail_page.dart';
 import 'conversation_panes.dart';
 
 /// Which side is showing, and which plugin; they come back as they were left.
@@ -66,19 +64,6 @@ class ConversationPanel extends ConsumerWidget {
                   onChanged: ref.read(conversationPaneProvider.notifier).select,
                 ),
               ),
-              const SizedBox(width: 4),
-              _Key(
-                key: const ValueKey('pane-terminal'),
-                icon: AppIcons.terminal,
-                label: l10n.hubTerminal,
-                onTap: () => Navigator.of(context).push(TerminalPage.route(sessionId)),
-              ),
-              _Key(
-                key: const ValueKey('pane-open-full'),
-                icon: AppIcons.openExternal,
-                label: l10n.shellPanelOpenFull,
-                onTap: () => openConversationTab(context, sessionId, null),
-              ),
             ],
           ),
         ),
@@ -90,7 +75,7 @@ class ConversationPanel extends ConsumerWidget {
               child: KeyedSubtree(
                 key: ValueKey('$sessionId/$section'),
                 child: section == info
-                    ? ConversationPane.overview.build(sessionId)
+                    ? SessionDetailPage(sessionId: sessionId, mode: SessionDetailMode.sheet)
                     : _Plugins(sessionId: sessionId, onOpen: onOpen),
               ),
             ),

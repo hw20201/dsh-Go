@@ -12,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../phone/support.dart' show FakePhoneNative, phoneStatus;
 import 'support.dart';
 
 class _Local extends LocalConnectionController {
@@ -397,28 +396,6 @@ void main() {
       expect(channel.shown, isEmpty, reason: 'only pending requests are recovered');
     });
 
-    test('background recovery keeps the local phone prompt ahead of system alerts', () async {
-      final reply = Completer<Map<String, Object?>>();
-      addTearDown(() {
-        if (!reply.isCompleted) reply.complete({'decision': 'stopped', 'presented': 'none'});
-      });
-      final native = FakePhoneNative(status: phoneStatus())
-        ..onPresentPrompt = ((_) => reply.future)
-        ..install();
-      make();
-      container.read(currentSessionProvider.notifier).select('s1');
-      await settle();
-      local.emit(approval('e1', 's1'));
-      await settle();
-      expect(native.callsOf('presentPrompt'), isEmpty);
-      expect(channel.shown, isEmpty);
-      await foreground(false);
-      expect(native.callsOf('presentPrompt'), hasLength(1));
-      expect(channel.shown, isEmpty, reason: 'no parallel system reminder for the local phone prompt');
-      reply.complete({'decision': 'stopped', 'presented': 'none'});
-      await settle();
-    });
-
     test('C907 a same-client rename retains request history; a new client retires it', () async {
       final old = fakeHostConnection(local: false, kind: HostKind.ssh, hostId: 'lab');
       final selected = NotifierProvider<_MutableConnection, HostConnection>(() => _MutableConnection(old));
@@ -506,21 +483,6 @@ void main() {
       expect(c.read(viewedChatProvider), isNull);
       c.read(appForegroundProvider.notifier).set(true);
       c.read(chatOnScreenProvider.notifier).set(false);
-      expect(c.read(viewedChatProvider), isNull);
-    });
-
-    test('on a call, the call\'s conversation, though the chat is under the call page', () async {
-      SharedPreferences.setMockInitialValues({});
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      c.read(currentSessionProvider.notifier).select('s1');
-      c.read(chatOnScreenProvider.notifier).set(false);
-      c.read(callChatProvider.notifier).set((host: HostRef.local, sessionId: 's2'));
-      expect(c.read(viewedChatProvider), (host: HostRef.local, sessionId: 's2'));
-      c.read(appForegroundProvider.notifier).set(false);
-      expect(c.read(viewedChatProvider), isNull);
-      c.read(appForegroundProvider.notifier).set(true);
-      c.read(callChatProvider.notifier).set(null);
       expect(c.read(viewedChatProvider), isNull);
     });
   });

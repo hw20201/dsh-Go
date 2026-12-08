@@ -23,7 +23,6 @@ import '../chat/chat_header.dart';
 import '../chat/diff_page.dart';
 import '../chat/run_info.dart';
 import '../chat/step_detail_page.dart';
-import '../chat/tool_view.dart' show PhoneResultText;
 import '../chat/trajectory_sheet.dart';
 import '../chat/turn_summary.dart';
 import '../chat/usage_sheet.dart';
@@ -52,6 +51,7 @@ import '../shell/page_frame.dart';
 import '../terminal/terminal_page.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import 'conversation_overview.dart';
 import 'conversation_panes.dart';
 import 'session_tab.dart';
 
@@ -101,9 +101,8 @@ bool dispatchedSubagents(Iterable<ChatItem> items) =>
 /// fight the conversation drawer's gesture on the left. Wider windows change
 /// the form ([SessionDetailMode]), not the tabs or their content; all three
 /// forms share one current tab ([sessionDetailTabProvider]). Always open it
-/// through [open]. 子代理 shows once the conversation has dispatched subagents,
-/// or when opened from a subagent entry; 后台 once it has background jobs, or
-/// when opened on it.
+/// through [open]. Files, changes, progress, context, subagents and background
+/// jobs are always reachable; empty and unavailable states belong to their tabs.
 class SessionDetailPage extends ConsumerStatefulWidget {
   const SessionDetailPage({super.key, required this.sessionId, this.initialTab, this.mode = SessionDetailMode.page});
 
@@ -114,14 +113,13 @@ class SessionDetailPage extends ConsumerStatefulWidget {
 
   final String sessionId;
 
-  /// Null: 轨迹 on a page; the shared tab in the sheet and the panel.
+  /// Null: 信息 on a page; the shared tab in the sheet and the panel.
   final SessionTab? initialTab;
   final SessionDetailMode mode;
 
-  static Route<void> route(String sessionId, {SessionTab initialTab = SessionTab.trajectory}) =>
-      MaterialPageRoute<void>(
-        builder: (_) => SessionDetailPage(sessionId: sessionId, initialTab: initialTab),
-      );
+  static Route<void> route(String sessionId, {SessionTab initialTab = SessionTab.overview}) => MaterialPageRoute<void>(
+    builder: (_) => SessionDetailPage(sessionId: sessionId, initialTab: initialTab),
+  );
 
   /// Opens 对话详情 in the window's form: the panel beside the chat (shown,
   /// or folded when [toggle] and it already shows), the wide sheet, or a
@@ -136,6 +134,16 @@ class SessionDetailPage extends ConsumerStatefulWidget {
         sheet: (_) => SessionDetailPage(sessionId: sessionId, initialTab: tab, mode: SessionDetailMode.sheet),
       );
 
+  /// A summary inside this page opens its existing tab rather than another route.
+  static bool selectTab(BuildContext context, SessionTab tab) {
+    final state = context.findAncestorStateOfType<_SessionDetailPageState>();
+    if (state == null) return false;
+    final index = state._tabs.indexOf(tab);
+    if (index < 0) return false;
+    state._controller.animateTo(index);
+    return true;
+  }
+
   @override
   ConsumerState<SessionDetailPage> createState() => _SessionDetailPageState();
 }
@@ -144,11 +152,9 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
   static const _pageBarHeight = 56.0;
   static const _tabsHeight = 52.0;
 
-  /// The tabs but 后台 and 插件, decided when the page opens.
+  /// The six work sections stay reachable even before the Host has data.
+  /// Trajectory and host plugins remain available alongside them.
   late final List<SessionTab> _baseTabs;
-
-  /// 后台 has shown: it stays for the page's life, even once the jobs are gone.
-  bool _jobs = false;
   late List<SessionTab> _tabs;
   late TabController _controller;
   final _scroll = ScrollController();
@@ -163,21 +169,19 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
   @override
   void initState() {
     super.initState();
-    final items = ref.read(chatProvider(widget.sessionId)).items;
-    final delegated = dispatchedSubagents(items) || ref.read(subagentLineageProvider(widget.sessionId)).isNotEmpty;
     final SessionTab initial =
         widget.initialTab ??
-        (_mode == SessionDetailMode.page ? SessionTab.trajectory : ref.read(sessionDetailTabProvider));
-    _baseTabs = [
-      for (final tab in SessionTab.values)
-        if (tab != SessionTab.plugins &&
-            tab != SessionTab.jobs &&
-            (tab != SessionTab.subagents || delegated || initial == SessionTab.subagents))
-          tab,
+        (_mode == SessionDetailMode.page ? SessionTab.overview : ref.read(sessionDetailTabProvider));
+    _baseTabs = const [
+      SessionTab.overview,
+      SessionTab.files,
+      SessionTab.changes,
+      SessionTab.progress,
+      SessionTab.context,
+      SessionTab.subagents,
+      SessionTab.jobs,
+      SessionTab.trajectory,
     ];
-    // Asked for, or the chat has jobs; a tab remembered from another chat is neither.
-    _jobs =
-        widget.initialTab == SessionTab.jobs || (ref.read(jobsProvider(widget.sessionId)).value?.isNotEmpty ?? false);
     final plugins = !ref.read(sessionPluginPlanProvider(widget.sessionId)).isEmpty;
     _tabs = _tabsWith(plugins: plugins);
     _controller = TabController(
@@ -193,20 +197,14 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
   void _onTab() {
     if (!mounted) return;
     ref.read(sessionDetailTabProvider.notifier).select(_tabs[_controller.index]);
+    setState(() {});
   }
 
-  List<SessionTab> _tabsWith({required bool plugins}) => [
-    ..._baseTabs,
-    if (_jobs) SessionTab.jobs,
-    if (plugins) SessionTab.plugins,
-  ];
+  List<SessionTab> _tabsWith({required bool plugins}) => [..._baseTabs, if (plugins) SessionTab.plugins];
 
-  /// 后台 comes with the conversation's first background job, 插件 comes and
-  /// goes with the host's plugin tabs for it; the tab on screen stays where it is.
-  /// Beside the chat and in the sheet, the shared tab wins once it is there: 后台
-  /// remembered while the job list was still loading opens when the jobs arrive.
-  void _syncTabs({required bool jobs, required bool plugins}) {
-    _jobs = _jobs || jobs;
+  /// Host plugin sections may change while open. Preserve the selected work
+  /// section while the optional plugin tab appears or disappears.
+  void _syncTabs({required bool plugins}) {
     final next = _tabsWith(plugins: plugins);
     if (listEquals(next, _tabs)) return;
     final current = _tabs[_controller.index];
@@ -328,10 +326,7 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
         if (i >= 0 && i != _controller.index) _controller.animateTo(i);
       });
     }
-    _syncTabs(
-      jobs: ref.watch(jobsProvider(widget.sessionId).select((jobs) => jobs.value?.isNotEmpty ?? false)),
-      plugins: !ref.watch(sessionPluginPlanProvider(widget.sessionId)).isEmpty,
-    );
+    _syncTabs(plugins: !ref.watch(sessionPluginPlanProvider(widget.sessionId)).isEmpty);
     final theme = Theme.of(context);
     final surfaces = DshSurfaces.of(context);
     final padding = MediaQuery.paddingOf(context);
@@ -398,13 +393,13 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
               key: _heroKey,
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: column),
-                child: SessionHero(
-                  sessionId: id,
-                  // The panel and the sheet are named in their bar; the hero
-                  // keeps the figures.
-                  title: _mode == SessionDetailMode.page ? shownTitle : null,
-                  gutter: sheet ? kSheetGutter : 24,
-                ),
+                child: _tabs[_controller.index] == SessionTab.overview
+                    ? ConversationOverviewHeader(sessionId: id)
+                    : SessionHero(
+                        sessionId: id,
+                        title: _mode == SessionDetailMode.page ? shownTitle : null,
+                        gutter: sheet ? kSheetGutter : 24,
+                      ),
               ),
             ),
           ),
@@ -630,11 +625,59 @@ class SessionHero extends ConsumerWidget {
 
 /// Capsule tabs with the [SegmentedPill] look (track, thumb, labels), but the
 /// thumb follows the [TabController]'s swipe progress, moving with the pages.
-class GlassSegments extends StatelessWidget {
+class GlassSegments extends StatefulWidget {
   const GlassSegments({super.key, required this.controller, required this.labels});
 
   final TabController controller;
   final List<String> labels;
+
+  @override
+  State<GlassSegments> createState() => _GlassSegmentsState();
+}
+
+class _GlassSegmentsState extends State<GlassSegments> {
+  late List<GlobalKey> _labels;
+  TabController get controller => widget.controller;
+  List<String> get labels => widget.labels;
+
+  @override
+  void initState() {
+    super.initState();
+    _labels = [for (final _ in labels) GlobalKey()];
+    controller.addListener(_revealSelected);
+    _revealSelected();
+  }
+
+  @override
+  void didUpdateWidget(GlassSegments oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.controller, controller)) {
+      oldWidget.controller.removeListener(_revealSelected);
+      controller.addListener(_revealSelected);
+    }
+    if (oldWidget.labels.length != labels.length) _labels = [for (final _ in labels) GlobalKey()];
+    _revealSelected();
+  }
+
+  @override
+  void dispose() {
+    controller.removeListener(_revealSelected);
+    super.dispose();
+  }
+
+  void _revealSelected() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final target = _labels[controller.index].currentContext;
+      if (target == null) return;
+      Scrollable.of(target).position.ensureVisible(
+        target.findRenderObject()!,
+        alignment: 0.5,
+        duration: AppMotion.of(context, AppMotion.quick),
+        curve: AppMotion.std,
+      );
+    });
+  }
 
   void _select(int i) {
     if (controller.index != i) Feel.tick();
@@ -651,7 +694,7 @@ class GlassSegments extends StatelessWidget {
     final track = dark ? Colors.white.withValues(alpha: 0.07) : colors.onSurface.withValues(alpha: 0.06);
     final thumb = dark ? Colors.white.withValues(alpha: 0.2) : Colors.white;
     final style = SegmentedPill.labelStyle(context);
-    return DecoratedBox(
+    final segments = DecoratedBox(
       decoration: ShapeDecoration(color: track, shape: const StadiumBorder()),
       child: SizedBox(
         height: 36,
@@ -692,6 +735,7 @@ class GlassSegments extends StatelessWidget {
                           for (final (i, label) in labels.indexed)
                             Expanded(
                               child: Semantics(
+                                key: _labels[i],
                                 button: true,
                                 selected: (at - i).abs() < 0.5,
                                 inMutuallyExclusiveGroup: true,
@@ -736,6 +780,15 @@ class GlassSegments extends StatelessWidget {
           },
         ),
       ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minimum = labels.length * 64.0 * MediaQuery.textScalerOf(context).scale(1);
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(width: constraints.maxWidth.clamp(minimum, double.infinity), child: segments),
+        );
+      },
     );
   }
 }
@@ -1511,7 +1564,6 @@ class SubagentsTab extends ConsumerWidget {
                       final span = spanOf(call.callId);
                       final turn = turnOf(call.callId);
                       final status = switch (call.status) {
-                        _ when view.phoneResult != null => view.phoneResult!.word,
                         ToolStatus.succeeded => l10n.commonCompleted,
                         ToolStatus.failed => l10n.commonFailed,
                         ToolStatus.cancelled => l10n.commonCancelled,
@@ -1527,9 +1579,7 @@ class SubagentsTab extends ConsumerWidget {
                           if (span?.duration case final d?) formatSpan(d),
                           if (turn != null) l10n.hubSessionTurn(turn),
                         ].join(' · '),
-                        subtitleColor: call.status == ToolStatus.failed && (view.phoneResult?.isFault ?? true)
-                            ? dsh.danger
-                            : null,
+                        subtitleColor: call.status == ToolStatus.failed ? dsh.danger : null,
                         chevron: span != null && turn != null,
                         onTap: span == null || turn == null
                             ? null

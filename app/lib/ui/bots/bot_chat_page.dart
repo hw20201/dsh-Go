@@ -12,12 +12,9 @@ import '../../l10n/l10n.dart';
 import '../../state/bot_draft_quote.dart';
 import '../../state/bots_state.dart';
 import '../../state/connection_state.dart';
-import '../../state/settings_state.dart';
-import '../chat/composer.dart';
 import '../chat/dsh_ui/dsh_ui.dart';
 import '../chat/model_sheet.dart';
 import '../chat/widgets/approval_card.dart';
-import '../chat/widgets/quote_chip.dart';
 import '../common/status_dot.dart';
 import '../common/typing_indicator.dart';
 import '../features/feature_kit.dart';
@@ -26,8 +23,9 @@ import 'bot_stop_guard.dart';
 import 'bot_action_scope.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import 'bot_draft_send.dart';
 import 'bot_avatar.dart';
+import 'bot_chat_composer.dart';
+import 'bot_message_attachments.dart';
 import 'unavailable_message.dart';
 import 'bot_chat_kit.dart';
 import 'bot_details_page.dart';
@@ -77,17 +75,6 @@ class _BotChatPageState extends ConsumerState<BotChatPage> {
     if (!mounted || target.botId != widget.botId || !target.current(context, ref)) return false;
     final status = ref.read(dsBotProvider);
     return status.ready && status.team?.bot(widget.botId)?.sessionId == part;
-  }
-
-  Future<void> _send(BotActionScope target, String part) async {
-    if (!_sendsTo(target, part)) return;
-    await sendBotDraft(
-      context,
-      ref,
-      _input,
-      botId: widget.botId,
-      send: (text) => ref.read(botChatProvider(widget.botId).notifier).send(text),
-    );
   }
 
   /// A card's answer, sent as the person's message (`[dsh-ui reply] …`).
@@ -140,7 +127,6 @@ class _BotChatPageState extends ConsumerState<BotChatPage> {
     final modelScope = BotActionScope(ref, botId: bot.id);
     final sendTarget = BotActionScope(ref, botId: bot.id);
     final quoteDraft = botDraftQuoteProvider((host: status.host, botId: bot.id, roomId: null));
-    final quote = ref.watch(quoteDraft);
     void quoteSelection(String passage) {
       if (!_sendsTo(sendTarget, bot.sessionId)) return;
       ref.read(quoteDraft.notifier).select(passage);
@@ -174,7 +160,11 @@ class _BotChatPageState extends ConsumerState<BotChatPage> {
                 padding: rowPadding(row),
                 child: switch (row) {
                   BotTimeRow(:final time) => BotTimeLine(time),
-                  BotPendingRow(:final pending) => BotUserMessage(text: pending.text, pending: true),
+                  BotPendingRow(:final pending) => BotUserMessage(
+                    text: pending.text,
+                    pending: true,
+                    drafts: pending.attachments,
+                  ),
                   BotStreamingRow() => Consumer(
                     builder: (context, ref, _) {
                       final text = ref.watch(feed.select((s) => s.streaming));
@@ -185,14 +175,28 @@ class _BotChatPageState extends ConsumerState<BotChatPage> {
                   ),
                   BotTypingRow() => const SizedBox.shrink(),
                   BotItemRow(:final item) => switch (item.kind) {
-                    DsBotItemKind.user => BotUserMessage(text: item.text, images: item.images, onQuote: onQuote),
+                    DsBotItemKind.user => BotUserMessage(
+                      text: item.text,
+                      images: item.images,
+                      item: item,
+                      sessionId: item.sessionId ?? bot.sessionId,
+                      onQuote: onQuote,
+                    ),
                     DsBotItemKind.bot => _WithCards(
                       chat: chat,
                       item: item,
                       sessionId: bot.sessionId,
                       running: ownTurn,
                       onReply: readOnly ? null : (text) => _reply(sendTarget, bot.sessionId, text),
-                      child: BotReplyText(text: item.text, onQuote: onQuote),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          BotReplyText(text: item.text, onQuote: onQuote),
+                          if (item.files.isNotEmpty)
+                            BotMessageAttachments(item: item, sessionId: item.sessionId ?? bot.sessionId),
+                        ],
+                      ),
                     ),
                     DsBotItemKind.event => BotEventLine(
                       text: chatEventText(item, roomName: rooms[item.roomId]),
@@ -236,20 +240,13 @@ class _BotChatPageState extends ConsumerState<BotChatPage> {
           error: chat.error,
           onDismiss: () => ref.read(botChatProvider(widget.botId).notifier).dismissError(),
         ),
-        Composer(
-          hardwareEnterSends: ref.watch(settingsProvider.select((s) => s.hardwareEnterSends)),
+        BotChatComposer(
+          botId: bot.id,
           controller: _input,
           focusNode: _focus,
-          connected: api != null && !readOnly,
           running: ownTurn,
-          onSend: () => _send(sendTarget, bot.sessionId),
           onStop: _stopGuard.action(botId: bot.id),
           placeholder: l10n.botsComposerHint(bot.name),
-          tray: quote == null || readOnly
-              ? null
-              : ComposerTrayStack(
-                  quote: QuoteChip(quote: quote, onRemove: ref.read(quoteDraft.notifier).clear),
-                ),
         ),
       ],
     );

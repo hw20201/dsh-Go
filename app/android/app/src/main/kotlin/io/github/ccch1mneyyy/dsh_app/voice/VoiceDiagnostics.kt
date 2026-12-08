@@ -8,8 +8,6 @@ import android.provider.Settings
 import android.speech.RecognitionService
 import android.speech.SpeechRecognizer
 import android.util.Log
-import io.github.ccch1mneyyy.dsh_app.companion.CompanionAssistant
-import io.github.ccch1mneyyy.dsh_app.companion.CompanionAssistantRecognitionService
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -27,8 +25,7 @@ object VoiceDiagnostics {
             Settings.Secure.getString(context.contentResolver, "voice_recognition_service")
                 ?.let(ComponentName::unflattenFromString)
         }.getOrNull()
-        val companion = ComponentName(context, CompanionAssistantRecognitionService::class.java)
-        val component = if (default == companion) CompanionAssistant.systemRecognizer(context) else default
+        val component = default
         val pkg = component?.let { runCatching { context.packageManager.getPackageInfo(it.packageName, 0) }.getOrNull() }
         return VoiceEnvironment(
             sdk = Build.VERSION.SDK_INT,

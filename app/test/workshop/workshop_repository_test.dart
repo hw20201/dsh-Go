@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:dsh_app/companion/companion_pack.dart';
 import 'package:dsh_app/pets/pet_library.dart' show PetImportException, PetImportProblem;
 import 'package:dsh_app/update/update_http.dart';
 import 'package:dsh_app/workshop/workshop_client.dart';
@@ -304,24 +303,6 @@ void main() {
     expect(packages.calls, isEmpty);
   });
 
-  test('the real disabled companion projection reports shutdown before missing entry', () async {
-    final companion = WorkshopEntry.fromJson(workshopEntryJson(metadata: workshopMeta(kind: 'companion', bytes: bytes)));
-    packages.items.add(WorkshopInstalled(localId: 'companion', receipt: WorkshopReceipt(kind: 'companion', id: 'cat',
-      version: '1.0.0', sha256: companion.metadata.sha256, origin: workshopTestOrigin)));
-    final catalogJson = workshopCatalogJson(entries: [], companion: false, withdrawn: [
-      {'kind': 'companion', 'id': 'cat', 'version': '1.0.0', 'reason': 'withdrawn', 'at': workshopTestDate},
-    ]);
-    http.route = (_, _, _, _) => workshopJsonResponse(catalogJson);
-    await expectLater(repository.install(companion), workshopError('workshop_companion_disabled'));
-    expect(http.requests.where((r) => r.url.path.endsWith('.zip')), isEmpty);
-    expect(packages.calls, isEmpty);
-    final state = (await repository.installedStates(WorkshopCatalog.fromJson(catalogJson))).single;
-    expect(state.unavailable, 'workshop_companion_disabled');
-    expect(state.installedWithdrawn, isTrue);
-    await repository.uninstall(state.installed);
-    expect(packages.calls, ['remove']);
-  });
-
   test('withdrawal during download prevents installation of the cached bytes', () async {
     var catalogs = 0;
     http.route = (_, url, headers, _) {
@@ -495,21 +476,7 @@ void main() {
       expect(workshopPackageValidationCodes.contains(code), problem != PetImportProblem.storage,
         reason: 'PetImportProblem.${problem.name}: $code');
     }
-    for (final problem in CompanionPackProblem.values) {
-      final code = workshopLocalError(CompanionPackException(problem)).code;
-      expect(workshopPackageValidationCodes.contains(code),
-        problem != CompanionPackProblem.storage && problem != CompanionPackProblem.noRuntime,
-        reason: 'CompanionPackProblem.${problem.name}: $code');
-    }
     for (final (error, expected, recognized) in const [
-      (CompanionPackException(CompanionPackProblem.storage, 'companion_bad_json'),
-        'workshop_companion_bad_json', true),
-      (CompanionPackException(CompanionPackProblem.noRuntime, 'companion_bad_json'),
-        'workshop_runtime_missing', false),
-      (CompanionPackException(CompanionPackProblem.notAPack, 'companion_readers_busy'),
-        'workshop_readers_busy', false),
-      (CompanionPackException(CompanionPackProblem.notAPack, 'companion_future'),
-        'workshop_companion_future', false),
       (PetImportException(PetImportProblem.storage, null, 28), 'workshop_no_space', false),
     ]) {
       final code = workshopLocalError(error).code;
@@ -521,35 +488,13 @@ void main() {
   test('non-validation and unknown codes do not become package failures by prefix', () {
     for (final code in [
       null,
-      'workshop_companion_disabled',
       'workshop_preview_png',
       'workshop_install_record',
-      'workshop_companion_storage',
-      'workshop_companion_runtime_missing',
-      'workshop_companion_export_exists',
       'workshop_pet_future',
-      'companion_bad_json',
     ]) {
       expect(workshopPackageValidationCodes.contains(code), isFalse, reason: '$code');
     }
   });
 
-  test('companion prepare applies the same full PNG gate as the Worker', () async {
-    final store = CompanionPackStore(Directory('${temp.path}/companion'), expectedRuntime: workshopRuntimeDigest());
-    final publication = WorkshopPublication(workshopMeta(kind: 'companion'));
-    // Past the longest side a texture may have (#1328), and not a PNG at all.
-    for (final texture in [workshopPng(companionTextureSide + 1, 1), <int>[1, 2, 3]]) {
-      await store.install(workshopZip(temp, {...workshopRuntime(), ...workshopCharacter(), 'character/texture.png': texture}).path);
-      expect(await store.installed(), isTrue, reason: 'the general local import acceptance is unchanged');
-      final output = File('${temp.path}/bad-texture.zip');
-      await expectLater(repository.prepareCompanion(store, output, publication), workshopError('workshop_companion_bad_png'));
-      expect(workshopPackageValidationCodes.contains('workshop_companion_bad_png'), isTrue);
-      expect(output.existsSync(), isFalse);
-    }
-    await store.install(workshopZip(temp, {...workshopRuntime(), ...workshopCharacter()}).path);
-    final prepared = await repository.prepareCompanion(store, File('${temp.path}/valid-texture.zip'), publication);
-    expect(prepared.files, contains('character/texture.png'));
-    expect(prepared.metadata.sha256, isNotEmpty);
-    expect(http.requests, isEmpty);
-  });
+
 }

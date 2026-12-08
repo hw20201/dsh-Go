@@ -3,6 +3,7 @@
 // history, prompt receipts and retries. No background host is selected here.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data' show Endian;
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/services.dart';
@@ -15,10 +16,24 @@ import '../state/connection_state.dart';
 import '../state/hosts_state.dart';
 import '../state/notify_state.dart';
 import '../state/sessions_state.dart';
-import '../voice/voice_model_assets.dart';
+import '../state/streaming_asr_model_state.dart';
+import '../voice/streaming_asr.dart';
+import '../voice/native_trial.dart';
 import 'overlay_channel.dart';
 import 'pet_signals.dart';
 import 'pet_state.dart';
+
+/// The overlay uses only the downloaded, unblocked on-device recognizer.
+/// Chat's system/cloud/remote selection is deliberately independent.
+final petVoiceModelProvider = Provider<StreamingAsrModel?>((ref) {
+  final state = ref.watch(streamingAsrModelProvider);
+  return state.status == StreamingAsrModelStatus.ready && !state.blocked && state.model?.isSystem == false
+      ? state.model
+      : null;
+});
+
+/// A recording owns its decoder; it cannot stop chat's live recognition.
+final petVoiceRecognizerFactoryProvider = Provider<StreamingAsr Function()>((ref) => StreamingAsr.new);
 
 /// Unlike persisted host preferences, an action must never decode malformed
 /// input as permission to act on the local engine.
@@ -66,6 +81,7 @@ class PetOverlayActions {
   _AskOffer? _offer;
   int _next = 0;
   bool _sending = false;
+  bool _transcribing = false;
 
   bool _current(_AskOffer offer) =>
       ref.mounted &&
@@ -152,7 +168,7 @@ class PetOverlayActions {
         : null;
     final offer = _AskOffer(++_next, host, connection, generation, session?.sessionId);
     _offer = offer;
-    final voice = await _voice();
+    final voice = ref.read(petVoiceModelProvider);
     final label = snippet(connection?.label ?? hostLabel(host.kind, host.name), max: 40)!;
     return {
       'offer': offer.id,
@@ -164,11 +180,7 @@ class PetOverlayActions {
           'line': '${snippet(session.title, max: 20) ?? appL10n.commonUntitledChat} · $label',
         },
       if (connection == null || generation == null) 'problem': appL10n.commonEngineUnreachable,
-      'voice': ref.read(localConnectionProvider).value?.client.mux.generation == null
-          ? 'off'
-          : voice == null
-          ? 'missing'
-          : 'ready',
+      'voice': voice == null ? 'missing' : 'ready',
     };
   }
 
@@ -220,44 +232,84 @@ class PetOverlayActions {
     }
   }
 
-  /// Only the phone's installed SenseVoice model. A remote or cloud selection
-  /// must never silently receive a recording from the floating microphone.
-  Future<(DshClient, SpeechCatalog, MuxGeneration)?> _voice() async {
-    final client = ref.read(localConnectionProvider).value?.client;
-    final generation = client?.mux.generation;
-    if (client == null || generation == null) return null;
-    try {
-      final catalog = await client.speechCatalog().timeout(const Duration(seconds: 4));
-      if (!ref.mounted ||
-          !identical(ref.read(localConnectionProvider).value?.client, client) ||
-          !identical(generation, client.mux.generation)) {
-        return null;
-      }
-      final model = catalog?.providers
-          .where((p) => p.id == voiceModelProviderId && p.location == 'host-local' && p.usable)
-          .firstOrNull;
-      return model == null ? null : (client, catalog!, generation);
-    } catch (_) {
-      return null;
-    }
-  }
-
+  /// Decode the native recorder's WAV locally. Only its returned text can
+  /// enter the separately confirmed Host send path.
   Future<Map<String, Object?>> _transcribe(Object? wav) async {
-    final voice = await _voice();
-    if (voice == null) return {'problem': appL10n.petActionVoiceMissing};
-    if (wav is! Uint8List || wav.length < 9644 || wav.length > voice.$2.maxAudioBytes) {
+    if (wav is! Uint8List || wav.length < 9644 || wav.length > 44 + 16000 * 2 * 60) {
       return {'problem': appL10n.chatVoiceNotHeard};
     }
-    try {
-      final result = await voice.$1.transcribe(wav, providerId: voiceModelProviderId, language: voice.$2.language);
-      if (!ref.mounted ||
-          !identical(ref.read(localConnectionProvider).value?.client, voice.$1) ||
-          !identical(voice.$3, voice.$1.mux.generation)) {
-        return {'problem': appL10n.commonEngineUnreachable};
-      }
-      return {'text': result.text};
-    } catch (_) {
+    final header = ByteData.sublistView(wav);
+    bool tag(int offset, String value) => String.fromCharCodes(wav.sublist(offset, offset + value.length)) == value;
+    if (!tag(0, 'RIFF') ||
+        !tag(8, 'WAVE') ||
+        !tag(12, 'fmt ') ||
+        !tag(36, 'data') ||
+        header.getUint32(16, Endian.little) != 16 ||
+        header.getUint16(20, Endian.little) != 1 ||
+        header.getUint16(22, Endian.little) != 1 ||
+        header.getUint32(24, Endian.little) != 16000 ||
+        header.getUint32(28, Endian.little) != 32000 ||
+        header.getUint16(32, Endian.little) != 2 ||
+        header.getUint16(34, Endian.little) != 16 ||
+        header.getUint32(40, Endian.little) != wav.length - 44 ||
+        header.getUint32(4, Endian.little) != wav.length - 8 ||
+        (wav.length - 44).isOdd) {
       return {'problem': appL10n.chatVoiceNotHeard};
+    }
+    final model = ref.read(petVoiceModelProvider);
+    if (model == null) return {'problem': appL10n.petActionVoiceMissing};
+    if (_transcribing) return {'problem': appL10n.voiceErrorBusy};
+    _transcribing = true;
+    StreamingAsr? recognizer;
+    StreamSubscription<StreamingAsrEvent>? events;
+    NativeTrial? trial;
+    var proving = false;
+    try {
+      final store = await ref.read(streamingAsrModelStoreProvider.future);
+      if (!ref.mounted || !identical(ref.read(petVoiceModelProvider), model) || store.trial.failed) {
+        return {'problem': appL10n.petActionVoiceMissing};
+      }
+      trial = store.trial;
+      proving = !trial.proven;
+      if (proving) trial.begin();
+      final decoder = recognizer = ref.read(petVoiceRecognizerFactoryProvider)();
+      final words = <String>[];
+      var partial = '';
+      events = decoder.events.listen((event) {
+        if (event is StreamingAsrFinal) {
+          if (event.text.trim().isNotEmpty) words.add(event.text.trim());
+          partial = '';
+        } else {
+          partial = event.text.trim();
+        }
+      });
+      await decoder.start(model);
+      // Await each chunk so the bounded recognizer queue never drops audio.
+      for (var offset = 44; offset < wav.length; offset += 6400) {
+        if (!ref.mounted || !identical(ref.read(petVoiceModelProvider), model)) {
+          return {'problem': appL10n.petActionVoiceMissing};
+        }
+        final end = offset + 6400 < wav.length ? offset + 6400 : wav.length;
+        await decoder.feed(Uint8List.sublistView(wav, offset, end));
+        if (proving) {
+          proving = false;
+          trial.passed();
+        }
+      }
+      await decoder.stop();
+      if (!ref.mounted) return {'problem': appL10n.voiceErrorAudio};
+      final text = [...words, if (partial.isNotEmpty) partial].join(' ').trim();
+      return text.isEmpty ? {'problem': appL10n.chatVoiceNotHeard} : {'text': text};
+    } catch (_) {
+      return {'problem': appL10n.petActionVoiceMissing};
+    } finally {
+      try {
+        await recognizer?.dispose();
+        await events?.cancel();
+      } finally {
+        if (proving) trial?.dropped();
+        _transcribing = false;
+      }
     }
   }
 }

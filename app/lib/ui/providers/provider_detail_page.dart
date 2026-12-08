@@ -19,6 +19,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'provider_form_page.dart';
 import 'provider_model_page.dart';
+import 'provider_user_agent.dart';
 import 'provider_widgets.dart';
 
 /// Short protocol name for the hero's figures.
@@ -272,6 +273,7 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
                       : (keyStored ? l10n.commonSaved : l10n.commonNotSet),
                   onTap: canEdit ? () => _push(ProviderFormPage(existing: provider)) : null,
                 ),
+                ProviderUserAgentStatus(providerId: provider.id, asRow: true),
                 _TestRow(probe: _probe, onTap: _probe is _Testing ? null : () => _test(provider)),
               ],
             ),

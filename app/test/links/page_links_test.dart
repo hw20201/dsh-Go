@@ -9,8 +9,6 @@ import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/features/feature_catalog.dart';
-import 'package:dsh_app/ui/phone/phone_control_screen.dart';
-import 'package:dsh_app/ui/phone/system_actions_page.dart';
 import 'package:dsh_app/ui/settings/index/settings_pages.dart';
 import 'package:dsh_app/ui/settings/index/spot_anchor.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -18,14 +16,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../phone/support.dart' show FixedActiveHost;
+import '../settings/host_support.dart' show FixedActiveHost;
 
 void main() {
   group('pageLinkId', () {
     test('accepts exactly dshgo://open/<known page>', () {
       expect(pageLinkId(Uri.parse('dshgo://open/engine-settings')), 'engine-settings');
       expect(pageLinkId(Uri.parse('dshgo://open/engine-settings/')), 'engine-settings');
-      expect(pageLinkId(Uri.parse('DSHGO://OPEN/phone')), 'phone');
+      expect(pageLinkId(Uri.parse('DSHGO://OPEN/remote')), 'remote');
       expect(pageLinkId(Uri.parse('dshgo://open/appearance')), 'appearance');
     });
 
@@ -44,6 +42,9 @@ void main() {
         'dshgo://open/nope',
         'dshgo://open/engine',
         'dshgo://open/linux-environment',
+        'dshgo://open/phone',
+        'dshgo://open/voice-reading',
+        'dshgo://open/companion',
         // 全部功能 entries that are actions, web pages or need a conversation.
         'dshgo://open/search',
         'dshgo://open/share-profile',
@@ -81,13 +82,13 @@ void main() {
 
   test('supported guide and reply ids still open', () {
     // Retained ids from before the settings index (0.9.6).
-    // Fork: 'forum' and 'community' are dropped with community/workshop,
+    // Removed forum/community routes do not affect the pet and theme Workshop.
     // and 'general' was the embedded-web general-settings spot link
     // (upstream spots.dart web-app), which the fork removed with the web.
     const before = {
       'schedules', 'permission', 'agent-presets', 'models', 'subagent-settings', 'agent-loop', //
       'shell-settings', 'web-search', 'plugins', 'plugin-inventory', 'cordis', 'agent-team', //
-      'ds-bot', 'notifications', 'workspaces', 'account', 'remote', 'phone', //
+      'ds-bot', 'notifications', 'workspaces', 'account', 'remote', //
       'diagnostics', 'settings', 'appearance', 'pets', 'shared-links', 'engine-settings', //
       'all-features', 'background',
     };
@@ -102,7 +103,7 @@ void main() {
       expect(page.target, spot.id);
       expect(page.child.runtimeType, settingsPage(spot.page).runtimeType, reason: spot.link);
     }
-    expect((pageForId('phone-confirm', null)! as SpotFocus).child, isA<PhoneControlScreen>());
+    expect((pageForId('permission-default', null)! as SpotFocus).target, Spots.permissionDefault.id);
   });
 
   group('routing', () {
@@ -139,7 +140,7 @@ void main() {
                   const LinkHost(),
                   Builder(
                     builder: (context) => TextButton(
-                      onPressed: () => openReplyPageLink(context, 'dshgo://open/phone'),
+                      onPressed: () => openReplyPageLink(context, 'dshgo://open/remote'),
                       child: const Text('reply link'),
                     ),
                   ),
@@ -190,30 +191,20 @@ void main() {
         await tester.pump();
       }
 
-      testWidgets('a page only Android has says it isn\'t available here', (tester) async {
+      testWidgets('retired device and companion links cannot open or fall back to another feature', (tester) async {
         await pumpHarmony(tester);
-        expect(await router.open(Uri.parse('dshgo://open/phone-files')), isTrue);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-        expect(find.text(zh.harmonyPageUnavailable), findsOneWidget);
-      });
-
-      testWidgets('手机操控\'s link opens 系统操作 there, not a page that isn\'t', (tester) async {
-        await pumpHarmony(tester);
-        expect(await router.open(Uri.parse('dshgo://open/phone')), isTrue);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-        expect(find.byType(SystemActionsPage), findsOneWidget);
-        expect(find.byType(PhoneControlScreen), findsNothing);
-        expect(find.text(zh.harmonyPageUnavailable), findsNothing);
-      });
-
-      test('only the links of what HarmonyOS hasn\'t built yet are left with nowhere to go', () {
-        final left = {
-          for (final id in SettingsIndex.linkIds)
-            if (SettingsIndex.androidOnlyLink(SettingsIndex.ohosLink(id))) id,
-        };
-        expect(left, {'phone-files'});
+        for (final id in [
+          'phone',
+          'phone-files',
+          'phone-confirm',
+          'phone-unlocks',
+          'system-actions',
+          'companion',
+          'voice-reading',
+        ]) {
+          expect(await router.open(Uri.parse('dshgo://open/$id')), isFalse, reason: id);
+          expect(pageForId(id, null), isNull, reason: id);
+        }
       });
 
       testWidgets('a page nobody has is still the router\'s to say', (tester) async {
@@ -238,13 +229,13 @@ void main() {
       await pumpHome(tester);
       await tester.tap(find.text('reply link'));
       await tester.pumpAndSettle();
-      expect(find.text('page phone'), findsOneWidget);
+      expect(find.text('page remote'), findsOneWidget);
 
       final context = tester.element(find.byType(LinkHost, skipOffstage: false));
       expect(openReplyPageLink(context, 'https://example.com'), isFalse);
       expect(openReplyPageLink(context, 'dshgo://share/abc'), isFalse);
       expect(openReplyPageLink(context, 'not a link'), isFalse);
-      expect(opened, [('phone', 's1')]);
+      expect(opened, [('remote', 's1')]);
     });
   });
 }

@@ -11,13 +11,13 @@
 ## 找到子代理
 
 - 对话页顶栏的胶囊：团队开着时显示团队，否则显示派出的子代理数。
-- 「全部功能」里的**子代理**：打开当前对话的**对话详情**，切到子代理页签。
+- 「远程工作」里的**子代理**：打开当前对话的**对话详情**，切到子代理页签。
 
 <!-- nav: chatChats,catalogAllFeatures,catalogSubagents -->
-`对话列表 › 全部功能 › 子代理`
+`对话列表 › 远程工作 › 子代理`
 
 <!-- nav: chatChats,catalogAllFeatures,catalogChatDetails -->
-`对话列表 › 全部功能 › 对话详情`
+`对话列表 › 远程工作 › 对话详情`
 
 ## 在上级和子代理之间切换
 
@@ -28,7 +28,7 @@
 团队让同一段主对话里的多个智能体分工：共用一个任务板，谁做什么、做到哪一步都写在板上。
 
 <!-- nav: chatChats,catalogAllFeatures,catalogAgentTeam -->
-`对话列表 › 全部功能 › 智能体团队`
+`对话列表 › 远程工作 › 智能体团队`
 
 [打开](dshgo://open/agent-team)
 

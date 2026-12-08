@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dsh_app/remote/relay/relay_backend.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
+import 'package:dsh_app/state/streaming_asr_model_state.dart';
 import 'package:dsh_app/state/voice_settings.dart';
 import 'package:dsh_app/state/voice_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
@@ -12,6 +14,8 @@ import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/voice/voice_bridge.dart';
 import 'package:dsh_app/ui/chat/voice/voice_controller.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
+import 'package:dsh_app/voice/streaming_asr_download.dart';
+import 'package:dsh_app/voice/streaming_asr_model.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,12 +66,29 @@ class _Relay extends FakeRelayBackend {
 
 class _Bridge extends FakeVoiceBridge {
   Completer<void>? starting;
+  Completer<void>? cancelEntered;
+  Completer<void>? cancelReply;
 
   @override
   Future<void> startRecognizer({String? language}) async {
     await super.startRecognizer(language: language);
     await starting?.future;
   }
+
+  @override
+  Future<void> cancel() async {
+    await super.cancel();
+    cancelEntered?.complete();
+    await cancelReply?.future;
+  }
+}
+
+class _LiveModels extends StreamingAsrModelStore {
+  _LiveModels(this.reply) : super(Directory.systemTemp);
+  final Completer<StreamingAsrModel?> reply;
+
+  @override
+  Future<StreamingAsrModel?> installed() => reply.future;
 }
 
 class _Scene {
@@ -86,6 +107,7 @@ class _Scene {
     WidgetTester tester, {
     VoiceMode mode = VoiceMode.system,
     String? session = 'first-chat',
+    StreamingAsrModelStore? liveModels,
   }) async {
     SharedPreferences.setMockInitialValues({VoiceSettingsController.preferenceKey: mode.name});
     usePhoneView(tester);
@@ -112,6 +134,7 @@ class _Scene {
           hostLinkProvider.overrideWith((ref, host) => link),
           hostNameProvider.overrideWith((ref, host) => 'Workstation'),
           voiceBridgeProvider.overrideWithValue(bridge),
+          if (liveModels != null) streamingAsrModelStoreProvider.overrideWith((ref) async => liveModels),
         ],
       ),
     );
@@ -215,6 +238,34 @@ void main() {
     expect(scene.bridge.calls, isNot(contains('cancel')));
   });
 
+  testWidgets('system final before its start reply retains the lease until native startup settles', (tester) async {
+    final scene = await _Scene.mount(tester);
+    final gate = scene.bridge.starting = Completer<void>();
+    addTearDown(() {
+      if (!gate.isCompleted) gate.complete();
+    });
+    final starting = scene.voice(tester).start();
+    await tester.pump();
+    expect(scene.voice(tester).phase, VoicePhase.starting);
+    await scene.reconnect(tester);
+    scene.bridge.emit(const VoiceFinal('completed before start reply'));
+    await tester.pump();
+    expect(scene.voice(tester).phase, VoicePhase.idle);
+    expect(scene.composer(tester).controller.text, 'completed before start reply');
+    final owner = scene.container.read(voiceInputActiveProvider.notifier);
+    expect(scene.container.read(voiceInputActiveProvider), isTrue);
+    expect(owner.acquire(), isNull);
+    expect(scene.bridge.calls, ['permission', 'recognizer']);
+    gate.complete();
+    await starting;
+    await scene.voice(tester).cancel();
+    expect(scene.container.read(voiceInputActiveProvider), isFalse);
+    final successor = owner.acquire();
+    expect(successor, isNotNull);
+    await successor!.close();
+    expect(scene.bridge.calls, ['permission', 'recognizer']);
+  });
+
   testWidgets('a real host selection change still cancels phone dictation before late results', (tester) async {
     final scene = await _Scene.mount(tester);
     await scene.start(tester);
@@ -264,12 +315,41 @@ void main() {
   });
 
   testWidgets('engine recording remains attached to its original client after the same-host reconnect', (tester) async {
-    final scene = await _Scene.mount(tester, mode: VoiceMode.engine);
+    final modelReply = Completer<StreamingAsrModel?>();
+    addTearDown(() {
+      if (!modelReply.isCompleted) modelReply.complete(null);
+    });
+    final scene = await _Scene.mount(tester, mode: VoiceMode.engine, liveModels: _LiveModels(modelReply));
     await scene.start(tester);
     expect(scene.voice(tester).engine, VoiceEngine.engine);
+    final cancelEntered = scene.bridge.cancelEntered = Completer<void>();
+    final cancelReply = scene.bridge.cancelReply = Completer<void>();
+    addTearDown(() {
+      if (!cancelReply.isCompleted) cancelReply.complete();
+    });
     await scene.reconnect(tester);
     expect(scene.voice(tester).phase, VoicePhase.idle);
+    // Lease close waits for live-word startup before cancelling native capture.
+    expect(cancelEntered.isCompleted, isFalse);
+    expect(scene.bridge.calls, isNot(contains('cancel')));
+    expect(scene.container.read(voiceInputActiveProvider.notifier).acquire(), isNull);
+    modelReply.complete(null);
+    await tester.pump();
+    expect(cancelEntered.isCompleted, isTrue);
+    final release = scene.voice(tester).cancel();
+    var released = false;
+    unawaited(release.then((_) => released = true));
+    await tester.pump();
+    expect(scene.container.read(voiceInputActiveProvider), isTrue);
+    expect(scene.container.read(voiceInputActiveProvider.notifier).acquire(), isNull);
+    expect(released, isFalse);
     expect(scene.bridge.calls, contains('cancel'));
+    cancelReply.complete();
+    await tester.pump();
+    await release;
+    expect(scene.container.read(voiceInputActiveProvider), isFalse);
+    expect(released, isTrue);
+    expect(scene.bridge.calls.where((call) => call == 'cancel'), hasLength(1));
     expect(
       scene.backend.wires.values.expand((wire) => wire.calls).where((call) => call.$1 == 'speech/transcribe'),
       isEmpty,

@@ -28,8 +28,6 @@ import '../notify/background_pause_host.dart';
 import '../notify/chat_alert_host.dart';
 import '../plugins/plugins_screen.dart';
 import '../pets/pet_settings_page.dart';
-import '../phone/phone_stop_watcher.dart';
-import '../phone/system_actions_host.dart';
 import '../remote/host_switcher.dart' show showHostSheet;
 import '../remote/remote_screen.dart';
 import '../session/session_detail_page.dart';
@@ -228,7 +226,6 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
 
   void _openDestination(DrawerDestination destination) {
     final page = switch (destination) {
-
       DrawerDestination.remote => const RemoteScreen(),
       DrawerDestination.plugins => const PluginsScreen(),
       DrawerDestination.settings => const SettingsScreen(),
@@ -307,139 +304,133 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     final chat = widget.chatBuilder?.call(_onMenu) ?? ChatScreen(onOpenDrawer: _onMenu, backdrop: false);
     // The floating pet outside the app hears every pet state.
     ref.listen<void>(petOverlayBridgeProvider, (_, _) {});
-    return PhoneStopWatcher(
-      child: PopScope(
-        canPop: !_open && !_quickPanelOpen && !(selecting && sidebar),
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop) return;
-          final selection = ref.read(drawerSelectionProvider.notifier);
-          if (_quickPanelOpen) {
-            _closeQuickPanel();
-          } else if (selection.active) {
-            selection.end();
-          } else {
-            _closeDrawer();
-          }
-        },
-        child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: dshSystemOverlay(Theme.of(context).brightness),
-          // 首页 / 对话 and the drawer: the custom wallpaper when one is in use.
-          child: WallpaperBackdrop(
-            child: _DrawerNoticeTheme(
-              drawer: _drawer,
-              identityBar: _identityBar,
-              width: width,
-              child: Scaffold(
-                backgroundColor: Colors.transparent,
-                // The chat screen handles the keyboard itself.
-                resizeToAvoidBottomInset: false,
-                body: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // Notifications: routes taps, raises the in-app banner (draws nothing here).
-                    ChatAlertHost(onReveal: _revealChat),
-                    // Background running cut off by the phone, or on HarmonyOS suspended with the app:
-                    // one line under the header (draws nothing here).
-                    if (ref.watch(androidSystemFeaturesProvider))
-                      const BackgroundNetHost()
-                    else ...[
-                      const BackgroundPauseHost(),
-                      if (ref.watch(operatingSystemProvider) == 'ohos') ...[
-                        // 系统操作: its session and a handoff's prompt (draws nothing here).
-                        const SystemActionsHost(),
-                      ],
-                    ],
-                    // Daily update check + install resume (draws nothing).
-                    const UpdateLaunchCheck(),
-                    // 公测版: once in a while, an invitation to star the project (draws nothing).
-                    StarPromptHost(drawer: _drawer, quickPanel: _quickPanel),
-                    // App links / shared files: routes them to their feature (draws nothing).
-                    const LinkHost(),
-                    // Share codes (分享码): registers its links and files with the router.
-                    const ShareCodeHost(),
-                    // Share sheet, launcher shortcuts, the tile: into the chat (draws nothing).
-                    SystemEntryHost(onReveal: _revealChat),
-                    // DS Bot: keeps its feed and notifications alive with the shell.
-                    const BotAlertsHost(),
-                    ExcludeSemantics(
-                      excluding: _open || _quickPanelOpen,
-                      child: _SideParallax(
-                        drawer: _drawer,
-                        drawerWidth: width,
-                        quickPanel: _quickPanel,
-                        quickPanelWidth: _quickPanelWidth(context),
-                        child: AdaptiveScaffold(
-                          layout: layout,
-                          // Stored choices arriving at launch snap into place.
-                          animate: prefs.loaded,
-                          body: RawGestureDetector(
-                            // translucent: join the hit chain without swallowing taps
-                            // meant for the chat; wraps the whole chat column so empty
-                            // areas still drag. Not 对话详情 beside it: its tabs swipe.
-                            // No drawer to pull while the sidebar shows.
-                            behavior: HitTestBehavior.translucent,
-                            gestures: {if (!sidebar) ..._drawerGestures, if (quickPanelOn) ..._quickPanelGestures},
-                            child: chat,
-                          ),
-                          sidebar: SessionsDrawer(
-                            key: const ValueKey('persistent-sidebar'),
-                            // It stays: picking a conversation just shows it.
-                            onClose: () {},
-                            onOpen: _openDestination,
-                          ),
-                          rail: AdaptiveRail(
-                            onMenu: _onMenu,
-                            menuTooltip: AdaptiveChrome.menuTooltipFor(layout),
-                            onSearch: _search,
-                            onHost: () =>
-                                showHostSheet(context, onManage: () => _openDestination(DrawerDestination.remote)),
-                            onSettings: () => _openDestination(DrawerDestination.settings),
-                          ),
-                          panel: layout.panelAvailable && sessionId != null
-                              ? SessionDetailPage.panel(key: ValueKey(sessionId), sessionId: sessionId)
-                              : null,
-                        ),
-                      ),
-                    ),
-                    Positioned.fill(
-                      // The open drawer and its scrim take the swipe that pushes it
-                      // back; closed, nothing here is hit.
-                      child: RawGestureDetector(
-                        behavior: HitTestBehavior.deferToChild,
-                        gestures: _drawerGestures,
-                        child: _DrawerOverlay(
-                          animation: _drawer,
-                          width: width,
-                          drawer: SessionsDrawer(
-                            onClose: _closeDrawer,
-                            onOpen: _openDestination,
-                            identityBarHeight: _identityBar,
-                            drawerMotion: _drawer,
-                          ),
-                          onClose: _closeDrawer,
-                        ),
-                      ),
-                    ),
-                    Positioned.fill(
-                      child: RawGestureDetector(
-                        behavior: HitTestBehavior.deferToChild,
-                        gestures: quickPanelOn ? _quickPanelGestures : const {},
-                        child: _DrawerOverlay(
-                          animation: _quickPanel,
-                          width: _quickPanelWidth(context),
-                          fromRight: true,
-                          drawer: QuickPanel(
-                            motion: _quickPanel,
-                            onOpen: _openDestination,
-                            onClose: _closeQuickPanel,
-                            sessionId: _quickPanelOpen ? sessionId : null,
-                          ),
-                          onClose: _closeQuickPanel,
-                        ),
-                      ),
-                    ),
+    return PopScope(
+      canPop: !_open && !_quickPanelOpen && !(selecting && sidebar),
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        final selection = ref.read(drawerSelectionProvider.notifier);
+        if (_quickPanelOpen) {
+          _closeQuickPanel();
+        } else if (selection.active) {
+          selection.end();
+        } else {
+          _closeDrawer();
+        }
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: dshSystemOverlay(Theme.of(context).brightness),
+        // 首页 / 对话 and the drawer: the custom wallpaper when one is in use.
+        child: WallpaperBackdrop(
+          child: _DrawerNoticeTheme(
+            drawer: _drawer,
+            identityBar: _identityBar,
+            width: width,
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              // The chat screen handles the keyboard itself.
+              resizeToAvoidBottomInset: false,
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // Notifications: routes taps, raises the in-app banner (draws nothing here).
+                  ChatAlertHost(onReveal: _revealChat),
+                  // Background running cut off by the phone, or on HarmonyOS suspended with the app:
+                  // one line under the header (draws nothing here).
+                  if (ref.watch(androidSystemFeaturesProvider))
+                    const BackgroundNetHost()
+                  else ...[
+                    const BackgroundPauseHost(),
                   ],
-                ),
+                  // Daily update check + install resume (draws nothing).
+                  const UpdateLaunchCheck(),
+                  // 公测版: once in a while, an invitation to star the project (draws nothing).
+                  StarPromptHost(drawer: _drawer, quickPanel: _quickPanel),
+                  // App links / shared files: routes them to their feature (draws nothing).
+                  const LinkHost(),
+                  // Share codes (分享码): registers its links and files with the router.
+                  const ShareCodeHost(),
+                  // Share sheet, launcher shortcuts, the tile: into the chat (draws nothing).
+                  SystemEntryHost(onReveal: _revealChat),
+                  // DS Bot: keeps its feed and notifications alive with the shell.
+                  const BotAlertsHost(),
+                  ExcludeSemantics(
+                    excluding: _open || _quickPanelOpen,
+                    child: _SideParallax(
+                      drawer: _drawer,
+                      drawerWidth: width,
+                      quickPanel: _quickPanel,
+                      quickPanelWidth: _quickPanelWidth(context),
+                      child: AdaptiveScaffold(
+                        layout: layout,
+                        // Stored choices arriving at launch snap into place.
+                        animate: prefs.loaded,
+                        body: RawGestureDetector(
+                          // translucent: join the hit chain without swallowing taps
+                          // meant for the chat; wraps the whole chat column so empty
+                          // areas still drag. Not 对话详情 beside it: its tabs swipe.
+                          // No drawer to pull while the sidebar shows.
+                          behavior: HitTestBehavior.translucent,
+                          gestures: {if (!sidebar) ..._drawerGestures, if (quickPanelOn) ..._quickPanelGestures},
+                          child: chat,
+                        ),
+                        sidebar: SessionsDrawer(
+                          key: const ValueKey('persistent-sidebar'),
+                          // It stays: picking a conversation just shows it.
+                          onClose: () {},
+                          onOpen: _openDestination,
+                        ),
+                        rail: AdaptiveRail(
+                          onMenu: _onMenu,
+                          menuTooltip: AdaptiveChrome.menuTooltipFor(layout),
+                          onSearch: _search,
+                          onHost: () =>
+                              showHostSheet(context, onManage: () => _openDestination(DrawerDestination.remote)),
+                          onSettings: () => _openDestination(DrawerDestination.settings),
+                        ),
+                        panel: layout.panelAvailable && sessionId != null
+                            ? SessionDetailPage.panel(key: ValueKey(sessionId), sessionId: sessionId)
+                            : null,
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    // The open drawer and its scrim take the swipe that pushes it
+                    // back; closed, nothing here is hit.
+                    child: RawGestureDetector(
+                      behavior: HitTestBehavior.deferToChild,
+                      gestures: _drawerGestures,
+                      child: _DrawerOverlay(
+                        animation: _drawer,
+                        width: width,
+                        drawer: SessionsDrawer(
+                          onClose: _closeDrawer,
+                          onOpen: _openDestination,
+                          identityBarHeight: _identityBar,
+                          drawerMotion: _drawer,
+                        ),
+                        onClose: _closeDrawer,
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: RawGestureDetector(
+                      behavior: HitTestBehavior.deferToChild,
+                      gestures: quickPanelOn ? _quickPanelGestures : const {},
+                      child: _DrawerOverlay(
+                        animation: _quickPanel,
+                        width: _quickPanelWidth(context),
+                        fromRight: true,
+                        drawer: QuickPanel(
+                          motion: _quickPanel,
+                          onOpen: _openDestination,
+                          onClose: _closeQuickPanel,
+                          sessionId: _quickPanelOpen ? sessionId : null,
+                        ),
+                        onClose: _closeQuickPanel,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

@@ -26,7 +26,7 @@
         "orientation": "auto_rotation_restricted",
         "exported": true,
         "launchType": "singleton",
-        "backgroundModes": ["audioPlayback", "audioRecording"],
+        "backgroundModes": ["audioPlayback"],
         "metadata": [
           {
             "name": "ohos.ability.shortcuts",
@@ -113,21 +113,6 @@
                 "maxFileSupported": 9
               }
             ]
-          }
-        ]
-      }
-    ],
-    "extensionAbilities": [
-      {
-        "name": "CompanionFormAbility",
-        "srcEntry": "./ets/formability/CompanionFormAbility.ets",
-        "label": "$string:companion_widget_label",
-        "description": "$string:companion_widget_description",
-        "type": "form",
-        "metadata": [
-          {
-            "name": "ohos.extension.form",
-            "resource": "$profile:companion_form"
           }
         ]
       }

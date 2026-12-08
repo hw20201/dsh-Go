@@ -22,14 +22,14 @@ class _PreflightPublishClient extends PublishClient {
   _PreflightPublishClient(super.events) {
     transport = FakeWorkshopHttp((method, url, headers, body) {
       if (method == 'GET' && url.path == '/api/workshop/v1/capabilities') {
-        return workshopJsonResponse(workshopCaps(companion: companionEnabled));
+        return workshopJsonResponse(workshopCaps(uploads: uploadsEnabled));
       }
       if (method == 'POST' && url.path == '/api/workshop/v1/submissions') {
         if (postFailure != null) {
           throw postFailure!;
         }
         if (rejectAfterPost) {
-          return workshopJsonResponse({'error': 'workshop_companion_disabled'}, status: 409);
+          return workshopJsonResponse({'error': 'workshop_upload_disabled'}, status: 409);
         }
         final metadata = WorkshopMetadata.fromJson(jsonDecode(utf8.decode(body!)));
         return workshopJsonResponse({'submission': workshopSubmissionJson(
@@ -41,7 +41,7 @@ class _PreflightPublishClient extends PublishClient {
   }
   late final FakeWorkshopHttp transport;
   late final WorkshopClient delegate;
-  bool companionEnabled = false, rejectAfterPost = false;
+  bool uploadsEnabled = false, rejectAfterPost = false;
   SocketException? postFailure;
   int get posts => transport.requests.where((request) => request.method == 'POST').length;
 
@@ -55,10 +55,10 @@ class _PreflightPublishClient extends PublishClient {
   }
 }
 
-Future<void> _prepareCompanion(PublishHarness h) async {
+Future<void> _preparePet(PublishHarness h) async {
   await h.start();
   expect(h.controller.selectSource(const WorkshopPublishSource(
-    kind: 'companion', localId: 'companion', name: '小猫伙伴')), isTrue);
+    kind: 'pet', localId: 'user-cat', name: '小猫')), isTrue);
   expect(h.controller.setInput(publishInput()), isTrue);
   await h.controller.prepare();
   expect(h.state.phase, WorkshopPublishPhase.ready);
@@ -70,11 +70,11 @@ void main() {
     final client = _PreflightPublishClient(events);
     final h = PublishHarness(client: client, events: events);
     try {
-      await _prepareCompanion(h);
+      await _preparePet(h);
       final input = h.state.input;
       await h.controller.submit();
       final pending = h.preferences.pending.values.single;
-      expect(h.state.error?.code, 'workshop_companion_disabled');
+      expect(h.state.error?.code, 'workshop_upload_disabled');
       expect(h.state.error?.mutationNotSent, isTrue);
       expect(h.state.error?.resultUnknown, isFalse);
       expect(client.posts, 0);
@@ -90,8 +90,8 @@ void main() {
       expect(h.state.pendingKnownUnsent, isFalse);
       expect(h.state.canDiscardUnsentSubmission, isFalse);
       expect(h.state.canEditMetadata, isTrue);
-      expect(h.state.source?.kind, 'companion');
-      expect(h.state.input.declaration('companion'), input.declaration('companion'));
+      expect(h.state.source?.kind, 'pet');
+      expect(h.state.input.declaration('pet'), input.declaration('pet'));
       expect(h.state.input.rightsConfirmed, isFalse);
       expect(h.state.preparedMetadata, isNull);
       expect(h.preferences.pending, isEmpty);
@@ -99,8 +99,9 @@ void main() {
       expect(h.preferences.retired, isEmpty);
       expect(h.drafts.probes.single.cleanups, 1);
       expect(client.transport.requests, hasLength(1));
+      client.uploadsEnabled = true;
       expect(h.controller.selectSource(publishSource), isTrue);
-      expect(h.controller.setInput(publishInput()), isTrue);
+      expect(h.controller.setInput(publishInput().copyWith(id: 'another-cat')), isTrue);
       await h.controller.prepare();
       await h.controller.submit();
       expect(client.posts, 1);
@@ -114,15 +115,15 @@ void main() {
   test('the same error code returned by an actual POST does not permit discarding', () async {
     final events = <String>[];
     final client = _PreflightPublishClient(events)
-      ..companionEnabled = true
+      ..uploadsEnabled = true
       ..rejectAfterPost = true;
     final h = PublishHarness(client: client, events: events);
     try {
-      await _prepareCompanion(h);
+      await _preparePet(h);
       await h.controller.submit();
       final pending = h.preferences.pending.values.single;
       expect(client.posts, 1);
-      expect(h.state.error?.code, 'workshop_companion_disabled');
+      expect(h.state.error?.code, 'workshop_upload_disabled');
       expect(h.state.error?.mutationNotSent, isFalse);
       expect(h.state.error?.resultUnknown, isFalse);
       expect(h.state.pendingKnownUnsent, isFalse);
@@ -139,11 +140,11 @@ void main() {
 
   test('a later unsent preflight cannot erase an earlier unknown create', () async {
     final events = <String>[];
-    final client = _PreflightPublishClient(events)..companionEnabled = true
+    final client = _PreflightPublishClient(events)..uploadsEnabled = true
       ..postFailure = const SocketException('Synthetic response loss');
     final h = PublishHarness(client: client, events: events);
     try {
-      await _prepareCompanion(h);
+      await _preparePet(h);
       await h.controller.submit();
       final pending = h.preferences.pending.values.single;
       expect(h.state.error?.resultUnknown, isTrue);
@@ -154,10 +155,10 @@ void main() {
       expect(h.state.error, same(unknown));
       expect(h.state.error?.resultUnknown, isTrue);
       expect(h.preferences.clears, 0);
-      client.companionEnabled = false;
+      client.uploadsEnabled = false;
       client.postFailure = null;
       await h.controller.retrySubmission();
-      expect(h.state.error?.code, 'workshop_companion_disabled');
+      expect(h.state.error?.code, 'workshop_upload_disabled');
       expect(h.state.error?.mutationNotSent, isTrue);
       expect(h.state.pendingKnownUnsent, isFalse);
       expect(h.state.canDiscardUnsentSubmission, isFalse);
@@ -169,7 +170,7 @@ void main() {
       expect(h.preferences.pending.values.single, same(pending));
       expect(h.preferences.clears, 0);
       expect(h.drafts.probes.single.cleanups, 0);
-      client.companionEnabled = true;
+      client.uploadsEnabled = true;
       await h.controller.retrySubmission();
       expect(client.creates.last.requestId, pending.requestId);
       expect(h.state.result?.status, WorkshopSubmissionStatus.pending);
@@ -183,7 +184,7 @@ void main() {
     final first = PublishHarness(client: client, events: events);
     PublishHarness? recovered;
     try {
-      await _prepareCompanion(first);
+      await _preparePet(first);
       await first.controller.submit();
       final pending = first.preferences.pending.values.single;
       expect(first.state.canDiscardUnsentSubmission, isTrue);
@@ -243,7 +244,7 @@ void main() {
       final client = _PreflightPublishClient(events);
       final h = PublishHarness(client: client, events: events);
       try {
-        await _prepareCompanion(h);
+        await _preparePet(h);
         await h.controller.submit();
         final pending = h.preferences.pending.values.single;
         h.preferences.clearing = (scope, expected) async {
@@ -284,7 +285,7 @@ void main() {
     final entered = Completer<void>(), release = Completer<void>();
     Future<void>? pending, settled;
     try {
-      await _prepareCompanion(h);
+      await _preparePet(h);
       await h.controller.submit();
       final oldSession = h.state.session;
       final old = h.preferences.pending.entries.single;
@@ -335,7 +336,7 @@ void main() {
     final h = PublishHarness(client: client, events: events,
       initial: authSignedIn(credential: credentials));
     try {
-      await _prepareCompanion(h);
+      await _preparePet(h);
       await h.controller.submit();
       final session = h.state.session;
       expect(h.controller.setInput(h.state.input.copyWith(rightsConfirmed: false)), isTrue);
@@ -364,7 +365,7 @@ void main() {
     final h = PublishHarness(client: client, events: events);
     h.drafts.cleanup = (_) async => throw StateError('Synthetic cleanup failure');
     try {
-      await _prepareCompanion(h);
+      await _preparePet(h);
       await h.controller.submit();
       await h.controller.discardUnsentSubmission();
       expect(h.state.phase, WorkshopPublishPhase.idle);

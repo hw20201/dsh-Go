@@ -18,7 +18,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
 import '../state/android_features.dart';
-import '../ui/companion/companion_page.dart';
 import '../ui/features/feature_catalog.dart';
 import '../ui/settings/index/settings_pages.dart';
 import 'app_links.dart';
@@ -32,11 +31,8 @@ const pageLinkHost = 'open';
 /// ([SettingsIndex.linkIds]).
 const catalogPageLinks = <String>{'schedules', 'cordis', 'agent-team', 'ds-bot', 'workspaces'};
 
-/// 伙伴小屋: the home-screen widget opens it (android companion/CompanionWidget.kt).
-const companionPageLink = 'companion';
-
 /// Every page a link may name.
-Set<String> get pageLinkIds => {...SettingsIndex.linkIds, ...catalogPageLinks, companionPageLink};
+Set<String> get pageLinkIds => {...SettingsIndex.linkIds, ...catalogPageLinks};
 
 /// The page id [uri] names: exactly `dshgo://open/<id>` (a trailing slash is
 /// fine) with an id from [pageLinkIds]; null otherwise.
@@ -53,7 +49,6 @@ String? pageLinkId(Uri uri) {
 /// the chat, as 全部功能 passes it.
 Widget? pageForId(String id, String? sessionId) {
   if (settingsPageForLink(id, sessionId: sessionId) case final page?) return page;
-  if (id == companionPageLink) return const CompanionPage(sections: true);
   if (!catalogPageLinks.contains(id)) return null;
   for (final section in featureSections) {
     for (final item in section.items) {

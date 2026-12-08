@@ -14,9 +14,10 @@ Future<void> sendBotDraft(
   String? botId,
   String? roomId,
   required Future<bool> Function(String text) send,
+  bool hasAttachments = false,
 }) async {
   final text = input.text.trim();
-  if (text.isEmpty) return;
+  if (text.isEmpty && !hasAttachments) return;
   final hub = ref.read(dsBotProvider.notifier);
   final api = hub.api;
   final origin = ref.read(dsBotProvider);

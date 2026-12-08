@@ -1,5 +1,5 @@
 {
-  "voiceSettingsTitle": "Voice",
+  "voiceSettingsTitle": "Voice input",
   "voiceModeAuto": "Automatic",
   "voiceModeSystem": "System",
   "voiceModeEngine": "Voice model",
@@ -79,5 +79,43 @@
   "voiceCloudSection": "Cloud recognition service",
   "voiceCloudFooter": "Recordings are sent to this service. The key stays on this phone.",
   "voiceCloudBaseHelper": "Up to /v1; the app calls …/audio/transcriptions",
-  "voiceCloudModelHelper": "For example whisper-1 or FunAudioLLM/SenseVoiceSmall"
+  "voiceCloudModelHelper": "For example whisper-1 or FunAudioLLM/SenseVoiceSmall",
+  "voiceCloudBaseLabel": "API base URL",
+  "voiceCloudModelLabel": "Recognition model",
+  "voiceLiveSection": "Live input preview",
+  "voiceLiveName": "Streaming recognizer",
+  "voiceLiveSystemName": "System streaming recognizer",
+  "voiceLiveSystemReadyNote": "Provided by the system to preview words during voice input; no download needed",
+  "voiceLiveSystemBusy": "In use",
+  "voiceLiveSystemBusyNote": "Voice input or another recognizer is using it. Retry when it is done.",
+  "voiceLiveSystemFailedNote": "System recognition is currently unavailable: {reason}",
+  "voiceLiveSystemFooter": "The system recognizes input previews on-device. Final transcription uses the option above; cloud services upload recordings.",
+  "voiceLiveAbsentNote": "About {mb} to download; shows words as you speak on this phone",
+  "voiceLiveReadyNote": "Uses {mb}; used automatically during voice input",
+  "voiceLiveBlocked": "Off",
+  "voiceLiveBlockedNote": "Input previews were disabled after a recognizer failure. Final transcription still works. Delete and download again to retry.",
+  "voiceLiveFooter": "Input previews run on this phone. Final transcription uses the option above; cloud services upload recordings.",
+  "voiceLiveDeleteTitle": "Delete the streaming recognizer?",
+  "voiceLiveDeleteBody": "Voice input will stop showing live previews. Final transcription still works, and you can download it again any time.",
+  "@voiceLiveSystemFailedNote": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@voiceLiveAbsentNote": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "@voiceLiveReadyNote": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  }
 }

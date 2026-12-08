@@ -52,9 +52,10 @@ import 'session_detail_page.dart';
 const _rows = 3;
 
 class ConversationOverview extends ConsumerWidget {
-  const ConversationOverview({super.key, required this.sessionId});
+  const ConversationOverview({super.key, required this.sessionId, this.showHeader = true});
 
   final String sessionId;
+  final bool showHeader;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,12 +65,32 @@ class ConversationOverview extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.only(top: 8, bottom: 8),
       children: [
-        _Title(sessionId: sessionId, listed: summary?.title),
-        _Figures(sessionId: sessionId),
+        if (showHeader) ConversationOverviewHeader(sessionId: sessionId),
         _Basics(sessionId: sessionId, cwd: summary?.cwd),
         _Progress(sessionId: sessionId),
         _Jobs(sessionId: sessionId),
         _Subagents(sessionId: sessionId),
+      ],
+    );
+  }
+}
+
+/// The same title, rename action and figures in the page, sheet and side panel.
+class ConversationOverviewHeader extends ConsumerWidget {
+  const ConversationOverviewHeader({super.key, required this.sessionId});
+
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final title = ref.watch(
+      sessionsProvider.select((s) => s.value?.where((session) => session.sessionId == sessionId).firstOrNull?.title),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Title(sessionId: sessionId, listed: title),
+        _Figures(sessionId: sessionId),
       ],
     );
   }
@@ -92,6 +113,7 @@ class ConversationPanelClose extends InheritedWidget {
 /// window the details show beside the chat or as a sheet, under or over the panel:
 /// it slides away. Over a page it stays, for back to land on.
 void openConversationTab(BuildContext context, String sessionId, SessionTab? tab) {
+  if (tab != null && SessionDetailPage.selectTab(context, tab)) return;
   if (SessionDetailPage.open(context, sessionId, tab: tab) != DetailPresentation.page) {
     ConversationPanelClose.of(context);
   }

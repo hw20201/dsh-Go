@@ -17,10 +17,10 @@ void main() {
 
   test('description and raw unique tags survive publication and public round trips without aliases', () {
     final tags = ['Cat', 'cat', 'é', 'e\u0301'];
-    final value = {...workshopMeta(), 'description': '  A small companion  ', 'tags': tags};
+    final value = {...workshopMeta(), 'description': '  A small pet  ', 'tags': tags};
     final metadata = WorkshopMetadata.fromJson(value), publication = WorkshopPublication(value);
     tags[0] = 'changed later';
-    expect(metadata.description, '  A small companion  ');
+    expect(metadata.description, '  A small pet  ');
     expect(metadata.tags, ['Cat', 'cat', 'é', 'e\u0301']);
     expect(publication.withArchive('b' * 64, 7).description, metadata.description);
     expect(publication.withArchive('b' * 64, 7).tags, metadata.tags);
@@ -93,15 +93,13 @@ void main() {
     expect(() => WorkshopMetadata.fromJson({...workshopMeta(), 'size': 60 * 1024 * 1024}), workshopError('workshop_bad_metadata'));
   });
 
-  test('minApp, companion switch and withdrawals have stable independent gates', () {
-    final entry = workshopEntryJson(metadata: workshopMeta(kind: 'companion', minApp: '1.1.0'));
+  test('minApp and withdrawals have stable independent gates', () {
+    final entry = workshopEntryJson(metadata: workshopMeta(minApp: '1.1.0'));
     var catalog = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [entry]));
     expect(catalog.unavailable(catalog.entries.single, '1.0.15+123'), 'workshop_min_app');
     expect(catalog.unavailable(catalog.entries.single, '1.1.0'), isNull);
-    catalog = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [entry], companion: false));
-    expect(catalog.unavailable(catalog.entries.single, '1.1.0'), 'workshop_companion_disabled');
     catalog = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [{...entry, 'blockedVersions': ['1.0.0']}]));
-    expect(catalog.blocked('companion', 'cat', '1.0.0'), isTrue);
+    expect(catalog.blocked('pet', 'cat', '1.0.0'), isTrue);
     expect(catalog.unavailable(catalog.entries.single, '1.1.0'), 'workshop_version_withdrawn');
   });
 

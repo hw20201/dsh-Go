@@ -41,12 +41,8 @@ WRAPPED_TEST_LOGS = {
     'linux-creation-retirement': ['linux-creation-retirement/test.log'],
     'tinyemu-event-wake': ['tinyemu-event-wake/test.log'],
     'linux-startup-close': ['linux-startup-close/test.log'],
-    'speech-channel-*': ['{name}/test.log'],
     'picture-shortcut-*': ['{name}/test.log'],
     'media-video-*': ['{name}/test.log'],
-    'call-capture-*': ['{name}/test.log'],
-    'system-tts-*': ['{name}/test.log'],
-    'companion-widget-*': ['{name}/test.log'],
     'git-*': ['{name}/stdout.log'], 'owned-*': ['{name}/stdout.log'],
     'native-files': ['native-files/logic.log'], 'pdf': ['pdf/logic.log'],
     'hms-share': ['hms-share/logic.log'], 'native-media': ['native-media/logic.log'],
@@ -55,7 +51,6 @@ WRAPPED_TEST_LOGS = {
     'performance-dart': ['performance-dart/logic.log'],
     'keyboard-geometry': ['keyboard-geometry/plain.log', 'keyboard-geometry/jitless.log'],
     'composition-process-matrix': ['composition-process-matrix/jit.log', 'composition-process-matrix/strict.log'],
-    'pcm-stream-native': ['pcm-stream-native/plain.log', 'pcm-stream-native/jitless.log'],
     'attachment-cache-proof-native-*': ['{name}/test.log'],
     'image-file-storage-native-*': ['{name}/test.log'],
     'image-cancel-cache-miss-native-*': ['{name}/test.log'],
@@ -1407,16 +1402,6 @@ def main():
                          needs=('native-publication-build', 'prepared-inputs', 'android-targets'), extra=lambda: {**linked_env(), 'DSH_HOME': str(o / 'background-home'),
                              'DSH_LIFECYCLE_TEST_PREFIX': str(prefix()), 'DSH_BACKGROUND_OLD_PREFIX': str(o / 'targets/candidate-prefix'),
                              'NODE_PATH': str(p('android_pristine') / 'node_modules'), 'OHOS_ETS_FIXTURE_ARTIFACTS': str(o / 'ets-fixture-artifacts')}, timeout=240, host_links=name in ('background-native-contract', 'background-owner-before', 'background-protocol'))
-    for mode in ['marker', 'strict']:
-        for name in ['phone-bridge', 'phone-callback', 'phone-effects', 'phone-reminders', 'phone-http', 'phone-plugin-owner']:
-            g.node_tests(name + '-' + mode, [rt + name + '.test.mjs'], mode=mode, imports=['tooling/ohos/tests/ets-fixture-loader.mjs'] if mode == 'strict' else [],
-                         needs=('native-publication-build', 'prepared-inputs'), extra=lambda: {**linked_env(), 'DSH_HOME': str(o / 'phone-home'),
-                             'NODE_PATH': str(p('android_pristine') / 'node_modules'), 'OHOS_ETS_FIXTURE_ARTIFACTS': str(o / 'ets-fixture-artifacts')}, timeout=240, host_links=name == 'phone-http')
-    for mode in ['marker', 'strict']:
-        g.node_tests('phone-calendar-all-day-' + mode, [rt + 'phone-calendar-all-day.test.mjs'], mode=mode,
-                     imports=['tooling/ohos/tests/ets-fixture-loader.mjs'] if mode == 'strict' else [],
-                     needs=('native-publication-build', 'prepared-inputs'), extra=lambda: {**linked_env(),
-                         'TZ': 'America/New_York', 'OHOS_ETS_FIXTURE_ARTIFACTS': str(o / 'ets-fixture-artifacts')}, timeout=240)
     for label in ('crash', 'freeze'):
         def lifecycle_command(label=label):
             values = g.py(rt + 'lifecycle-' + label + '-controller.py', '--node', node(), '--prefix', prefix(), '--linked', native() / 'libpublication-test-linked.so', '--native-library-dir', p('native_library_dir'), '--out', o / ('lifecycle-' + label))
@@ -1445,9 +1430,9 @@ def main():
     g.run('native-media', lambda: g.py(rt + 'native-media-linux.py', '--node', node(), '--node-headers', headers(), '--typescript-prefix', p('typescript_prefix'), '--path-provider-source', p('path_provider_source'), '--cxx', p('cxx'), '--out', o / 'native-media'), needs=('tools',), timeout=240)
     for mode in ['plain', 'jitless']:
         g.run('media-video-' + mode, lambda m=mode: g.py(rt + 'media-video-linux.py', '--node', node(), '--node-headers', headers(), '--typescript-prefix', p('typescript_prefix'), '--embedding-har', p('embedding_har'), '--cxx', p('cxx'), '--mode', m, '--out', o / ('media-video-' + m)), needs=('tools',), timeout=180, tests=[rt + 'media-video.test.mjs'])
+    g.node_tests('voice-pcm-tap', [rt + 'voice-pcm-tap.test.mjs'], needs=('tools',), extra=lambda: {'OHOS_TYPESCRIPT_PREFIX': str(p('typescript_prefix'))})
     g.run('system-asr-native', lambda: g.py(rt + 'system-asr-linux.py', '--node', node(), '--typescript-prefix', p('typescript_prefix'), '--out', o / 'system-asr-native'), needs=('tools',), timeout=300,
           tests=[rt + 'system-asr-native.test.mjs', rt + 'system-asr-channel.test.mjs', rt + 'system-asr-capture.test.mjs'], scope='Real external-PCM ASR ETS, channel, lease and EntryAbility; explicit HMS/Flutter/clock host boundaries; not SDK/device')
-    g.run('pcm-stream-native', lambda: g.py(rt + 'pcm-stream-native.py', '--node', node(), '--typescript-prefix', p('typescript_prefix'), '--out', o / 'pcm-stream-native'), needs=('tools',), timeout=240, tests=[rt + 'pcm-stream.test.mjs', rt + 'pcm-stream-call.test.mjs'], scope='Actual PCM ETS: communication usage, 40ms levels from hardware-frame-position doubles, ownership/drain barriers; not SDK or device audio')
     g.run('performance-dart', lambda: g.py(rt + 'performance-linux.py', '--node', node(), '--dart', p('dart'), '--typescript-prefix', p('typescript_prefix'), '--out', o / 'performance-dart'), needs=('tools', 'dart-tools'), timeout=180)
     g.run('diagnostic-evidence', lambda: g.py(rt + 'diagnostic-evidence-linux.py', '--node', node(), '--typescript-prefix', p('typescript_prefix'), '--zlib-addon', o / 'zlib.node', '--out', o / 'diagnostic-evidence'),
           needs=('tools', 'native-zlib-build'), timeout=240,
@@ -1457,8 +1442,6 @@ def main():
     g.run('keyboard-geometry', lambda: g.py(rt + 'keyboard-geometry-linux.py', '--node', node(), '--typescript-prefix', p('typescript_prefix'), '--out', o / 'keyboard-geometry'),
           needs=('tools',), timeout=300, tests=[rt + 'keyboard-geometry.test.mjs', rt + 'keyboard-log.test.mjs', rt + 'entry-ability-fixture.test.mjs'],
           scope='Actual own-window geometry/diagnostics/EntryAbility with explicit Window/Flutter/clock boundaries; strict host types, not SDK or device')
-    for widget_mode in ('plain', 'jitless'):
-        g.run('companion-widget-' + widget_mode, lambda m=widget_mode: g.py(rt + 'companion-widget-linux.py', '--node', node(), '--typescript-prefix', p('typescript_prefix'), '--mode', m, '--out', o / ('companion-widget-' + m)), needs=('tools',), timeout=180, tests=[rt + 'companion-widget.test.mjs', rt + 'entry-ability-fixture.test.mjs'], scope='Actual companion widget ETS/Form data with independent OS processes and real Linux flock/atomic files; explicit FormKit boundary, no page/profile/device proof')
     channels = ['app-links-channel', 'frame-rate-channel', 'keyboard-log', 'connectivity-channel', 'notify-channel', 'paste-channel', 'voice-stop-control', 'liveview-fallback', 'files-media-channel', 'usage-channel', 'launch-channel', 'launcher-icon-channel', 'shortcuts-channel', 'entry-ability-fixture']
     g.node_tests('ets-channels', [rt + n + '.test.mjs' for n in channels], needs=('native-opener-build',), extra=lambda: {'OHOS_USER_FILE_ADDON': str(o / 'user-file-access.node')}, timeout=240)
     def embedding_package(_):
@@ -1468,15 +1451,6 @@ def main():
         return {'scope': 'The fixed embedding unpacked for the launch clip fixture; not a build'}
     g.internal('embedding-package', embedding_package, needs=('tools',))
     g.node_tests('launch-clip', [rt + 'launch-clip.test.mjs'], needs=('embedding-package',), extra=lambda: {'OHOS_FLUTTER_EMBEDDING': str(o / 'embedding-package/package')})
-    # Playback/registration only. Paid synthesis admission still requires the
-    # upstream Dart preflight/streaming integration before UI enablement.
-    for mode in ['plain', 'jitless']:
-        g.run('speech-channel-' + mode, lambda m=mode: g.py(rt + 'speech-channel-linux.py', '--node', node(), '--typescript-prefix', p('typescript_prefix'), '--mode', m, '--out', o / ('speech-channel-' + m)), needs=('tools',), timeout=180, tests=[rt + 'speech-channel.test.mjs', rt + 'speech-channel-pcm.test.mjs', rt + 'entry-ability-fixture.test.mjs'])
-    for mode in ['plain', 'jitless']:
-        g.run('call-capture-' + mode, lambda m=mode: g.py(rt + 'call-capture-linux.py', '--node', node(), '--typescript-prefix', p('typescript_prefix'), '--mode', m, '--out', o / ('call-capture-' + m)), needs=('tools',), timeout=180,
-              tests=[rt + name for name in ['call-capture.test.mjs', 'call-control.test.mjs', 'voice-pcm-tap.test.mjs', 'speech-call-channel.test.mjs', 'voice-channel.test.mjs', 'call-route.test.mjs', 'call-start-mute.test.mjs', 'call-start-pause.test.mjs']],
-              scope='Actual ETS energy fallback, capture/control including startup mute and pause, system-TTS app route, PCM tap and dictation regression; explicit OS boundaries; no SDK or device claim')
-        g.run('system-tts-' + mode, lambda m=mode: g.py(rt + 'system-tts-linux.py', '--node', node(), '--typescript-prefix', p('typescript_prefix'), '--mode', m, '--out', o / ('system-tts-' + m)), needs=('tools',), timeout=180, tests=[rt + 'system-tts.test.mjs', rt + 'system-tts-init-retry.test.mjs'], scope='Actual EntryAbility and system TTS/PCM channel bodies; explicit HMS/Flutter/AudioRenderer boundaries; not SDK or device validation')
     tooling = ['managed-skill', 'native-host-lazy', 'runtime-archive', 'runtime-channel', 'linux-control', 'lifecycle-host', 'web-files', 'transient-task', 'runtime-recovery', 'recovery-storage', 'native-recovery-gate', 'last-known-good']
     g.node_tests('ets-runtime-tooling', [tools + n + '.test.mjs' for n in tooling], needs=('native-zlib-build', 'prepared-inputs'), extra=lambda: {'OHOS_TEST_ZLIB_ADDON': str(o / 'zlib.node'), 'OHOS_INSTALL_RECORD_WIRE': str(o / 'install-record-wire.json')}, timeout=240)
     g.run('runtime-background-idle', lambda: g.node('--test', '--test-name-pattern=1200 background polling',
@@ -1554,55 +1528,12 @@ def main():
     g.run('flutter-phone-folders-analyze', lambda: g.flutter('analyze', '--no-pub', 'lib/runtime/authorized_workspaces.dart'),
           cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=180,
           tests=['app/lib/runtime/authorized_workspaces.dart'], scope='Actual Flutter analyzer for the changed data-layer file; no UI or SDK claim')
-    g.run('speech-upper-host', lambda: g.py(rt + 'speech-upper.py', '--source', s, '--dart', p('dart'),
-          '--node', node(), '--typescript-prefix', p('typescript_prefix'),
-          '--deps-config', g.flutter_source / 'app/.dart_tool/package_config.json',
-          '--bridge-source', s / 'runtime/bridge/dsh-go-bridge/lib/speech.js', '--out', o / 'speech-upper-host'),
-          needs=('tools', 'dart-tools', 'flutter-input-identity', 'speech-channel-jitless', 'system-tts-jitless', 'pcm-stream-native'),
-          timeout=240, tests=[rt + 'speech-upper.py'] + [rt + 'speech-upper/' + name for name in
-          ['host-speech-tests.dart', 'host-lifecycle-tests.dart', 'host-http-tests.dart', 'host-preview-tests.dart',
-           'host-compat-tests.dart', 'host-route-tests.dart', 'host-system-tests.dart', 'host-native-integration.dart']],
-          scope='Actual Dart upper/HTTP + fixed main speech.js + frozen 1216 ETS; explicit framework, local provider and AudioRenderer OS boundaries; no Flutter engine, SDK, device, UI enablement or paid API claim')
-    g.run('companion-tts-preview-dart', lambda: g.flutter('test', '--no-pub', '--reporter', 'json', '--concurrency=1',
-          '../runtime/tests/ohos/companion-external-data_test.dart',
-          '../runtime/tests/ohos/system-tts-preview-data_test.dart', 'test/companion/companion_voice_test.dart',
-          'test/companion/companion_voice_source_test.dart', 'test/speech/speech_out_test.dart',
-          'test/speech/voice_call_test.dart', 'test/settings/voice_settings_test.dart'),
-          cwd=g.flutter_source / 'app', env=lambda: {**g.flutter_env, 'NODE': str(node()),
-          'OHOS_TYPESCRIPT_PREFIX': str(p('typescript_prefix')), 'OHOS_TTS_SOURCE_ROOT': str(g.flutter_source)},
-          needs=('tools', 'flutter-input-identity',), timeout=300,
-          tests=[rt + 'companion-external-data_test.dart', rt + 'companion-external-rpc.mjs',
-                 rt + 'system-tts-preview-data_test.dart', rt + 'system-tts-preview-rpc.mjs',
-                 'app/test/companion/companion_voice_test.dart', 'app/test/companion/companion_voice_source_test.dart',
-                 'app/test/speech/speech_out_test.dart', 'app/test/speech/voice_call_test.dart',
-                 'app/test/settings/voice_settings_test.dart'],
-          scope='Actual Flutter ordinary OH companion external preflight, preserved per-id system fallback and preview cancellation; finite loopback/RPC to actual ETS with explicit HMS/audio boundaries; Android/default data controls; no SDK/device or paid API claim')
-    # Only the app's own files: from app/ the analyzer can't resolve package:dsh_app in
-    # runtime/tests; `flutter test` above compiles those tests against the app.
-    g.run('companion-tts-preview-dart-analyze', lambda: g.flutter('analyze', '--no-pub', 'lib/companion/companion_voice.dart'),
-          cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=180,
-          tests=['app/lib/companion/companion_voice.dart', rt + 'companion-external-data_test.dart', rt + 'system-tts-preview-data_test.dart'],
-          scope='Actual Flutter analyzer for OH companion preflight/cancellation data and finite consumer tests; no UI or Native edits')
-    g.run('call-route-dart', lambda: g.flutter('test', '--no-pub', '--reporter', 'json', '--concurrency=1',
-          '../runtime/tests/ohos/audio-route-data_test.dart', '../runtime/tests/ohos/call-start-mute-data_test.dart',
-          '../runtime/tests/ohos/call-start-mute-integration_test.dart', '../runtime/tests/ohos/call-start-pause-integration_test.dart',
-          'test/speech/voice_call_test.dart', 'test/speech/speech_out_test.dart'),
-          cwd=g.flutter_source / 'app', env=lambda: {**g.flutter_env, 'NODE': str(node()), 'OHOS_TYPESCRIPT_PREFIX': str(p('typescript_prefix'))},
-          needs=('tools', 'flutter-input-identity',), timeout=180,
-          tests=[rt + 'audio-route-data_test.dart', rt + 'call-start-mute-data_test.dart', rt + 'call-start-mute-integration_test.dart',
-                 rt + 'call-start-mute-rpc.mjs', rt + 'call-start-pause-integration_test.dart', rt + 'call-start-pause-rpc.mjs',
-                 'app/test/speech/voice_call_test.dart', 'app/test/speech/speech_out_test.dart'],
-          scope='Actual Flutter OH call-route and preparing mute/pause consumers; preparation tests call actual ETS through finite local RPC with OS audio/permission boundaries; unchanged Android controls; no SDK/device claim')
-    g.run('call-route-dart-analyze', lambda: g.flutter('analyze', '--no-pub', 'lib/speech/speech_audio.dart', 'lib/speech/call/voice_call.dart'),
-          cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=180,
-          tests=['app/lib/speech/speech_audio.dart', 'app/lib/speech/call/voice_call.dart'],
-          scope='Actual Flutter analyzer for the two call-route data files; no UI or SDK claim')
     g.run('system-asr-dart', lambda: g.flutter('test', '--no-pub', '--reporter', 'json', '--concurrency=1',
           '../runtime/tests/ohos/system-asr-data_test.dart', 'test/voice/streaming_asr_test.dart', 'test/voice/streaming_pcm_test.dart',
-          'test/speech/voice_call_test.dart', 'test/speech/turn_words_test.dart', 'test/voice/native_trial_test.dart'),
+          'test/voice/native_trial_test.dart'),
           cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=300,
           tests=[rt + 'system-asr-data_test.dart', 'app/test/voice/streaming_asr_test.dart', 'app/test/voice/streaming_pcm_test.dart',
-                 'app/test/speech/voice_call_test.dart', 'app/test/speech/turn_words_test.dart', 'app/test/voice/native_trial_test.dart'],
+                 'app/test/voice/native_trial_test.dart'],
           scope='Actual Linux Flutter/Dart system-caption data consumers and unchanged sherpa isolate regression; explicit native channel boundary; not OHOS SDK/device')
     g.run('system-asr-dart-analyze', lambda: g.flutter('analyze', '--no-pub', 'lib/voice/ohos_streaming_asr.dart', 'lib/voice/streaming_asr_model.dart',
           'lib/voice/streaming_pcm.dart', 'lib/voice/live_words.dart', 'lib/state/streaming_asr_state.dart'),
@@ -1619,7 +1550,7 @@ def main():
           cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=180,
           tests=['app/lib/media/video.dart', rt + 'media-video-poster-data_test.dart'],
           scope='Actual Flutter analyzer for the OH poster cache data file and its finite consumer tests; no UI or Native edits')
-    flutter_tests = ['test/secrets', 'test/ohos/attachment_files_test.dart', 'test/runtime/phone_callback_bridge_test.dart', 'test/runtime/runtime_recovery_test.dart', 'test/runtime/ohos_install_record_test.dart', 'test/usage/ohos_device_contract_test.dart',
+    flutter_tests = ['test/secrets', 'test/ohos/attachment_files_test.dart', 'test/runtime/runtime_recovery_test.dart', 'test/runtime/ohos_install_record_test.dart', 'test/usage/ohos_device_contract_test.dart',
                      'test/safe_mode/safe_mode_logic_test.dart', 'test/state/engine_control_test.dart', 'test/runtime/runtime_controller_test.dart',
                      'test/plugins/ohos_replace_cancel_test.dart', 'test/remote/pairing_system_scanner_test.dart',
                      'test/chat/artifact_ohos_workspace_materialize_test.dart',
@@ -1663,7 +1594,6 @@ def main():
           cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=180,
           scope='Real Flutter analyzer for the three changed diagnostic data/protocol files')
     g.run('flutter-picture-shortcut-data', lambda: g.flutter('test', '--no-pub', '--reporter', 'json', '../runtime/tests/ohos/picture_shortcut_data_test.dart'), cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=120, tests=[rt + 'picture_shortcut_data_test.dart'], scope='Actual unchanged Dart picture-shortcut consumer and channel serialization; explicit native boundary, no UI enablement or phone result')
-    g.run('flutter-companion-widget-data', lambda: g.flutter('test', '--no-pub', '--reporter', 'json', '../runtime/tests/ohos/companion_widget_data_test.dart'), cwd=g.flutter_source / 'app', env=g.flutter_env, needs=('flutter-input-identity',), timeout=120, tests=[rt + 'companion_widget_data_test.dart'], scope='Actual unchanged companion widget Dart consumer and channel serialization; no desktop UI/registration proof')
     g.run('flutter-clipboard-consumer', lambda: g.flutter('test', '--no-pub', '--reporter', 'json', 'test/runtime/ohos_clipboard_consumer_test.dart'), cwd=g.flutter_source / 'app',
           env={**g.flutter_env, 'OHOS_CLIPBOARD_WIRE': str(o / 'clipboard-settlement/after-observations.json')}, needs=('flutter-input-identity', 'clipboard-settlement'), timeout=120,
           tests=['app/test/runtime/ohos_clipboard_consumer_test.dart'], scope='Actual HAR replies consumed by Flutter Clipboard, ApiKeyPage and EditableText; not device clipboard permission')

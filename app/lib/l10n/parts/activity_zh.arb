@@ -340,22 +340,6 @@
   "activityUsageContextFull": "上下文将满，发送 /compact 可压缩",
   "activitySpanZero": "0 秒",
   "activitySpanTiny": "<0.1 秒",
-  "activityTokensTenThousands": "{value} 万",
-  "@activityTokensTenThousands": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "activityTokensHundredMillions": "{value} 亿",
-  "@activityTokensHundredMillions": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
   "activityUsageContextSemantics": "上下文已用 {percent}，查看用量",
   "@activityUsageContextSemantics": {
     "placeholders": {
@@ -841,27 +825,16 @@
   "activityTipHoldSettings": "长按设置齿轮，直接搜设置项",
   "activityTipFork": "长按回复，可分叉或重新回答",
   "activityTipEditResend": "长按已发消息，可编辑后重发",
-  "activityTipVoiceCall": "点「+」开语音通话，随时插话",
-  "activityTipReadAloud": "回复下方点朗读，边听边忙活",
   "activityTipShareReplay": "分享的对话链接可回放并续聊",
   "activityTipArchiveRestore": "已归档对话能在搜索里找回",
-  "activityTipWebMode": "可随时切到完整 DSH 网页模式",
   "activityTipRemoteHosts": "能连电脑 DSH Remote 或 SSH",
   "activityTipAllFeatures": "对话列表底部圆键直达全部功能",
   "activityTipPetDrag": "宠物能左右拖动，长按可换宠",
-  "activityTipCompanionPat": "去伙伴小屋摸头互动，不花 token",
-  "activityTipTavern": "酒馆可导入角色卡，直接用 Key 聊",
   "activityTipWorkshop": "创意工坊里可换新主题与宠物",
   "activityTipSchedules": "定时任务能让 AI 按时自动干活",
   "activityTipAndroidFloatPet": "开宠物悬浮窗，切出 App 也提醒",
   "activityTipAndroidSnapAsk": "长按悬浮宠物，可一键截图提问",
   "activityTipAndroidPetJump": "双击悬浮宠物，直达待处理对话",
-  "activityTipAndroidPhoneControl": "开手机操控，AI 能帮你点屏干活",
   "activityTipIosLiveActivity": "开启实时活动，灵动岛能看进度",
-  "activityTipIosPetPip": "开宠物画中画，切后台也能看状态",
-  "activityTipIosLinux": "本机引擎可装 Alpine Linux 环境",
-  "activityTipIosPhoneControl": "手机操控支持本机开发者连接",
-  "activityTipOhosSystemActions": "开启系统操作，可帮开应用设日程",
-  "activityTipOhosLinux": "设置可开 Linux 环境，跑命令行",
-  "activityTipOhosWidget": "加伙伴小屋桌面卡片，一键进小屋"
+  "activityTipIosPetPip": "开宠物画中画，切后台也能看状态"
 }

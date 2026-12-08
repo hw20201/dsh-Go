@@ -25,6 +25,9 @@ abstract class ProviderBackend {
   /// Configuration diagnostics by route (`llm/listConfigurableProviders`).
   Future<Map<String, String>> diagnostics();
 
+  /// Effective request UA from the Host; null on Hosts without the extension.
+  Future<ProviderUserAgentInfo?> userAgent({String? provider});
+
   Future<ProviderSettings> create(ProviderProfile profile);
 
   Future<ProviderSettings> update(
@@ -109,6 +112,9 @@ class ClientProviderBackend implements ProviderBackend {
     for (final p in await client.listConfigurableProviders())
       if (p.settingsNs == piAiSettingsNs && p.error != null) p.provider: p.error!,
   };
+
+  @override
+  Future<ProviderUserAgentInfo?> userAgent({String? provider}) => client.providerUserAgent(provider: provider);
 
   @override
   Future<ProviderSettings> create(ProviderProfile profile) => client.saveProvider(profile);

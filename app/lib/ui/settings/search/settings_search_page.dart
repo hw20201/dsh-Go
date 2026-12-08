@@ -14,8 +14,6 @@ import '../../../performance/performance_state.dart';
 import '../../../state/android_features.dart';
 import '../../../state/ask_ai.dart' show askAiAvailableProvider;
 import '../../../state/engine_settings_state.dart';
-import '../../../state/hosts_state.dart';
-import '../../../state/phone_state.dart';
 import '../../../state/plugin_config/plugin_config_state.dart';
 import '../../../state/plugins_state.dart';
 import '../../../state/sessions_state.dart';
@@ -67,8 +65,6 @@ final recentSearchesProvider = NotifierProvider<RecentSearches, List<String>>(Re
 String? unavailableReason(WidgetRef ref, SpotCondition? condition, L10n l10n) {
   final met = switch (condition) {
     null => true,
-    SpotCondition.localHost => ref.watch(activeHostProvider).isLocal,
-    SpotCondition.phoneControlOn => ref.watch(phoneProvider.select((s) => !s.loaded || s.status.enabled)),
     SpotCondition.nativeUi => ref.watch(askAiAvailableProvider),
     SpotCondition.openChat => ref.watch(currentSessionProvider) != null,
     SpotCondition.workshopBuilt => ref.watch(workshopOriginProvider) != null,
@@ -88,10 +84,10 @@ class SettingsSearchPage extends ConsumerStatefulWidget {
 
   /// The few words offered before anything is typed.
   static List<String> suggestions(L10n l10n) => [
-    l10n.searchSuggestDark,
-    l10n.searchSuggestBackground,
+    l10n.searchSuggestRemote,
+    l10n.searchSuggestWorkspaces,
+    l10n.searchSuggestTeam,
     l10n.searchSuggestPermission,
-    l10n.searchSuggestTextSize,
   ];
 
   @override
@@ -307,8 +303,7 @@ class _SpotResult extends ConsumerWidget {
   }
 }
 
-/// No settings matched: the question, as typed, for 问 AI (not in 网页模式,
-/// where there is no native chat to take it).
+/// No settings matched: offer the question to the available help skill.
 class _NoResults extends ConsumerWidget {
   const _NoResults({required this.query, required this.notHere});
 

@@ -27,10 +27,10 @@ WorkshopEntry stateEntry({String kind = 'pet', String id = 'cat', String version
 }
 
 WorkshopCatalogSnapshot stateSnapshot({List<WorkshopEntry>? entries, bool stale = false,
-  bool companion = true, WorkshopException? refreshError, String? cacheIssue}) => WorkshopCatalogSnapshot(
+  WorkshopException? refreshError, String? cacheIssue}) => WorkshopCatalogSnapshot(
     catalog: WorkshopCatalog.fromJson({
       'schema': 1, 'generatedAt': '2026-11-11T00:00:00.000Z',
-      'features': {'uploads': true, 'companion': companion},
+      'features': {'uploads': true},
       'entries': (entries ?? [stateEntry()]).map((entry) => entry.toJson()).toList(), 'withdrawn': [],
     }),
     fetchedAt: DateTime.utc(2026, 11, 11), stale: stale,
@@ -39,7 +39,7 @@ WorkshopCatalogSnapshot stateSnapshot({List<WorkshopEntry>? entries, bool stale 
 
 WorkshopInstalled stateInstalled({String kind = 'pet', String id = 'cat', String version = '1.0.0',
   String? localId, Uri? origin, String? issue}) => WorkshopInstalled(
-    localId: localId ?? (kind == 'companion' ? 'companion' : 'user:$id'), issue: issue,
+    localId: localId ?? 'user:$id', issue: issue,
     receipt: WorkshopReceipt(kind: kind, id: id, version: version, sha256: 'a' * 64, origin: origin ?? stateOrigin),
   );
 
@@ -95,7 +95,7 @@ class StatePackages implements WorkshopPackages {
   Future<WorkshopInstalled> install(File archive, WorkshopReceipt receipt, {required bool replaceExisting}) async {
     installedCalls.add((receipt: receipt, replaceExisting: replaceExisting));
     final result = WorkshopInstalled(
-      localId: receipt.kind == 'companion' ? 'companion' : 'user:${receipt.id}', receipt: receipt);
+      localId: 'user:${receipt.id}', receipt: receipt);
     rows = [...rows.where((row) => row.localId != result.localId), result];
     return result;
   }

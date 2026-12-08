@@ -8,8 +8,6 @@
   "accessFeatureFilesNeeds": "Needs file access",
   "accessFeaturePet": "Pet over other apps",
   "accessFeaturePetNeeds": "Needs display over other apps",
-  "accessFeaturePhone": "Phone control",
-  "accessFeaturePhoneNeeds": "Needs accessibility and notifications",
   "accessFeatureBackground": "Keep running in background",
   "accessFeatureBackgroundNeeds": "Tells you when tasks finish; needs notifications and background access",
   "accessFeatureVoice": "Voice input",
@@ -80,10 +78,7 @@
       }
     }
   },
-  "accessA11yTitle": "Turn on accessibility",
-  "accessA11yWhy": "Phone control reads the screen and taps through it",
   "accessPopupTitle": "Allow pop-ups in background",
-  "accessPopupWhy": "Brings you back to DSH Go when phone control is done",
   "accessVivoPopupPath": "Permission management › {app} › Display pop-up windows in background",
   "@accessVivoPopupPath": {
     "placeholders": {
@@ -104,10 +99,8 @@
   "accessOverlayWhy": "Lets your pet appear over other apps",
   "accessOverlayGreyed": "Switch greyed out?",
   "accessRestrictedTitle": "Allow restricted settings first",
-  "accessRestrictedTap": "In Accessibility, tap “DSH Phone Control”; when “Restricted setting” appears, tap OK",
   "accessRestrictedMenu": "In App info, tap the three dots at the top right and choose “Allow restricted settings”",
   "accessRestrictedAdvanced": "In App info, open “Advanced settings” and turn on “Allow restricted settings”",
-  "accessRestrictedBack": "Back in Accessibility, turn on “DSH Phone Control”",
   "accessRestrictedHelp": "See how",
   "accessOpenA11y": "Open accessibility",
   "accessOpenAppInfo": "Open app info",

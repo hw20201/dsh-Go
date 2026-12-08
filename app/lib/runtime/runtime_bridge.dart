@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart' show MethodChannel, MissingPluginException, PlatformException;
 
 import 'background_protection.dart';
@@ -576,18 +577,44 @@ class ManagedSkillInstallResponse {
   final String? reason;
 }
 
-/// Dart side of the `dsh/runtime` platform channels implemented in Kotlin.
-///
-/// The on-device engine is gone: this fork is remote-only (SSH / relay), so
-/// there is no native side anymore. The calls below still forward to the
-/// `dsh/runtime` channel and throw MissingPluginException when no native side
-/// answers; callers already handle that as "unavailable". The remote paths
-/// never touch this class.
+/// Native engine operations and shared application background settings.
+/// Android has no local engine; its shared settings use their own channel.
 class RuntimeBridge {
-  RuntimeBridge({MethodChannel? methods})
-      : _methods = methods ?? const MethodChannel('dsh/runtime');
+  RuntimeBridge({MethodChannel? methods, this.backgroundMethods})
+    : _methods = methods ?? const MethodChannel('dsh/runtime');
 
   final MethodChannel _methods;
+  final MethodChannel? backgroundMethods;
+
+  MethodChannel get _background =>
+      backgroundMethods ??
+      (defaultTargetPlatform == TargetPlatform.android ? const MethodChannel('dsh/background') : _methods);
+
+  /// Android is remote-only and never registers the on-device runtime channel.
+  bool get supportsLocalRuntime => defaultTargetPlatform != TargetPlatform.android;
+
+  Never _unavailable() => throw MissingPluginException('dsh/runtime: no local runtime in this build');
+
+  Future<T?> _invokeMethod<T>(String method, [Object? arguments]) {
+    if (!supportsLocalRuntime) {
+      return Future<T?>.error(MissingPluginException('dsh/runtime: no local runtime in this build'));
+    }
+    return _methods.invokeMethod<T>(method, arguments);
+  }
+
+  Future<Map<K, V>?> _invokeMapMethod<K, V>(String method, [Object? arguments]) {
+    if (!supportsLocalRuntime) {
+      return Future<Map<K, V>?>.error(MissingPluginException('dsh/runtime: no local runtime in this build'));
+    }
+    return _methods.invokeMapMethod<K, V>(method, arguments);
+  }
+
+  Future<List<T>?> _invokeListMethod<T>(String method, [Object? arguments]) {
+    if (!supportsLocalRuntime) {
+      return Future<List<T>?>.error(MissingPluginException('dsh/runtime: no local runtime in this build'));
+    }
+    return _methods.invokeListMethod<T>(method, arguments);
+  }
 
   Stream<RuntimeEvent> get events => const Stream<RuntimeEvent>.empty();
 
@@ -605,14 +632,14 @@ class RuntimeBridge {
 
   Future<void> cancelManagedSkill(String requestId) async {}
 
-  Future<void> install({bool dropKept = false}) async {}
+  Future<void> install({bool dropKept = false}) async => _unavailable();
 
   Future<void> start({
     Map<String, String> env = const {},
     bool phoneStorage = false,
     EngineMode? mode,
     bool visualReplies = true,
-  }) => _methods.invokeMethod<void>('start', {
+  }) => _invokeMethod<void>('start', {
     'env': env,
     'phoneStorage': phoneStorage,
     'mode': mode?.name,
@@ -620,19 +647,19 @@ class RuntimeBridge {
   });
 
   Future<LastKnownGood> lastKnownGood() async {
-    final map = await _methods.invokeMapMethod<Object?, Object?>('lastKnownGood');
+    final map = await _invokeMapMethod<Object?, Object?>('lastKnownGood');
     return map == null ? const LastKnownGood.none() : LastKnownGood.fromMap(map);
   }
 
   Future<LastKnownGood> restoreLastKnownGood() async {
-    final map = await _methods.invokeMapMethod<Object?, Object?>('restoreLastKnownGood');
+    final map = await _invokeMapMethod<Object?, Object?>('restoreLastKnownGood');
     return map == null ? const LastKnownGood.none() : LastKnownGood.fromMap({...map, 'available': true});
   }
 
   Future<String?> reminderAccess() async => null;
 
   Future<List<SafeHazard>> safePreflight() async {
-    final list = await _methods.invokeListMethod<Object?>('safePreflight') ?? const [];
+    final list = await _invokeListMethod<Object?>('safePreflight') ?? const [];
     return [
       for (final e in list)
         if (e is Map) SafeHazard.fromMap(e.cast<Object?, Object?>()),
@@ -640,25 +667,24 @@ class RuntimeBridge {
   }
 
   Future<List<String>> moveAside(List<String> paths) async {
-    final list = await _methods.invokeListMethod<Object?>('moveAside', {'paths': paths}) ?? const [];
+    final list = await _invokeListMethod<Object?>('moveAside', {'paths': paths}) ?? const [];
     return [
       for (final e in list)
         if (e is Map && e['to'] is String) e['to'] as String,
     ];
   }
 
-  Future<void> clearFailure() => _methods.invokeMethod<void>('clearFailure');
+  Future<void> clearFailure() => _invokeMethod<void>('clearFailure');
 
-  Future<void> setAutoSafe(bool enabled) => _methods.invokeMethod<void>('setAutoSafe', {'enabled': enabled});
+  Future<void> setAutoSafe(bool enabled) => _invokeMethod<void>('setAutoSafe', {'enabled': enabled});
 
-  Future<void> setWorkspaceRecovery(bool enabled) =>
-      _methods.invokeMethod<void>('setWorkspaceRecovery', {'enabled': enabled});
+  Future<void> setWorkspaceRecovery(bool enabled) => _invokeMethod<void>('setWorkspaceRecovery', {'enabled': enabled});
 
   Future<void> setDirectEngine(bool enabled) async {}
 
   Future<void> setTawcEngine(bool enabled) async {}
 
-  Future<List<String>> failureLog() async => (await _methods.invokeListMethod<String>('failureLog')) ?? const [];
+  Future<List<String>> failureLog() async => (await _invokeListMethod<String>('failureLog')) ?? const [];
 
   Future<StorageAccess> storageStatus() async => StorageAccess.fromMap(const {});
 
@@ -669,7 +695,7 @@ class RuntimeBridge {
   /// Optional native background protection; old hosts expose no switches.
   Future<BackgroundProtection?> backgroundProtection() async {
     try {
-      return BackgroundProtection.fromMap(await _methods.invokeMapMethod<Object?, Object?>('backgroundProtection'));
+      return BackgroundProtection.fromMap(await _background.invokeMapMethod<Object?, Object?>('backgroundProtection'));
     } on MissingPluginException {
       return null;
     }
@@ -680,17 +706,17 @@ class RuntimeBridge {
     bool? locationEnabled,
     bool? taskEnabled,
   }) async => BackgroundProtection.fromMap(
-    await _methods.invokeMapMethod<Object?, Object?>('setBackgroundProtection', {
+    await _background.invokeMapMethod<Object?, Object?>('setBackgroundProtection', {
       'audioEnabled': ?audioEnabled,
       'locationEnabled': ?locationEnabled,
       'taskEnabled': ?taskEnabled,
     }),
   );
 
-  /// Opens the relevant system settings, without assuming permission was granted.
+  /// Opens system settings; acceptance does not imply a permission grant.
   Future<bool> openBackgroundProtectionSettings() async {
     try {
-      return await _methods.invokeMethod<bool>('openBackgroundProtectionSettings') ?? false;
+      return await _background.invokeMethod<bool>('openBackgroundProtectionSettings') ?? false;
     } on MissingPluginException {
       return false;
     } on PlatformException {
@@ -698,25 +724,23 @@ class RuntimeBridge {
     }
   }
 
-  /// Whether Android leaves DSH out of battery optimization; null without the native side.
-  Future<bool?> batteryExempt() async {
+  Future<bool?> batteryExempt() => _backgroundBool('batteryExempt');
+
+  /// Completes with the system's current exemption after the permission page returns.
+  Future<bool?> requestBatteryExempt() => _backgroundBool('requestBatteryExempt');
+
+  Future<bool?> _backgroundBool(String method) async {
     try {
-      return await _methods.invokeMethod<bool>('batteryExempt');
+      return await _background.invokeMethod<bool>(method);
     } on MissingPluginException {
       return null;
     }
   }
 
-  Future<bool?> requestBatteryExempt() async => null;
-
-  /// The phone maker (`vivo`, `xiaomi`, `huawei`, `honor`, `oppo`, `samsung`, null for the
-  /// rest) and the app's name as the system settings list it; null without the native side.
-  /// Fork: the native handler went away with the runtime plugin, so on a real
-  /// phone this still returns null (MissingPluginException); the call is kept
-  /// so the vendor row works wherever the channel is answered (tests).
+  /// The maker's background-settings key and the app's system display name.
   Future<BackgroundSettingsInfo?> backgroundSettings() async {
     try {
-      final map = await _methods.invokeMapMethod<Object?, Object?>('backgroundSettings');
+      final map = await _background.invokeMapMethod<Object?, Object?>('backgroundSettings');
       if (map == null) return null;
       return BackgroundSettingsInfo(vendor: map['vendor'] as String?, label: map['label'] as String?);
     } on MissingPluginException {
@@ -724,25 +748,38 @@ class RuntimeBridge {
     }
   }
 
-  Future<String?> openBackgroundSettings() async => null;
+  Future<String?> openBackgroundSettings() async {
+    try {
+      return await _background.invokeMethod<String>('openBackgroundSettings');
+    } on MissingPluginException {
+      return null;
+    }
+  }
 
-  Future<String?> openVendorSettings(String vendorSwitch) async => null;
+  Future<String?> openVendorSettings(String vendorSwitch) => _openVendorSettings(vendorSwitch);
 
-  Future<bool?> networkMetered() async => null;
+  Future<String?> _openVendorSettings(String vendorSwitch) async {
+    try {
+      return await _background.invokeMethod<String>('openVendorSettings', {'switch': vendorSwitch});
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  Future<bool?> networkMetered() => _backgroundBool('networkMetered');
 
   Future<void> stop() async {}
 
   Future<void> reopenApp() async {}
 
   /// iOS and Android: report a local turn to the native background protection owner.
-  Future<void> setTurnRunning(bool running) => _methods.invokeMethod<void>('turnRunning', {'running': running});
+  Future<void> setTurnRunning(bool running) => _invokeMethod<void>('turnRunning', {'running': running});
 
-  Future<void> reset({ResetKeep keep = const ResetKeep()}) async {}
+  Future<void> reset({ResetKeep keep = const ResetKeep()}) async => _unavailable();
 
-  Future<void> resetAndReinstall({ResetKeep keep = const ResetKeep()}) async {}
+  Future<void> resetAndReinstall({ResetKeep keep = const ResetKeep()}) async => _unavailable();
 
   Future<List<String>> logs({int lines = 500}) async => const [];
 
-  Future<RuntimeLogSnapshot> logSnapshot({int lines = 300}) async =>
-      const RuntimeLogSnapshot([], 0);
+  Future<RuntimeLogSnapshot> logSnapshot({int lines = 300}) async => const RuntimeLogSnapshot([], 0);
 }

@@ -53,7 +53,7 @@ void main() {
         children: [
           SettingsTile(icon: AppIcons.engine, title: '引擎', onTap: () {}),
           SettingsSwitchTile(icon: AppIcons.running, title: '自动启动', value: true, onChanged: (_) {}),
-          SettingsTile(icon: AppIcons.phoneControl, title: '手机操控', subtitle: '看屏幕、帮你点按', onTap: () {}),
+          SettingsTile(icon: AppIcons.remoteHost, title: '远程主机', subtitle: '连接电脑或服务器', onTap: () {}),
           const InfoRow(label: '版本', value: '1.0.0 (1)'),
           SettingsTile(title: '开源许可', onTap: () {}),
         ],
@@ -71,7 +71,7 @@ void main() {
       tester.getRect(find.text('引擎')).left,
       moreOrLessEquals(card.left + SettingsMetrics.textStart, epsilon: _tol),
     );
-    expect(tester.getRect(find.text('手机操控')).left, tester.getRect(find.text('引擎')).left);
+    expect(tester.getRect(find.text('远程主机')).left, tester.getRect(find.text('引擎')).left);
 
     // Right: switch track, chevron ink and a bare value all end 16 in.
     final sw = tester.getRect(find.byType(Switch));
@@ -91,7 +91,7 @@ void main() {
         tester.getSize(find.ancestor(of: find.text(title), matching: find.byType(ConstrainedBox)).first).height;
     expect(rowHeight('引擎'), SettingsMetrics.rowHeight);
     expect(rowHeight('自动启动'), SettingsMetrics.rowHeight);
-    expect(rowHeight('手机操控'), SettingsMetrics.rowHeightTwoLine);
+    expect(rowHeight('远程主机'), SettingsMetrics.rowHeightTwoLine);
     expect(rowHeight('版本'), SettingsMetrics.rowHeight);
 
     // The disc is vertically centred in its row.

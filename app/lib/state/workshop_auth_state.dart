@@ -39,9 +39,8 @@ class WorkshopAccessState {
   bool get uploadsEnabled => capabilities?.features.uploads ?? false;
   /// The deployment registered a GitHub OAuth App, so signing in can work.
   bool get signInAvailable => capabilities?.account.clientId != null;
-  bool get companionEnabled => capabilities?.features.companion ?? false;
   bool canSubmit(String kind) => canAuthenticate && accountId != null && uploadsEnabled &&
-      capabilities!.kinds.contains(kind) && (kind == 'pet' || kind == 'companion' && companionEnabled);
+      capabilities!.kinds.contains(kind) && kind == 'pet';
 
   WorkshopAccessState copyWith({bool? loading, bool? disclosureAccepted,
     bool? disclosureSaved, bool? savingDisclosure, WorkshopException? error,

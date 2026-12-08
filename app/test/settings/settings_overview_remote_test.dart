@@ -18,7 +18,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../account/support.dart' show FixedAccount;
-import '../phone/support.dart' show FixedActiveHost, FixedHosts;
+import 'host_support.dart' show FixedActiveHost, FixedHosts;
 import '../shell/golden_harness.dart';
 
 const _bundled = 'r5-dsh0.2.1-rc.2-node24.22.1-ubuntu24.04.5-b3f6c96ee2f2';
@@ -59,7 +59,7 @@ void main() {
   testWidgets('no runtime, remote host: the card is the host', (tester) async {
     await _pump(tester, _overrides());
     expect(find.text('实验室服务器'), findsOneWidget);
-    expect(find.text('远程主机 · 已连接'), findsOneWidget);
+    expect(find.text('已连接'), findsOneWidget);
     expect(find.text('登录 DeepSeek 账号'), findsNothing);
     expect(find.text('或填写 API Key'), findsNothing);
     expect(find.bySemanticsLabel('远程主机：实验室服务器，已连接'), findsOneWidget);
@@ -80,19 +80,19 @@ void main() {
 
   testWidgets('a link that failed reads as such', (tester) async {
     await _pump(tester, _overrides(link: HostLinkPhase.failed));
-    expect(find.text('远程主机 · 连接失败'), findsOneWidget);
+    expect(find.text('连接失败'), findsOneWidget);
   });
 
-  testWidgets('no runtime, still on 本机: sign-in as before', (tester) async {
+  testWidgets('no selected remote host offers connection', (tester) async {
     await _pump(tester, _overrides(host: HostRef.local));
-    expect(find.text('登录 DeepSeek 账号'), findsOneWidget);
-    expect(find.text('实验室服务器'), findsNothing);
+    expect(find.text('登录 DeepSeek 账号'), findsNothing);
+    expect(find.text('连接电脑'), findsOneWidget);
   });
 
-  testWidgets('runtime installed, remote host: sign-in as before', (tester) async {
+  testWidgets('legacy installed-runtime state cannot replace the remote host card', (tester) async {
     await _pump(tester, _overrides(runtime: runningStatus));
-    expect(find.text('登录 DeepSeek 账号'), findsOneWidget);
-    expect(find.text('实验室服务器'), findsNothing);
+    expect(find.text('登录 DeepSeek 账号'), findsNothing);
+    expect(find.text('实验室服务器'), findsOneWidget);
   });
 
   goldenBoth('settings_remote_only', () => const SettingsScreen(), overrides: _overrides);

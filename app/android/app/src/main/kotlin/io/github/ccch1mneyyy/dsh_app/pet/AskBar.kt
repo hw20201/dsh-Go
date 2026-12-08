@@ -133,7 +133,6 @@ object AskPlace {
 internal class AskBarView(
     context: Context,
     private val listener: Listener,
-    private val companion: Boolean = false,
     /** Whether things may move: the typing dots, a new line coming in. */
     private val motion: Boolean = true,
 ) : LinearLayout(context) {
@@ -150,7 +149,6 @@ internal class AskBarView(
         fun onIme(overlap: Int, visible: Boolean)
 
         /** 去小屋, on her chat. */
-        fun onOpenRoom()
     }
 
     private val palette = OverlayPalette.of(context)
@@ -167,24 +165,13 @@ internal class AskBarView(
     val shadePx: Int get() = card.shade.toInt()
 
     private val target = TextView(context).apply {
-        if (companion) {
-            textSize = 15f
-            setTextColor(palette.ink)
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        } else {
-            textSize = 12f
-            setTextColor(palette.muted)
-        }
+        textSize = 12f
+        setTextColor(palette.muted)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
     }
     private val switch = pill(AppStrings.get(context, R.string.pet_new_chat)) { listener.onSwitch() }.apply {
         visibility = GONE
-    }
-    private val room = pill(AppStrings.get(context, R.string.pet_wheel_room)) { listener.onOpenRoom() }.apply {
-        visibility = if (companion) VISIBLE else GONE
-        setTextColor(palette.onTonal)
-        background = GradientDrawable().apply { cornerRadius = context.dp(14f).toFloat(); setColor(palette.tonal) }
     }
     val input: EditText = object : EditText(context) {
         // Back with the keyboard up closes the bar at once, as phone control's input does.
@@ -199,7 +186,7 @@ internal class AskBarView(
         textSize = 15f
         setTextColor(palette.ink)
         setHintTextColor(palette.muted)
-        hint = AppStrings.get(context, if (companion) R.string.pet_companion_hint else R.string.pet_ask_hint)
+        hint = AppStrings.get(context, R.string.pet_ask_hint)
         background = GradientDrawable().apply { cornerRadius = context.dp(20f).toFloat(); setColor(palette.field) }
         minHeight = context.dp(40f)
         setPadding(context.dp(14f), context.dp(9f), context.dp(14f), context.dp(9f))
@@ -226,30 +213,6 @@ internal class AskBarView(
         visibility = GONE
     }
 
-    /** Her conversation, newest at the bottom: her chat only. */
-    private val log = LinearLayout(context).apply { orientation = VERTICAL }
-    private val scroll = object : ScrollView(context) {
-        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
-            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(logCap(), MeasureSpec.AT_MOST))
-    }.apply {
-        isFocusable = false
-        isVerticalScrollBarEnabled = false
-        isVerticalFadingEdgeEnabled = true
-        setFadingEdgeLength(context.dp(18f))
-        overScrollMode = OVER_SCROLL_NEVER
-        visibility = GONE
-        addView(log, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
-    }
-
-    /** Her lines still coming in, by the id Dart gave them: a growing reply changes in place. */
-    private val live = HashMap<String, TextView>()
-    private var lastFromUser: Boolean? = null
-    private var typing: View? = null
-    private var beforeTyping: Boolean? = null
-    private val typingTimeout = Runnable { setTyping(false) }
-
-    /** At the newest line: what comes in keeps it in view. Scrolled back, the place is kept. */
-    private var followEnd = true
     private var blocked = false
     private var busy = false
     private var listening = false
@@ -258,20 +221,18 @@ internal class AskBarView(
         orientation = VERTICAL
         val s = shadePx
         val pad = context.dp(14f)
-        setPadding(s + pad, s + context.dp(if (companion) 12f else 10f), s + pad, s + pad)
+        setPadding(s + pad, s + context.dp(10f), s + pad, s + pad)
         background = card
         val head = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         head.addView(target, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         head.addView(switch, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = context.dp(8f) })
-        head.addView(room, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = context.dp(8f) })
-        addView(head, LayoutParams(LayoutParams.MATCH_PARENT, context.dp(if (companion) 32f else 28f)))
-        addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(8f) })
+        addView(head, LayoutParams(LayoutParams.MATCH_PARENT, context.dp(28f)))
         val row = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.BOTTOM }
         row.addView(input, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         val size = context.dp(40f)
         row.addView(mic, LayoutParams(size, size).apply { marginStart = context.dp(8f) })
         row.addView(sendKey, LayoutParams(size, size).apply { marginStart = context.dp(8f) })
-        addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(if (companion) 10f else 6f) })
+        addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(6f) })
         addView(status, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(6f) })
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -299,10 +260,6 @@ internal class AskBarView(
             }
             true
         }
-        scroll.setOnScrollChangeListener { _, _, _, _, _ -> followEnd = !scroll.canScrollVertically(1) }
-        val keepEnd = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> if (followEnd) scroll.scrollTo(0, log.height) }
-        log.addOnLayoutChangeListener(keepEnd)
-        scroll.addOnLayoutChangeListener(keepEnd)
         if (Build.VERSION.SDK_INT >= 30) {
             setOnApplyWindowInsetsListener { _, insets ->
                 listener.onIme(insets.getInsets(WindowInsets.Type.ime()).bottom, insets.isVisible(WindowInsets.Type.ime()))
@@ -312,24 +269,6 @@ internal class AskBarView(
         setSwitch(on = false, shown = false)
         refreshKeys()
     }
-
-    /** Her conversation is at most this tall, and within [logLimit]. */
-    private fun logCap(): Int =
-        minOf(context.dp(320f), (resources.displayMetrics.heightPixels * 0.32f).toInt(), logLimit ?: Int.MAX_VALUE)
-
-    /**
-     * How tall her conversation may be while the keyboard leaves only so much room above it: it
-     * gives way so the input stays in view. Null once the keyboard is down.
-     */
-    var logLimit: Int? = null
-        set(value) {
-            if (field == value) return
-            field = value
-            scroll.requestLayout()
-        }
-
-    /** Her conversation's height as laid out. */
-    val logHeight: Int get() = if (scroll.visibility == GONE) 0 else scroll.height
 
     private fun pill(label: String, onTap: () -> Unit) = TextView(context).apply {
         text = label
@@ -354,127 +293,6 @@ internal class AskBarView(
     fun setTarget(line: String?, switchShown: Boolean, on: Boolean) {
         target.text = line ?: ""
         setSwitch(on, switchShown)
-    }
-
-    /**
-     * Her conversation as it is kept, oldest first; [fade] brings it in. Empty hides it. It was
-     * read as the chat opened, so what came here since (what the person sent, her replies as
-     * they came) stays under it; a reply of hers kept just in time goes on as that line.
-     */
-    fun setRecent(lines: List<AskTarget.AskLine>, fade: Boolean) {
-        val waiting = typing != null
-        setTyping(false)
-        val keys = live.entries.associate { (key, view) -> view to key }
-        val since = (0 until log.childCount).mapNotNull { log.getChildAt(it) as? TextView }
-            .map { Triple(it.tag == true, keys[it], it.text.toString()) }
-        log.removeAllViews()
-        live.clear()
-        lastFromUser = null
-        val hers = ArrayList<Pair<String, TextView>>()
-        for (line in lines) add(line.user, line.text, animate = false).also { if (!line.user) hers += line.text to it }
-        for ((user, key, text) in since) {
-            // Its ids are the overlay's, not the kept ones: the same words of hers are the same line.
-            val kept = if (user) -1 else hers.indexOfLast { it.first == text }
-            val view = if (kept >= 0) hers.removeAt(kept).second else add(user, text, animate = false)
-            if (key != null) live[key] = view
-        }
-        scroll.visibility = if (log.childCount == 0) GONE else VISIBLE
-        if (waiting) setTyping(true)
-        followEnd = true
-        if (fade && lines.isNotEmpty()) {
-            scroll.alpha = 0f
-            scroll.animate().alpha(1f).setDuration(160).start()
-        }
-    }
-
-    /** Her words for [key] (one reply, as it grows): changed in place when already shown, else a new line. */
-    fun herLine(key: String, text: String) {
-        val shown = live[key]
-        if (shown != null) {
-            if (shown.text.toString() != text) shown.text = text
-            return
-        }
-        setTyping(false)
-        live[key] = add(user = false, text = text, animate = motion)
-    }
-
-    fun hasLine(key: String) = key in live
-
-    /** What the person just sent, at once (scrolled to, wherever they were reading); she is about to answer. */
-    fun userLine(text: String) {
-        setTyping(false)
-        add(user = true, text = text, animate = motion)
-        followEnd = true
-        setTyping(true)
-    }
-
-    /**
-     * Three dots in her place while she thinks. Her first words take their place; a turn that
-     * never answers here (it failed, see the notification) takes them away after [TYPING_MS].
-     */
-    private fun setTyping(on: Boolean) {
-        removeCallbacks(typingTimeout)
-        typing?.let {
-            log.removeView(it)
-            typing = null
-            lastFromUser = beforeTyping
-            if (log.childCount == 0) scroll.visibility = GONE
-        }
-        if (!on) return
-        beforeTyping = lastFromUser
-        val holder = FrameLayout(context).apply {
-            background = shape(user = false)
-            setPadding(context.dp(14f), context.dp(13f), context.dp(14f), context.dp(13f))
-            contentDescription = AppStrings.get(context, R.string.pet_companion_typing)
-            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
-            addView(TypingDots(context, palette.muted, motion))
-        }
-        place(holder, user = false, animate = motion)
-        typing = holder
-        postDelayed(typingTimeout, TYPING_MS)
-    }
-
-    private fun add(user: Boolean, text: String, animate: Boolean): TextView {
-        val bubble = TextView(context).apply {
-            this.text = text
-            textSize = 14.5f
-            setLineSpacing(0f, 1.2f)
-            setTextColor(if (user) palette.onTonal else palette.ink)
-            setPadding(context.dp(12f), context.dp(8f), context.dp(12f), context.dp(8f))
-            background = shape(user)
-            tag = user
-        }
-        place(bubble, user, animate)
-        return bubble
-    }
-
-    /** Hers along the start, the person's along the end; the speaker's corner is tighter, as in a messenger. */
-    private fun shape(user: Boolean) = GradientDrawable().apply {
-        val r = context.dp(16f).toFloat()
-        val t = context.dp(5f).toFloat()
-        cornerRadii = if (user) floatArrayOf(r, r, r, r, t, t, r, r) else floatArrayOf(r, r, r, r, r, r, t, t)
-        setColor(if (user) palette.tonal else palette.field)
-    }
-
-    private fun place(v: View, user: Boolean, animate: Boolean) {
-        val lp = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-            gravity = if (user) Gravity.END else Gravity.START
-            // Close within one speaker's run, apart where the other one starts.
-            topMargin = when (lastFromUser) {
-                null -> 0
-                user -> context.dp(4f)
-                else -> context.dp(10f)
-            }
-            if (user) marginStart = context.dp(44f) else marginEnd = context.dp(44f)
-        }
-        log.addView(v, lp)
-        lastFromUser = user
-        scroll.visibility = VISIBLE
-        if (animate) {
-            v.alpha = 0f
-            v.translationY = context.dp(6f).toFloat()
-            v.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(DecelerateInterpolator()).start()
-        }
     }
 
     private fun setSwitch(on: Boolean, shown: Boolean) {
@@ -503,7 +321,7 @@ internal class AskBarView(
         blocked = problem
         busy = sending
         this.listening = listening
-        input.isEnabled = !sending || companion
+        input.isEnabled = !sending
         refreshKeys()
     }
 
@@ -555,7 +373,6 @@ internal class AskBarView(
     }
 
     override fun onDetachedFromWindow() {
-        removeCallbacks(typingTimeout)
         super.onDetachedFromWindow()
     }
 
@@ -585,44 +402,3 @@ internal class AskBarView(
 
 /** Three dots that rise in turn while she is about to answer; held still without motion. */
 @SuppressLint("ViewConstructor")
-private class TypingDots(context: Context, color: Int, private val motion: Boolean) : View(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-    private val r = context.dp(3f).toFloat()
-    private val step = context.dp(9f).toFloat()
-    private var phase = 0f
-    private var spin: ValueAnimator? = null
-
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
-        setMeasuredDimension((2 * step + 2 * r).toInt() + 1, (2 * r).toInt() + 1)
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        if (!motion) return
-        spin = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 1_200L
-            repeatCount = ValueAnimator.INFINITE
-            interpolator = LinearInterpolator()
-            addUpdateListener {
-                phase = it.animatedValue as Float
-                invalidate()
-            }
-            start()
-        }
-    }
-
-    override fun onDetachedFromWindow() {
-        spin?.cancel()
-        spin = null
-        super.onDetachedFromWindow()
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        for (i in 0..2) {
-            // Each dot's turn is the first part of its cycle, a beat after the one before it.
-            val t = ((phase - i * 0.18f) % 1f + 1f) % 1f
-            val lift = if (!motion) 0.4f else if (t < 0.6f) sin(PI * t / 0.6f).toFloat() else 0f
-            paint.alpha = (255 * (0.35f + 0.65f * lift)).toInt()
-            canvas.drawCircle(r + i * step, height / 2f, r, paint)
-        }
-    }
-}

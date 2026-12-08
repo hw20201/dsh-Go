@@ -1,9 +1,9 @@
 # Workspaces
 
-A workspace is a folder on the host. Conversations read and write files in it. On the on-device engine the folder is on this phone; on a remote host it is on that computer or server.
+A workspace is a folder on the host. Conversations read and write files in it. The folder is on the connected computer or server.
 
 <!-- nav: catalogAllFeatures,catalogWorkspaces -->
-`All features › Workspaces`
+`Remote work › Workspaces`
 
 [Open](dshgo://open/workspaces)
 

@@ -200,7 +200,7 @@ void main() {
     expect(en.harmonyLiveFooter, isNot(contains('Live View')));
   });
 
-  testWidgets('on HarmonyOS: a build that may ask for a long task says alerts go on with the turn', (tester) async {
+  testWidgets('on HarmonyOS: legacy local eligibility does not alter remote alert requirements', (tester) async {
     tester.view.devicePixelRatio = 2;
     tester.view.physicalSize = const Size(390 * 2, 2400 * 2);
     addTearDown(tester.view.reset);
@@ -223,14 +223,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text(zh.harmonyAlertsRequirementLong), findsOneWidget);
+    expect(find.text(zh.pluginsRemoteAlertsRequirement), findsOneWidget);
+    expect(find.text(zh.harmonyAlertsRequirementLong), findsNothing);
     expect(find.text(zh.harmonyAlertsRequirement), findsNothing);
   });
 
   testWidgets('on HarmonyOS: alerts need the app running, wherever the reply runs', (tester) async {
     await pump(tester, 'ohos');
-    expect(find.text(zh.harmonyAlertsRequirement), findsOneWidget);
-    expect(find.text(zh.pluginsRemoteAlertsRequirement), findsNothing);
+    expect(find.text(zh.harmonyAlertsRequirement), findsNothing);
+    expect(find.text(zh.pluginsRemoteAlertsRequirement), findsOneWidget);
   });
 
   testWidgets('on Android: its own words', (tester) async {

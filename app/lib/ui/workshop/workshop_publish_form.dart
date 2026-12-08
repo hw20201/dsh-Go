@@ -101,19 +101,17 @@ String? workshopPublishBlock(WorkshopAccessState access, String kind) {
   if (access.canSubmit(kind)) return null;
   if (!access.uploadsEnabled) return 'workshop_upload_disabled';
   if (!(access.capabilities?.kinds.contains(kind) ?? false)) return 'workshop_unsupported_kind';
-  if (kind == 'companion' && !access.companionEnabled) return 'workshop_companion_disabled';
   return 'workshop_account_auth_required';
 }
 
 /// The name a source goes by on this page.
 String workshopSourceName(L10n l10n, WorkshopPublishSource source) {
-  if (source.kind == 'companion' && !source.fromFile) return l10n.workshopPublishCompanionCurrent;
   final name = source.name?.trim() ?? '';
   return name.isEmpty ? (source.fromFile ? l10n.workshopPublishFromFile : source.localId) : name;
 }
 
-/// What on this phone can be sent in: the person's own pixel pets and the
-/// companion they have now. A source the workshop will not take is listed
+/// What on this phone can be sent in: the person's own pixel pets.
+/// A source the workshop will not take is listed
 /// with the reason instead of being left out.
 class WorkshopPublishSourceList extends ConsumerWidget {
   const WorkshopPublishSourceList({super.key, required this.onPick});
@@ -139,11 +137,6 @@ class WorkshopPublishSourceList extends ConsumerWidget {
         WorkshopNote(l10n.workshopPublishSourcesIssue, actionLabel: l10n.commonRetry, onAction: reload),
       if (issues.containsKey('pet'))
         WorkshopNote(l10n.workshopPublishPetsIssue, actionLabel: l10n.commonRetry, onAction: reload),
-      if (issues['companion'] case final issue?)
-        if (issue.code == 'workshop_companion_unavailable')
-          WorkshopNote(l10n.workshopPublishNoCompanion)
-        else
-          WorkshopNote(l10n.workshopPublishCompanionIssue, actionLabel: l10n.commonRetry, onAction: reload),
     ];
     if (sources.values.isEmpty) {
       return Padding(
@@ -157,11 +150,7 @@ class WorkshopPublishSourceList extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             ListPageCard(children: [_FileRow(onPick: onPick)]),
-            // "No companion here" is what the empty state already says; a
-            // companion that could not be read is a reason worth showing.
-            if (issues.containsKey('all') ||
-                issues.containsKey('pet') ||
-                (issues['companion'] != null && issues['companion']!.code != 'workshop_companion_unavailable')) ...[
+            if (issues.containsKey('all') || issues.containsKey('pet')) ...[
               const SizedBox(height: 20),
               ...notes,
             ],
@@ -212,7 +201,7 @@ class _SourceRow extends StatelessWidget {
   }
 }
 
-/// 「从文件选择」: a pet or companion zip that is not on this phone. It goes
+/// 「从文件选择」: a pet zip that is not on this phone. It goes
 /// through the same import as 导入 first, so a file of the wrong shape is
 /// turned away here with the import's reason; what is in use stays as it is.
 class _FileRow extends ConsumerStatefulWidget {
@@ -307,7 +296,7 @@ class WorkshopPublishForm extends ConsumerStatefulWidget {
   final WorkshopPublishSource source;
   final WorkshopPublicationInput seed;
 
-  /// The page's copy of the companion cover in [source], for its thumbnail.
+  /// The page's copy of the cover in [source], for its thumbnail.
   final WorkshopCover? cover;
 
   /// Another cover was taken by the state layer, or none.
@@ -792,7 +781,7 @@ class WorkshopPublishReview extends ConsumerWidget {
   final VoidCallback onEdit;
   final VoidCallback onSubmit;
 
-  /// The page's copy of the companion cover that was packed, when it has one.
+  /// The page's copy of the cover that was packed, when it has one.
   final WorkshopCover? cover;
   final List<Widget> notes;
 

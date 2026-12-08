@@ -8,7 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 
 
-class SpeechChannelContract(unittest.TestCase):
+class NativeChannelContract(unittest.TestCase):
     def test_every_new_shared_channel_has_ios_or_an_explicit_platform_exception(self):
         dart_channels = set()
         for source in (ROOT / 'app/lib').rglob('*.dart'):
@@ -27,28 +27,27 @@ class SpeechChannelContract(unittest.TestCase):
         # unresolved iOS capabilities remain visible there until implemented.
         exceptions = {
             'dsh/attachment-files', 'dsh/authorized-workspaces', 'dsh/dynamic_color', 'dsh/media_video',
-            'dsh/paste', 'dsh/phone/preview', 'dsh/picture_shortcut',
-            'dsh/secrets', 'dsh/streaming_asr', 'dsh/update', 'dsh/web-files', 'dsh/companion_reminders', 'dsh/companion_maps', 'dsh/companion_embeddings',
-            'dsh/companion/always_on', 'dsh/companion_screen/state', 'dsh/companion',
+            'dsh/paste', 'dsh/picture_shortcut',
+            # Android battery/vendor settings and remote keepalive; iOS/OHOS use dsh/runtime.
+            'dsh/background',
+            'dsh/secrets', 'dsh/streaming_asr', 'dsh/update', 'dsh/update-shell', 'dsh/web-files',
         }
         self.assertFalse(dart_channels - ios_channels - exceptions,
                          sorted(dart_channels - ios_channels - exceptions))
 
-    def test_shared_speech_channel_is_registered_with_its_methods(self):
-        dart = (ROOT / 'app/lib/speech/speech_audio.dart').read_text()
+    def test_retained_voice_input_channel_is_registered_with_its_methods(self):
+        dart = (ROOT / 'app/lib/ui/chat/voice/voice_bridge.dart').read_text()
         swift = (ROOT / 'app/ios/Runner/VoiceChannel.swift').read_text()
         plugin = (ROOT / 'app/ios/Runner/DshPlugin.swift').read_text()
-        self.assertIn("MethodChannel('dsh/speech')", dart)
-        self.assertIn('FlutterMethodChannel(name: "dsh/speech"', swift)
-        self.assertIn('IOSSpeechChannel(messenger: messenger)', plugin)
-
-        # Read the public Dart wire calls, rather than maintaining a second
-        # handwritten method list that can drift with new call controls.
-        dart_methods = set(re.findall(r"_invoke(?:<[^>]+>)?\('([^']+)'", dart))
-        native = swift.split('final class IOSSpeechChannel:', 1)[1]
-        ios_methods = set(re.findall(r'case "([A-Za-z]+)"', native))
-        self.assertTrue({'open', 'write', 'callStart'} <= dart_methods)
+        self.assertIn("MethodChannel('dsh/voice')", dart)
+        self.assertIn('FlutterMethodChannel(name: "dsh/voice"', swift)
+        self.assertIn('VoiceChannel(messenger: messenger)', plugin)
+        dart_methods = set(re.findall(r"_methods\.invoke(?:Map)?Method(?:<[^>]+>)?\('([^']+)'", dart))
+        ios_methods = set(re.findall(r'case "([A-Za-z]+)"', swift))
+        self.assertTrue({'capabilities', 'requestPermission', 'startRecognizer', 'startRecorder', 'stop', 'cancel'} <= dart_methods)
         self.assertFalse(dart_methods - ios_methods, sorted(dart_methods - ios_methods))
+        self.assertNotIn('dsh/speech', swift)
+        self.assertNotIn('IOSSpeechChannel', plugin)
 
     def test_gallery_video_save_has_a_native_handler(self):
         dart = (ROOT / 'app/lib/media/gallery.dart').read_text()

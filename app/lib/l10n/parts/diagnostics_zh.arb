@@ -41,8 +41,6 @@
   "systemImeFailed": "采集失败或响应无效",
   "systemImeEventCount": "保留事件数",
   "systemImeCapturedAt": "采集时间",
-  "systemImePermissions": "手机操控权限设置（可选）",
-  "systemImePermissionsHint": "按需配置特权通道即可，不用专门为诊断开；原有授权也不代表同意本次采集。",
   "systemImeClear": "清除证据并取消采集",
   "systemImeMemory": "证据只放内存、重启即清，新采集会覆盖旧的。仅在手动「让 AI 看诊断」或导出 ZIP 时附带；清除不影响已导出的文件。"
 }

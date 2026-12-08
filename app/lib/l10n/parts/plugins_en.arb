@@ -73,7 +73,7 @@
   "pluginsHostInstallBlocked": "Can’t install plugins on this host from here",
   "pluginsInstallFailed": "Installation failed",
   "pluginsAfterRestart": "Takes effect after restart",
-  "pluginsPhoneSkillNotCarried": "Files imported. Phone skills don’t carry over; this phone has to learn it again",
+  "pluginsPhoneSkillNotCarried": "Files imported. Legacy device controls were removed and are not enabled by this share.",
   "pluginsSettingsChanged": "Settings just changed",
   "pluginsWriteFailed": "Couldn’t write",
   "pluginsHostUnreachable": "Can’t reach the host",

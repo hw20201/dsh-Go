@@ -87,11 +87,6 @@ abstract class VariantResources : DefaultTask() {
     }
 }
 
-// Per-ABI runtime bundles produced by runtime/build-runtime.sh.
-val runtimeOut = rootProject.file("../../runtime/out")
-// libtawcroot.so for the opt-in tawcroot launch method (runtime/tawcroot/build.py; missing = unavailable).
-val tawcrootOut = rootProject.file("../../runtime/out-tawcroot")
-
 // (year - 2026) * 10^8 + MMDDhhmm at UTC+8. tooling/build-apk.sh passes it as
 // --build-number; this covers builds that skip the script (flutter run, the
 // IDE), where pubspec's `+1` placeholder would be a downgrade and make
@@ -129,7 +124,7 @@ android {
             sideBuild -> "DSH Go 测试"
             else -> "DSH Go"
         }
-        // java.nio.file (symlinks while unpacking the rootfs) needs API 26.
+        // Native media, file APIs and notifications support Android 8 and newer.
         minSdk = 26
         targetSdk = 28
         versionCode = flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
@@ -156,8 +151,6 @@ android {
             pickFirsts += "**/libonnxruntime.so"
             // Dart uses the Sherpa C API; the C++ wrapper has no app consumer.
             excludes += "lib/*/libsherpa-onnx-cxx-api.so"
-            // Keep the Termux binaries byte-identical to runtime/out (their hashes are in the manifest).
-            keepDebugSymbols += listOf("**/libproot.so", "**/libproot-loader.so", "**/libtalloc.so", "**/libandroid-shmem.so", "**/libtawcroot.so")
         }
         // BouncyCastle's Picnic signature tables (1.2 MB compressed): nothing here registers the PQC provider.
         resources.excludes += listOf(
@@ -199,8 +192,7 @@ android {
             // dshRequireReleaseSigning and fails before a debug-signed APK can escape.
             signingConfig = signingConfigs.getByName(if (keyProps.isEmpty) "debug" else "release")
             isMinifyEnabled = true
-            // Ours on top of Flutter's: phone control's privileged process and
-            // its TLS libraries are reached by class name (see the file).
+            // Privileged update services and their TLS libraries use class-name lookup.
             proguardFiles("proguard-rules.pro")
         }
     }
@@ -226,13 +218,11 @@ dependencies {
     // 1.23.2 crashed on Snapdragon 8 Elite with Android 16 (SME, onnxruntime#27884).
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.27.0")
     testImplementation("com.microsoft.onnxruntime:onnxruntime:1.27.0")
-    // Bundled Chinese OCR. SDK statistics disclosed separately; initialization is opt-in per use.
-    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     testImplementation("junit:junit:4.13.2")
     // Android stubs do not implement JSONObject in local JVM upgrade tests.
     testImplementation("org.json:json:20240303")
 
-    // 不打扰模式 (phone/background): a shell-uid privileged display via Shizuku or self-ADB.
+    // Optional privileged self-update through Shizuku or an already paired self-ADB connection.
     implementation("dev.rikka.shizuku:api:13.1.5")       // MIT
     implementation("dev.rikka.shizuku:provider:13.1.5")  // MIT
     implementation("com.github.MuntashirAkon:libadb-android:3.1.1") // used under its Apache-2.0 option; pulls in spake2-android (LGPL-3.0)

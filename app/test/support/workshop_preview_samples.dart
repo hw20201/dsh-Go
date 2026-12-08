@@ -22,8 +22,7 @@ Uint8List workshopSamplePreviewPng() => Uint8List.fromList(_samplePreviewPng);
 // Distinct kinds use distinct identities; no sample claims a real ZIP hash.
 (String, int) _previewArchive(String kind) => switch (kind) {
   'pet' => ('a' * 64, 4096),
-  'companion' => ('c' * 64, 8192),
-  _ => throw ArgumentError.value(kind, 'kind', 'Expected pet or companion'),
+  _ => throw ArgumentError.value(kind, 'kind', 'Expected pet'),
 };
 
 Map<String, Object?> _previewDescriptor(WorkshopMetadata metadata) => {
@@ -43,10 +42,10 @@ WorkshopEntry workshopSamplePreviewEntry({String kind = 'pet'}) {
     'preview': _previewDescriptor(metadata)});
 }
 
-/// Both supported kinds have an image; the third entry is the ordinary
+/// The pet has an image; the second entry is the ordinary
 /// no-image fallback. No image-load failure is put into refreshError.
 Future<WorkshopCatalogState> browseWithPublicPreviews() => _browseLoaded(entries: [
-  workshopSamplePreviewEntry(), workshopSamplePreviewEntry(kind: 'companion'),
+  workshopSamplePreviewEntry(),
   workshopSampleEntry(id: 'no-preview'),
 ]);
 
@@ -76,10 +75,7 @@ class _PreviewSampleDrafts extends PublishDrafts {
       upload: WorkshopPreparedUpload(
         file: File('private-test-exports/${probe.directoryName}/archive.zip'),
         metadata: publication.withArchive(hash, size),
-        files: List.unmodifiable(source.kind == 'pet'
-          ? ['pack.json', 'idle.png']
-          : ['character/character.json', 'character/model.model3.json',
-            'character/model.moc3', 'character/texture.png', 'character/preview.png']),
+        files: List.unmodifiable(['pack.json', 'idle.png']),
       ),
       directoryName: probe.directoryName,
       cleanup: () async {
@@ -102,7 +98,7 @@ Future<WorkshopPublishSample> _publishPreviewSample(String kind, _PreviewSampleM
   final events = <String>[];
   final client = PublishClient(events);
   client.value = WorkshopCapabilities.fromJson({...workshopCaps(), 'preview': {
-    'schema': 1, 'format': 'png', 'sources': ['pet-idle', 'companion-preview'],
+    'schema': 1, 'format': 'png', 'sources': ['pet-idle'],
     'maxWidth': 512, 'maxHeight': 512, 'maxPixels': 262144, 'maxBytes': 2097152,
   }});
   client.uploading = (call) async {
@@ -122,11 +118,9 @@ Future<WorkshopPublishSample> _publishPreviewSample(String kind, _PreviewSampleM
     await harness.start();
     final source = switch (kind) {
       'pet' => publishSource,
-      'companion' => const WorkshopPublishSource(kind: 'companion', localId: 'companion', name: 'Companion'),
-      _ => throw ArgumentError.value(kind, 'kind', 'Expected pet or companion'),
+      _ => throw ArgumentError.value(kind, 'kind', 'Expected pet'),
     };
-    final preview = kind == 'pet' ? const WorkshopPreviewInput.petIdle()
-        : WorkshopPreviewInput.companionPng(workshopSamplePreviewPng());
+    final preview = const WorkshopPreviewInput.petIdle();
     if (!harness.controller.selectSource(source) ||
         !harness.controller.setInput(workshopSampleInput(rights: true)) ||
         !harness.controller.setPreview(preview)) {
@@ -149,21 +143,11 @@ Future<WorkshopPublishSample> _publishPreviewSample(String kind, _PreviewSampleM
 
 Future<WorkshopPublishSample> publishPetPreviewSelected() =>
   _publishPreviewSample('pet', _PreviewSampleMoment.selected);
-Future<WorkshopPublishSample> publishCompanionPreviewSelected() =>
-  _publishPreviewSample('companion', _PreviewSampleMoment.selected);
 Future<WorkshopPublishSample> publishPetPreviewReady() =>
   _publishPreviewSample('pet', _PreviewSampleMoment.ready);
-Future<WorkshopPublishSample> publishCompanionPreviewReady() =>
-  _publishPreviewSample('companion', _PreviewSampleMoment.ready);
-
 /// Server pending is known after upload; the local intent is already cleared.
 /// These are not the unknown-result/hasPending recovery snapshots.
 Future<WorkshopPublishSample> publishPetPreviewAwaitingReview() =>
   _publishPreviewSample('pet', _PreviewSampleMoment.pending);
-Future<WorkshopPublishSample> publishCompanionPreviewAwaitingReview() =>
-  _publishPreviewSample('companion', _PreviewSampleMoment.pending);
-
 Future<WorkshopPublishSample> publishPetPreviewDimensionsFailed() =>
   _publishPreviewSample('pet', _PreviewSampleMoment.ready, prepareFailure: 'workshop_preview_dimensions');
-Future<WorkshopPublishSample> publishCompanionPreviewConflictFailed() =>
-  _publishPreviewSample('companion', _PreviewSampleMoment.ready, prepareFailure: 'workshop_preview_conflict');

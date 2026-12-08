@@ -12,54 +12,41 @@ import '../theme/app_icons.dart';
 
 extension AccessFeatureText on AccessFeature {
   IconData get icon => switch (this) {
-    AccessFeature.files => AppIcons.fileAccess,
     AccessFeature.pet => AppIcons.pet,
-    AccessFeature.phone => AppIcons.phoneControl,
     AccessFeature.background => AppIcons.keepAlive,
     AccessFeature.voice => AppIcons.voice,
     AccessFeature.alerts => AppIcons.notifications,
-    AccessFeature.systemActions => AppIcons.phoneControl,
   };
 
   String title(L10n l10n) => switch (this) {
-    AccessFeature.files => l10n.accessFeatureFiles,
     AccessFeature.pet => l10n.accessFeaturePet,
-    AccessFeature.phone => l10n.accessFeaturePhone,
     AccessFeature.background => l10n.accessFeatureBackground,
     AccessFeature.voice => l10n.accessFeatureVoice,
     AccessFeature.alerts => l10n.accessFeatureAlerts,
-    AccessFeature.systemActions => l10n.systemActionsTitle,
   };
 
   /// What it needs, in one line.
   String needs(L10n l10n) => switch (this) {
-    AccessFeature.files => l10n.accessFeatureFilesNeeds,
     AccessFeature.pet => l10n.accessFeaturePetNeeds,
-    AccessFeature.phone => l10n.accessFeaturePhoneNeeds,
     AccessFeature.background => l10n.accessFeatureBackgroundNeeds,
     AccessFeature.voice => l10n.accessFeatureVoiceNeeds,
     AccessFeature.alerts => l10n.accessFeatureAlertsNeeds,
-    AccessFeature.systemActions => l10n.catalogSystemActionsSummary,
   };
 }
 
 extension AccessItemText on AccessItem {
   IconData get icon => switch (this) {
     AccessItem.mic => AppIcons.voice,
-    AccessItem.storage => AppIcons.fileAccess,
     AccessItem.notifications => AppIcons.notifications,
     AccessItem.battery => AppIcons.keepAlive,
     AccessItem.vendorBackground => AppIcons.highPower,
     AccessItem.autostart => AppIcons.autostart,
-    AccessItem.accessibility => AppIcons.accessibility,
-    AccessItem.popup => AppIcons.backgroundPopUp,
     AccessItem.overlay => AppIcons.overlayPermission,
   };
 
   /// The switch as the system (or [vendor]'s ROM) names it.
   String title(L10n l10n, {String? vendor}) => switch (this) {
     AccessItem.mic => l10n.accessMicTitle,
-    AccessItem.storage => l10n.accessStorageTitle,
     AccessItem.notifications => l10n.accessNotifyTitle,
     AccessItem.battery => l10n.accessBatteryTitle,
     AccessItem.vendorBackground => switch (vendor) {
@@ -69,8 +56,6 @@ extension AccessItemText on AccessItem {
       _ => l10n.pluginsHuaweiBatterySetting,
     },
     AccessItem.autostart => l10n.accessAutostartTitle,
-    AccessItem.accessibility => l10n.accessA11yTitle,
-    AccessItem.popup => l10n.accessPopupTitle,
     AccessItem.overlay => l10n.accessOverlayTitle,
   };
 
@@ -78,13 +63,10 @@ extension AccessItemText on AccessItem {
   /// app runs.
   String why(L10n l10n, {required String os}) => switch (this) {
     AccessItem.mic => l10n.accessMicWhy,
-    AccessItem.storage => l10n.accessStorageWhy,
     AccessItem.notifications => androidSystemFeaturesOn(os) ? l10n.accessNotifyWhy : l10n.harmonyNotifyWhy,
     AccessItem.battery => l10n.accessBatteryWhy,
     AccessItem.vendorBackground => l10n.accessVendorBackgroundWhy,
     AccessItem.autostart => l10n.accessAutostartWhy,
-    AccessItem.accessibility => l10n.accessA11yWhy,
-    AccessItem.popup => l10n.accessPopupWhy,
     AccessItem.overlay => l10n.accessOverlayWhy,
   };
 
@@ -99,8 +81,6 @@ extension AccessItemText on AccessItem {
       (AccessItem.vendorBackground, 'oppo') => l10n.pluginsOppoBatteryPath(name),
       (AccessItem.autostart, 'vivo') => l10n.accessVivoAutostartPath(name),
       (AccessItem.autostart, 'xiaomi') => l10n.accessXiaomiAutostartPath(name),
-      (AccessItem.popup, 'vivo') => l10n.accessVivoPopupPath(name),
-      (AccessItem.popup, 'xiaomi') => l10n.accessXiaomiPopupPath(name),
       _ => null,
     };
   }

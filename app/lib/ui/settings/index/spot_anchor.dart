@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import '../../theme/theme.dart';
 import 'spots.dart';
 
-/// The key of a row's anchor: `find.byKey(SpotKey('phone-confirm'))`.
+/// The key of a row's anchor: `find.byKey(SpotKey('permission-default'))`.
 class SpotKey extends ValueKey<String> {
   const SpotKey(super.value);
 }

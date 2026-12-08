@@ -5,12 +5,10 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:dsh_app/phone/operator/phone_operator_credentials.dart';
 import 'package:dsh_app/state/provider_keys.dart';
 import 'package:dsh_app/state/providers_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_client/dsh_client.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,7 +70,23 @@ void main() {
         expect(providerHeadersError([MapEntry(name, 'value')]), isNotNull, reason: name);
       }
       expect(providerHeadersError(const [MapEntry('X-Team', 'one'), MapEntry('x-team', 'two')]), '请求头名称重复（不区分大小写）');
-      expect(providerHeadersError(const [MapEntry('UsEr-AgEnT', 'override')]), 'User-Agent 由引擎设置，请移除此请求头');
+      expect(
+        providerHeadersError(const [MapEntry('UsEr-AgEnT', 'override')]),
+        '这台主机不支持自定义 User-Agent，请移除此新增请求头或安装主机 UA 扩展后重试',
+      );
+    });
+
+    test('UA support changes only the reserved-name rule', () {
+      expect(providerHeadersError(const [MapEntry('User-Agent', '')], allowUserAgent: true), isNull);
+      expect(providerHeadersError(const [MapEntry('user-agent', 'agent/1')], allowUserAgent: true), isNull);
+      expect(
+        providerHeadersError(const [
+          MapEntry('User-Agent', 'one'),
+          MapEntry('user-agent', 'two'),
+        ], allowUserAgent: true),
+        isNotNull,
+      );
+      expect(providerHeadersError(const [MapEntry('User-Agent', 'bad\nvalue')], allowUserAgent: true), isNotNull);
     });
 
     test('rejects values that the Fetch client cannot send', () {
@@ -285,14 +299,12 @@ void main() {
     late MemoryProviderKeyVault vault;
     late ProviderContainer container;
 
-    ProviderContainer start(FakeProviderBackend b, {PhoneOperatorCredentialStore? binding}) {
+    ProviderContainer start(FakeProviderBackend b) {
       backend = b;
       vault = MemoryProviderKeyVault();
       final c = ProviderContainer(
         overrides: [
           providerBackendProvider.overrideWithValue(b),
-          if (binding != null)
-            providerActionsProvider.overrideWith((ref) => ProviderActions(ref, bindingStore: binding)),
           providerKeyVaultProvider.overrideWithValue(vault),
           settingsProvider.overrideWith(_LoadedSettings.new),
         ],
@@ -350,29 +362,6 @@ void main() {
       expect(backend.stored, {'CUSTOM_MY_GATEWAY_API_KEY': 'sk-gw-new'});
       expect(vault.data, isEmpty);
       expect(container.read(settingsProvider).customProviderIds, isEmpty);
-    });
-
-    test('failed Android binding retains both saved keys and retries the same route at its new revision', () async {
-      final originalPlatform = debugDefaultTargetPlatformOverride;
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      addTearDown(() => debugDefaultTargetPlatformOverride = originalPlatform);
-      final binding = _Binding();
-      container = start(FakeProviderBackend(), binding: binding);
-      await container.read(customProvidersProvider.future);
-      final actions = container.read(providerActionsProvider);
-      await expectLater(
-        actions.save(draft),
-        throwsA(isA<ProviderFailure>().having((error) => error.savedId, 'savedId', 'custom-my-gateway')),
-      );
-      expect(backend.stored['CUSTOM_MY_GATEWAY_API_KEY'], draft.apiKey);
-      expect(vault.data['custom-my-gateway'], draft.apiKey);
-      binding.fail = false;
-      final snapshot = (await container.read(customProvidersProvider.future))!;
-      final saved = snapshot.byId('custom-my-gateway')!;
-      expect(await actions.save(draft, existing: saved), saved.id);
-      expect(backend.callNames.where((c) => c == 'create'), hasLength(1));
-      expect(backend.calls.firstWhere((c) => c.$1 == 'update').$2['expectedRevision'], snapshot.revision);
-      expect(binding.boundRef, saved.keyRef);
     });
 
     test('a failed key write reports the id that was saved', () async {
@@ -598,22 +587,4 @@ void main() {
 class _LoadedSettings extends SettingsController {
   @override
   AppSettings build() => const AppSettings(loaded: true);
-}
-
-class _Binding extends PhoneOperatorCredentialStore {
-  bool fail = true;
-  String? boundRef;
-
-  @override
-  Future<void> save(
-    String route, {
-    required ProviderApi api,
-    required String baseUrl,
-    required String keyRef,
-    required String key,
-    Map<String, String> headers = const {},
-  }) async {
-    if (fail) throw StateError('secure storage unavailable');
-    boundRef = keyRef;
-  }
 }

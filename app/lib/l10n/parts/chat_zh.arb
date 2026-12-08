@@ -11,7 +11,7 @@
   },
   "chatDeclineQuestion": "不回答",
   "chatChats": "对话列表",
-  "chatViewChatDetails": "查看对话详情",
+  "chatViewChatDetails": "查看会话信息",
   "chatUnsent": "未发送",
   "chatFailedSubmission": "未送达 · 已保留",
   "chatEditFailedSubmission": "编辑后重发",

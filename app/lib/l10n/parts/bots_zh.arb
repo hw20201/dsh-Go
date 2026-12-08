@@ -1,4 +1,10 @@
 {
+  "botsBotPermissionHint": "应用于此 Bot 的对话和后续分段；已单独设置权限的群聊保留群设置。",
+  "botsRoomPermissionHint": "应用于本群全部成员及后续分段；私聊仍使用各 Bot 自己的权限。",
+  "botsPermissionInherit": "跟随每位 Bot 的权限",
+  "botsAttachmentTooLarge": "{name} 超出 DS Bot 单个附件 16 MB 的上限。",
+  "@botsAttachmentTooLarge": {"placeholders": {"name": {"type": "String"}}},
+  "botsAttachmentBatchLimit": "DS Bot 每条消息的附件总大小不能超过 32 MB。",
   "botsFolderGone": "这个文件夹已经不在了",
   "botsFolderReadFailed": "没能读取这个文件夹",
   "botsFolderOpenFailed": "打不开这个文件夹",
@@ -706,25 +712,6 @@
   "botsPetAlways": "一直显示",
   "botsPetOverlayShows": "悬浮窗里显示",
   "botsPetOverlayPixel": "像素宠物",
-  "botsPetOverlayCompanion": "小屋里的她",
-  "botsPetOverlayCompanionNamed": "小屋里的{name}",
-  "@botsPetOverlayCompanionNamed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "botsPetOverlayNoPack": "先去伙伴小屋里请一位角色",
-  "botsPetOverlayPackBroken": "角色包不完整，去伙伴小屋里重新导入",
-  "botsPetOverlayUnavailable": "这台手机暂时请不出她",
-  "botsPetOverlayCompanionHint": "点一下和她互动，连点两下打开对话。比像素宠物更耗电，熄屏和隐藏时会停下来",
-  "botsPetOverlayLoading": "正在请她出来…",
-  "botsPetOverlayFallback": "她没能出来，先由像素宠物顶班",
-  "botsPetOverlayFraming": "取景",
-  "botsPetOverlayFramingFull": "全身",
-  "botsPetOverlayFramingHalf": "半身",
-  "botsPetOverlayFramingHint": "换取景会重新加载她",
   "botsPetSwitchDisabled": "开关点不动",
   "botsPetRestrictedSettings": "允许受限制的设置",
   "botsPetHiddenToday": "今天不再显示",

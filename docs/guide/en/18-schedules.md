@@ -3,7 +3,7 @@
 Let a conversation receive an instruction at a set time: once, daily, or on a recurring rule. Automations run on the host, and times follow the host's time zone.
 
 <!-- nav: catalogAllFeatures,catalogSchedules -->
-`All features › Automations`
+`Remote work › Automations`
 
 [Open](dshgo://open/schedules)
 

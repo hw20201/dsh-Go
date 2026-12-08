@@ -1,4 +1,4 @@
-// Recognizers in the cloud for 语音输入 and 语音通话: DeepSeek's (the signed-in
+// Recognizers in the cloud for 语音输入: DeepSeek's (the signed-in
 // account or the API key, deepseek_speech.dart), or an OpenAI-compatible
 // `/audio/transcriptions` service the person set up (speech_settings.dart).
 // Both take a whole recording; nothing is recognized while still speaking.
@@ -6,13 +6,11 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../state/account_state.dart';
-import '../state/connection_state.dart';
 import '../state/settings_state.dart';
 import '../state/voice_settings.dart';
 import 'deepseek_speech.dart';
@@ -28,7 +26,7 @@ abstract class VoiceCloud {
 }
 
 /// DeepSeek's recognizer. Each recording asks who pays afresh and closes what
-/// it opened, so a call can use it turn after turn.
+/// it opened, so dictation can use it recording after recording.
 class DeepSeekVoiceCloud implements VoiceCloud {
   DeepSeekVoiceCloud(this._resolve, {DeepSeekSpeechFailure Function()? gap}) : _gap = gap ?? _noCredential;
   final DeepSeekSpeechResolver _resolve;
@@ -157,51 +155,3 @@ final voiceCloudLikelyProvider = Provider<bool Function()>(
         VoiceMode.system || VoiceMode.engine => false,
       },
 );
-
-/// The engine's own recognizer (the on-device voice model), for a call when
-/// no cloud one can be had.
-class EngineVoiceCloud implements VoiceCloud {
-  EngineVoiceCloud(this._client, this._catalog);
-  final DshClient _client;
-  final SpeechCatalog _catalog;
-
-  @override
-  int get maxSeconds => _catalog.maxSeconds;
-
-  @override
-  Future<String> transcribe(Uint8List wav) async {
-    try {
-      final transcript = await _client.transcribe(wav, providerId: _catalog.providerId, language: _catalog.language);
-      return transcript.text;
-    } on Object catch (error) {
-      throw DeepSeekSpeechError(DeepSeekSpeechFailure.busy, error.toString().split('\n').first);
-    }
-  }
-}
-
-/// The recognizer a 语音通话 uses: it needs one that takes a recording (the
-/// phone's own service can't). The chosen mode's first, then DeepSeek's, then
-/// the engine's voice model.
-final callRecognizerProvider = Provider<Future<VoiceCloud?> Function()>((ref) {
-  return () async {
-    final mode = await ref.read(voiceSettingsProvider.notifier).ready();
-    final cloud = ref.read(voiceCloudProvider);
-    Future<VoiceCloud?> engine() async {
-      final client = ref.read(activeConnectionProvider).value?.client;
-      if (client == null) return null;
-      try {
-        final catalog = await client.speechCatalog().timeout(const Duration(seconds: 4));
-        if (catalog?.selected?.usable ?? false) return EngineVoiceCloud(client, catalog!);
-      } catch (_) {
-        // No voice model on this engine.
-      }
-      return null;
-    }
-
-    return switch (mode) {
-      VoiceMode.engine => await engine() ?? await cloud(VoiceMode.deepseek),
-      VoiceMode.cloud => await cloud(VoiceMode.cloud) ?? await cloud(VoiceMode.deepseek) ?? await engine(),
-      VoiceMode.auto || VoiceMode.deepseek || VoiceMode.system => await cloud(VoiceMode.deepseek) ?? await engine(),
-    };
-  };
-});

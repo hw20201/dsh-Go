@@ -4,6 +4,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/l10n.dart';
 import '../ui/chat/secret_mask.dart';
 import 'app_info.dart';
+import 'attachments.dart';
 import 'connection_state.dart';
 import 'hosts_state.dart';
 import 'notify_state.dart';
@@ -110,6 +112,7 @@ class DsBotStatus {
 /// out of the interface.
 String describeDsBotError(Object error) => switch (error) {
   DshRemoteException(:final code) when code == 'bot/read-only' => appL10n.stateBotTeamBusy,
+  DshRemoteException(:final code) when code == 'bot/attachment-limit' => appL10n.botsAttachmentBatchLimit,
   DshRemoteException() => appL10n.stateBotOperationFailed,
   DshHttpException(:final statusCode) when statusCode == 404 => appL10n.stateBotMissing,
   DshHttpException(:final statusCode) when statusCode == 401 || statusCode == 403 => appL10n.stateHostAuthFailed,
@@ -271,12 +274,7 @@ class DsBotController extends Notifier<DsBotStatus> {
       final team = state.team;
       final answer = await api.state(since: full ? null : team?.revision, modelsKey: full ? null : team?.modelsKey);
       if (!_current(generation)) return;
-      state = state.copyWith(
-        availability: DsBotAvailability.ready,
-        team: answer.team,
-        live: answer.live,
-        error: () => null,
-      );
+      _applyState(answer);
     } catch (error) {
       if (!_current(generation)) return;
       // A team already on screen stays; the next feed event tries again.
@@ -293,6 +291,33 @@ class DsBotController extends Notifier<DsBotStatus> {
         }
       }
     }
+  }
+
+  void _applyState(DsBotState answer) {
+    // An action's confirmed snapshot may arrive before an older background read.
+    if (answer.revision < (state.team?.revision ?? 0)) return;
+    state = state.copyWith(
+      availability: DsBotAvailability.ready,
+      team: answer.team,
+      live: answer.live,
+      error: () => null,
+    );
+  }
+
+  /// Read back a user action and publish that same authoritative snapshot.
+  /// Unlike the background refresh, errors reach the caller's action sheet.
+  Future<DsBotTeam> refreshForAction(DsBotApi expectedApi) async {
+    final generation = _generation;
+    final answer = await expectedApi.state();
+    if (!_current(generation) || _api != expectedApi) {
+      throw const DshRemoteException('bot/stale', 'The active host changed');
+    }
+    final team = answer.team;
+    if (team == null) throw const DshProtocolException('DS Bot did not return a full team');
+    _applyState(answer);
+    // Another client can publish a newer revision while this read is in flight.
+    // Confirm against the snapshot actually shown, never a discarded older echo.
+    return state.team!;
   }
 
   /// Reads the team again soon; bursts of feed events make one read.
@@ -629,10 +654,11 @@ NotifyPost dsBotPost(HostRef host, DsBotNotice notice) {
 /// A message sent from here that the chat does not show yet.
 @immutable
 class DsBotPending {
-  const DsBotPending(this.text, this.at, {this.failed = false});
+  const DsBotPending(this.text, this.at, {this.failed = false, this.attachments = const []});
   final String text;
   final DateTime at;
   final bool failed;
+  final List<DraftAttachment> attachments;
 }
 
 @immutable
@@ -684,20 +710,65 @@ class BotChatState {
 
 /// Drops pending sends the chat now shows (the same text, from the user).
 List<DsBotPending> settlePending(List<DsBotPending> pending, Iterable<DsBotItem> shown) {
-  final texts = [
+  final echoed = [
     for (final item in shown)
-      if (item.kind == DsBotItemKind.user) item.text.trim(),
+      if (item.kind == DsBotItemKind.user) item,
   ];
   final left = <DsBotPending>[];
   for (final entry in pending) {
-    final at = texts.indexOf(entry.text.trim());
+    final at = echoed.indexWhere(
+      (item) =>
+          item.text.trim() == entry.text.trim() &&
+          item.images == entry.attachments.where((a) => a.isImage).length &&
+          item.fileRefs.length == entry.attachments.where((a) => !a.isImage).length,
+    );
     if (at >= 0 && !entry.failed) {
-      texts.removeAt(at);
+      echoed.removeAt(at);
     } else {
       left.add(entry);
     }
   }
   return left;
+}
+
+// DS Bot's staging ring is 64 MiB; images occupy base64 in it. Keep one
+// message below 32 MiB so all nine staged entries fit until send claims them.
+const maxDsBotMessageBytes = 32 * 1024 * 1024;
+
+class _BotSendAttempt {
+  _BotSendAttempt(this.text, List<DraftAttachment> attachments)
+    : attachments = List.of(attachments),
+      requestId = 'dsh-go-${DateTime.now().microsecondsSinceEpoch}-${math.Random.secure().nextInt(1 << 32)}';
+  final String text;
+  final List<DraftAttachment> attachments;
+  final String requestId;
+  bool matches(String next, List<DraftAttachment> files) => text == next && listEquals(attachments, files);
+}
+
+Future<bool> _sendWithAttachments(
+  DsBotApi api,
+  String conversationId,
+  String text,
+  List<DraftAttachment> attachments, {
+  required String requestId,
+  required bool Function() current,
+}) async {
+  if (attachments.length > maxAttachments ||
+      totalAttachmentBytes(attachments) > maxDsBotMessageBytes ||
+      attachments.any((a) => a.size > DsBotApi.maxStagedBytes)) {
+    throw const DshRemoteException('bot/attachment-limit', 'Attachment limit exceeded');
+  }
+  final images = <String>[];
+  final files = <String>[];
+  for (final attachment in attachments) {
+    if (!current()) return false;
+    final id = await api.stageAttachment(attachment.bytes, name: attachment.name, mediaType: attachment.mediaType);
+    if (!current()) return false;
+    (attachment.isImage ? images : files).add(id);
+  }
+  if (!current()) return false;
+  await api.send(conversationId, text, images: images, files: files, requestId: attachments.isEmpty ? null : requestId);
+  return true;
 }
 
 /// Pages from `chat`, new entries and the reply being written from the feed.
@@ -706,6 +777,7 @@ class BotChatController extends Notifier<BotChatState> {
 
   final String botId;
   String? _attempt;
+  _BotSendAttempt? _sendAttempt;
   List<({String sessionId, DsBotItem item})>? _liveDuringLoad;
   int _load = 0;
   int _earlier = 0;
@@ -723,6 +795,7 @@ class BotChatController extends Notifier<BotChatState> {
     ref.watch(dsBotProvider.select((s) => s.team?.bot(botId)?.sessionId));
     final generation = ++_generation;
     _attempt = null;
+    _sendAttempt = null;
     _liveDuringLoad = null;
     final sub = hub.events.listen((event) {
       if (_current(generation)) _onEvent(event);
@@ -833,15 +906,38 @@ class BotChatController extends Notifier<BotChatState> {
 
   /// Sends [text]; it shows at once and leaves the pending list when the
   /// chat echoes it.
-  Future<bool> send(String text) async {
+  Future<bool> send(String text, {List<DraftAttachment> attachments = const []}) async {
     final api = _api;
     final trimmed = text.trim();
-    if (api == null || trimmed.isEmpty) return false;
+    if (api == null || (trimmed.isEmpty && attachments.isEmpty)) return false;
+    final origin = ref.read(dsBotProvider);
+    if (!origin.ready || origin.readOnly != null) return false;
     final generation = _generation;
-    final entry = DsBotPending(trimmed, DateTime.now());
+    final attempt = _sendAttempt?.matches(trimmed, attachments) == true
+        ? _sendAttempt!
+        : _BotSendAttempt(trimmed, attachments);
+    if (attachments.isNotEmpty) _sendAttempt = attempt;
+    final entry = DsBotPending(trimmed, DateTime.now(), attachments: List.of(attachments));
     state = state.copyWith(pending: [...state.pending, entry], error: () => null);
     try {
-      await api.send(botId, trimmed);
+      final sent = await _sendWithAttachments(
+        api,
+        botId,
+        trimmed,
+        attachments,
+        requestId: attempt.requestId,
+        current: () {
+          if (!_current(generation) || _api != api) return false;
+          final status = ref.read(dsBotProvider);
+          return status.ready &&
+              status.readOnly == null &&
+              status.host == origin.host &&
+              status.hello?.boot == origin.hello?.boot &&
+              status.team?.bot(botId)?.sessionId == origin.team?.bot(botId)?.sessionId;
+        },
+      );
+      if (!sent) throw const DshRemoteException('bot/stale', 'The conversation changed before sending');
+      if (identical(_sendAttempt, attempt)) _sendAttempt = null;
       return true;
     } catch (error) {
       if (!_current(generation)) return false;
@@ -927,6 +1023,7 @@ class RoomChatController extends Notifier<RoomChatState> {
   RoomChatController(this.roomId);
 
   final String roomId;
+  _BotSendAttempt? _sendAttempt;
   Timer? _poll;
   int _load = 0;
   int _earlier = 0;
@@ -944,8 +1041,9 @@ class RoomChatController extends Notifier<RoomChatState> {
   @override
   RoomChatState build() {
     final hub = ref.watch(dsBotProvider.notifier);
-    ref.watch(dsBotProvider.select((s) => (s.host, s.hello?.boot)));
+    ref.watch(dsBotProvider.select((s) => (s.host, s.hello?.boot, s.team?.room(roomId) != null)));
     final generation = ++_generation;
+    _sendAttempt = null;
     _again = false;
     _busyGeneration = null;
     final sub = hub.events.listen((event) {
@@ -1048,15 +1146,38 @@ class RoomChatController extends Notifier<RoomChatState> {
     }
   }
 
-  Future<bool> send(String text) async {
+  Future<bool> send(String text, {List<DraftAttachment> attachments = const []}) async {
     final api = _api;
     final trimmed = text.trim();
-    if (api == null || trimmed.isEmpty) return false;
+    if (api == null || (trimmed.isEmpty && attachments.isEmpty)) return false;
+    final origin = ref.read(dsBotProvider);
+    if (!origin.ready || origin.readOnly != null) return false;
     final generation = _generation;
-    final entry = DsBotPending(trimmed, DateTime.now());
+    final attempt = _sendAttempt?.matches(trimmed, attachments) == true
+        ? _sendAttempt!
+        : _BotSendAttempt(trimmed, attachments);
+    if (attachments.isNotEmpty) _sendAttempt = attempt;
+    final entry = DsBotPending(trimmed, DateTime.now(), attachments: List.of(attachments));
     state = state.copyWith(pending: [...state.pending, entry], error: () => null);
     try {
-      await api.send(roomId, trimmed);
+      final sent = await _sendWithAttachments(
+        api,
+        roomId,
+        trimmed,
+        attachments,
+        requestId: attempt.requestId,
+        current: () {
+          if (!_current(generation) || _api != api) return false;
+          final status = ref.read(dsBotProvider);
+          return status.ready &&
+              status.readOnly == null &&
+              status.host == origin.host &&
+              status.hello?.boot == origin.hello?.boot &&
+              status.team?.room(roomId) != null;
+        },
+      );
+      if (!sent) throw const DshRemoteException('bot/stale', 'The conversation changed before sending');
+      if (identical(_sendAttempt, attempt)) _sendAttempt = null;
       return true;
     } catch (error) {
       if (!_current(generation)) return false;

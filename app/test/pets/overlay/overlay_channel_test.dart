@@ -84,45 +84,9 @@ void main() {
       expect(s.snoozed, isTrue);
       expect(s.sdk, 34);
       expect(s.manufacturer, 'vivo');
-      expect(PetOverlayPermission.fromName('accessibility').usable, isTrue);
+      expect(PetOverlayPermission.fromName('accessibility').usable, isFalse);
       expect(PetOverlayPermission.fromName('granted').usable, isTrue);
       expect(PetOverlayPermission.fromName('nonsense'), PetOverlayPermission.denied);
-    });
-
-    test('companion setup and clear require a native acknowledgement', () async {
-      final native = FakeOverlayNative(permission: 'granted')..install();
-      final channel = PetOverlayChannel();
-      final page = Uri.parse('http://127.0.0.1:4321/${List.filled(32, 'a').join()}/app/index.html?mode=float');
-      expect((await channel.configureCompanion(page: page, notice: '她没能出来')).native, isTrue);
-      expect(native.calls.last.arguments, {'url': page.toString(), 'notice': '她没能出来'});
-      await channel.configureCompanion();
-      expect(native.calls.last.arguments, {'url': null, 'notice': null});
-      removeOverlayNative();
-      await expectLater(channel.configureCompanion(page: page, notice: '她没能出来'),
-          throwsA(isA<MissingPluginException>()));
-    });
-
-    test('old status defaults to pixel and renderer problems survive controller copies', () {
-      final old = PetOverlayStatus.fromMap({});
-      expect(old.companionRendering, isFalse);
-      expect(old.companionFallback, isFalse);
-      expect(old.companionProblem, isNull);
-      final fallback = PetOverlayStatus.fromMap({'companionFallback': true,
-        'companionRendering': false, 'companionProblem': 'companion_context_lost'});
-      final copied = fallback.copyWith(refused: true);
-      expect(copied.companionFallback, isTrue);
-      expect(copied.companionProblem, 'companion_context_lost');
-      expect(copied, isNot(old));
-    });
-
-    test('current companion bubble visibility survives parsing and controller copies', () {
-      final shown = PetOverlayStatus.fromMap({'showing': true, 'companionLineVisible': true});
-      final hidden = PetOverlayStatus.fromMap({'showing': true, 'companionLineVisible': false});
-      final old = PetOverlayStatus.fromMap({'showing': true});
-      expect(shown, isNot(hidden));
-      expect(hidden, old);
-      expect(shown.copyWith(), shown);
-      expect(shown.copyWith(refused: true), isNot(hidden.copyWith(refused: true)));
     });
 
     test('without the native side nothing throws and nothing is offered', () async {
@@ -166,14 +130,6 @@ void main() {
 
     test('turning on with the permission just turns on', () async {
       final native = FakeOverlayNative(permission: 'granted');
-      final (c, overlay) = await controller(native);
-      await overlay.turnOn();
-      expect(c.read(petOverlayProvider).working, isTrue);
-      expect(native.methods, isNot(contains('requestPermission')));
-    });
-
-    test('the accessibility overlay needs no permission', () async {
-      final native = FakeOverlayNative(permission: 'accessibility');
       final (c, overlay) = await controller(native);
       await overlay.turnOn();
       expect(c.read(petOverlayProvider).working, isTrue);

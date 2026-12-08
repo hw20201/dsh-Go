@@ -22,6 +22,7 @@ import '../theme/app_icons.dart';
 import '../shell/page_frame.dart';
 import '../workshop/workshop_screen.dart';
 import 'overlay_settings_tile.dart';
+import 'ios_pet_pip_section.dart';
 import 'pet_custom_size.dart';
 import 'pet_picker.dart';
 
@@ -58,7 +59,8 @@ class PetSettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final hasOutsideOverlay = ref.watch(androidSystemFeaturesProvider) || ref.watch(operatingSystemProvider) == 'ios';
+    final android = ref.watch(androidSystemFeaturesProvider);
+    final ios = ref.watch(operatingSystemProvider) == 'ios';
     final prefs = ref.watch(petPrefsProvider);
     final now = ref.watch(petClockProvider)();
     final hidden = prefs.hiddenAt(now) ? prefs.hiddenUntil : null;
@@ -128,7 +130,8 @@ class PetSettingsPage extends ConsumerWidget {
                 ],
               ),
               // App 外显示 (the overlay).
-              if (hasOutsideOverlay) const PetOverlaySettingsSection(),
+              if (android) const PetOverlaySettingsSection(),
+              if (ios) const IosPetPipSection(),
             ],
           ),
         ),

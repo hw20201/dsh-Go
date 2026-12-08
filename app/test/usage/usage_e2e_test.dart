@@ -8,10 +8,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dsh_app/phone/phone_channel.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
-import 'package:dsh_app/state/phone_state.dart' show phoneChannelProvider;
 import 'package:dsh_app/usage/usage_ledger.dart';
 import 'package:dsh_app/usage/usage_net.dart';
 import 'package:dsh_app/usage/usage_stats.dart';
@@ -28,11 +26,6 @@ class _Received {
   final String path;
   final HttpHeaders headers;
   final Map<String, Object?> body;
-}
-
-class _NoPhone extends PhoneChannel {
-  @override
-  Future<PhoneStatus> status() async => const PhoneStatus.notReady();
 }
 
 void main() {
@@ -96,7 +89,6 @@ void main() {
             ),
           ),
         ),
-        phoneChannelProvider.overrideWithValue(_NoPhone()),
       ],
     );
     addTearDown(container.dispose);

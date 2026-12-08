@@ -1,6 +1,4 @@
-// First run, step 3 of 4 on this phone, while the runtime unpacks
-// (docs/design/onboarding-parallel-setup.md): what DSH Go should do, then
-// each permission it needs, one at a time, then where they all ended up.
+// The selected features and their permissions, followed by a summary.
 
 import 'dart:async';
 
@@ -36,7 +34,7 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
     _walkedOnce = true;
     final readings = await ref.read(accessReadingsProvider.notifier).refresh();
     if (!mounted) return;
-    // Nothing to sum up: 系统操作 alone asks the phone for nothing.
+    // Nothing to summarize when no permission items remain.
     if (accessWalk(ref.read(accessSetupProvider).features ?? const {}, readings.vendor).isEmpty) return _finish();
     setState(() => _summary = true);
   }
@@ -81,8 +79,7 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
       // The pick needs nothing from the phone (mobile data, if known, shows when read).
       page = AccessPickPage(
         key: const ValueKey('pick'),
-        onPicked: (picked, phoneMode) =>
-            unawaited(ref.read(accessSetupProvider.notifier).choose(picked, phoneMode: phoneMode)),
+        onPicked: (picked) => unawaited(ref.read(accessSetupProvider.notifier).choose(picked)),
         onSkip: widget.onDone,
       );
     } else if (features == null || readings == null) {
@@ -90,11 +87,7 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
     } else {
       final items = accessWalk(features, readings.vendor);
       page = _summary
-          ? AccessSummaryPage(
-              key: const ValueKey('summary'),
-              items: items,
-              onDone: () => unawaited(_finish()),
-            )
+          ? AccessSummaryPage(key: const ValueKey('summary'), items: items, onDone: () => unawaited(_finish()))
           : AccessWalk(
               key: const ValueKey('walk'),
               items: items,

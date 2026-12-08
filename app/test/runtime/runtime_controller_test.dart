@@ -2,12 +2,16 @@ import 'dart:async';
 
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Bridge extends RuntimeBridge {
+  @override
+  bool get supportsLocalRuntime => true;
+
   final stream = StreamController<RuntimeEvent>.broadcast(sync: true);
   final initialStatus = Completer<RuntimeStatus>();
   final initialLogs = Completer<RuntimeLogSnapshot>();
@@ -65,6 +69,33 @@ void main() {
   });
 
   Future<void> flush() => Future<void>.delayed(Duration.zero);
+
+  test('Android reports unavailable immediately and never dispatches a local runtime call', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const channel = MethodChannel('dsh/runtime');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final actual = RuntimeBridge();
+    final android = ProviderContainer(overrides: [runtimeBridgeProvider.overrideWithValue(actual)]);
+    addTearDown(android.dispose);
+    final current = android.read(localRuntimeProvider);
+    expect(current.loaded, isTrue);
+    expect(current.available, isFalse);
+    expect(current.status.phase, RuntimePhase.notInstalled);
+    expect(android.read(localRuntimeLogsProvider), isEmpty);
+    await expectLater(actual.install(), throwsA(isA<MissingPluginException>()));
+    await expectLater(actual.start(), throwsA(isA<MissingPluginException>()));
+    await expectLater(actual.reset(), throwsA(isA<MissingPluginException>()));
+    await expectLater(actual.setTurnRunning(true), throwsA(isA<MissingPluginException>()));
+    await flush();
+    expect(calls, isEmpty);
+  });
 
   test('no native runtime (no dsh/runtime handler): loaded, only remote hosts', () async {
     bridge.initialStatus.completeError(MissingPluginException());

@@ -1,16 +1,4 @@
-// Easter egg & Stargazer keepsake state: the verified GitHub Stargazer gilded
-// medal, the 10-knock boarding pass on the About page, the five deep-sea
-// keepsake badges (keyed by stable wire IDs so future flying-fish social cards
-// can wear them), and one-shot echoes for 伙伴小屋.
-//
-// Lifecycle of `pendingCompanionEcho` & `pendingStargazerEcho`:
-// - `pendingCompanionEcho` is set `true` once when `unlockFromKnocks` first
-//   unlocks the secret door; `pendingStargazerEcho` is set `true` once when
-//   `recordVerifiedStargazer` first records a GitHub-verified star.
-// - Cleared to `false` atomically by `takeCompanionEcho` / `takeStargazerEcho`
-//   when `CompanionPage` claims its arrival greeting slot (`_takeGreeting`).
-// - If the person never opens 伙伴小屋, the flags stay dormant in local prefs
-//   with no effect on any other subsystem.
+// Easter egg and verified Stargazer keepsakes, with stable persisted badge IDs.
 
 import 'dart:async';
 import 'dart:convert';
@@ -30,7 +18,6 @@ enum EasterEggBadgeId {
   stargazer('stargazer'),
   chimneyKnocker('chimney_knocker'),
   nightWatch('night_watch'),
-  cabinConfidant('cabin_confidant'),
   horizonVoyager('horizon_voyager');
 
   const EasterEggBadgeId(this.wireId);
@@ -79,12 +66,7 @@ class StargazerRecord {
     final verifiedAt = raw['verifiedAtMs'];
     if (id is! int || id < 1 || login is! String || login.isEmpty) return null;
     if (starredAt is! int || verifiedAt is! int) return null;
-    return StargazerRecord(
-      githubId: id,
-      login: login,
-      starredAtMs: starredAt,
-      verifiedAtMs: verifiedAt,
-    );
+    return StargazerRecord(githubId: id, login: login, starredAtMs: starredAt, verifiedAtMs: verifiedAt);
   }
 }
 
@@ -93,8 +75,6 @@ class EasterEggState {
     this.unlockedAtMs,
     this.callsign,
     this.stargazer,
-    this.pendingCompanionEcho = false,
-    this.pendingStargazerEcho = false,
     this.visitedHorizon = false,
     this.badges = const {},
   });
@@ -108,12 +88,6 @@ class EasterEggState {
   /// Non-null once GitHub `GET /user/starred` has returned `204` for this user.
   final StargazerRecord? stargazer;
 
-  /// True until 伙伴小屋 greets the person about the newly found pass once.
-  final bool pendingCompanionEcho;
-
-  /// True until 伙伴小屋 thanks the person for lighting the GitHub star once.
-  final bool pendingStargazerEcho;
-
   /// True once the person has tapped `chimneys.ai` on the About page.
   final bool visitedHorizon;
 
@@ -126,7 +100,7 @@ class EasterEggState {
   bool hasBadge(EasterEggBadgeId id) => badges.containsKey(id);
   int? badgeUnlockedAtMs(EasterEggBadgeId id) => badges[id];
 
-  /// Wire IDs ready to attach to a public companion card.
+  /// Stable wire IDs for the unlocked keepsakes.
   List<String> get unlockedBadgeWireIds => [
     for (final id in EasterEggBadgeId.values)
       if (badges.containsKey(id)) id.wireId,
@@ -136,16 +110,12 @@ class EasterEggState {
     int? unlockedAtMs,
     String? callsign,
     StargazerRecord? stargazer,
-    bool? pendingCompanionEcho,
-    bool? pendingStargazerEcho,
     bool? visitedHorizon,
     Map<EasterEggBadgeId, int>? badges,
   }) => EasterEggState(
     unlockedAtMs: unlockedAtMs ?? this.unlockedAtMs,
     callsign: callsign ?? this.callsign,
     stargazer: stargazer ?? this.stargazer,
-    pendingCompanionEcho: pendingCompanionEcho ?? this.pendingCompanionEcho,
-    pendingStargazerEcho: pendingStargazerEcho ?? this.pendingStargazerEcho,
     visitedHorizon: visitedHorizon ?? this.visitedHorizon,
     badges: badges == null ? this.badges : Map.unmodifiable(badges),
   );
@@ -154,8 +124,6 @@ class EasterEggState {
     if (unlockedAtMs != null) 'unlockedAtMs': unlockedAtMs,
     if (callsign != null) 'callsign': callsign,
     if (stargazer != null) 'stargazer': stargazer!.toJson(),
-    'pendingCompanionEcho': pendingCompanionEcho,
-    'pendingStargazerEcho': pendingStargazerEcho,
     'visitedHorizon': visitedHorizon,
     'badges': {for (final e in badges.entries) e.key.wireId: e.value},
   };
@@ -190,8 +158,6 @@ class EasterEggState {
         unlockedAtMs: unlockedAtMs,
         callsign: callsign,
         stargazer: stargazer,
-        pendingCompanionEcho: decoded['pendingCompanionEcho'] == true,
-        pendingStargazerEcho: decoded['pendingStargazerEcho'] == true,
         visitedHorizon: decoded['visitedHorizon'] == true,
         badges: Map.unmodifiable(badgesMap),
       );
@@ -237,26 +203,18 @@ class EasterEggController extends Notifier<EasterEggState> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final disk = EasterEggState.fromJsonString(prefs.getString(easterEggStorageKey));
-      final (hasCompanion, hasRemoteHost) = _ambientFromPrefs(prefs);
+      final hasRemoteHost = _hasRemoteHost(prefs);
       if (!ref.mounted) return;
       state = _merge(disk, state);
       if (state.isUnlocked) {
-        syncAmbientBadges(
-          now: ref.read(easterEggClockProvider)(),
-          hasCompanion: hasCompanion,
-          hasRemoteHost: hasRemoteHost,
-        );
+        syncAmbientBadges(now: ref.read(easterEggClockProvider)(), hasRemoteHost: hasRemoteHost);
       }
     } on Object {
       // Unreadable preferences leave in-memory state intact.
     }
   }
 
-  static (bool hasCompanion, bool hasRemoteHost) _ambientFromPrefs(SharedPreferences prefs) {
-    final hasCompanion =
-        (prefs.getString('companion_identity_owner')?.isNotEmpty ?? false) ||
-        (prefs.getString('companion_name')?.isNotEmpty ?? false) ||
-        prefs.getInt('companion_last_seen') != null;
+  static bool _hasRemoteHost(SharedPreferences prefs) {
     var hasRemoteHost = false;
     final rawHosts = prefs.getString('remote_ssh_hosts');
     if (rawHosts != null && rawHosts.isNotEmpty) {
@@ -267,17 +225,17 @@ class EasterEggController extends Notifier<EasterEggState> {
         hasRemoteHost = false;
       }
     }
-    return (hasCompanion, hasRemoteHost);
+    return hasRemoteHost;
   }
 
-  /// Reads ambient companion/host hints from SharedPreferences and unlocks matching badges.
-  Future<({bool hasCompanion, bool hasRemoteHost})> readAmbientSignals() async {
+  /// Reads saved remote Host hints used by the horizon keepsake.
+  Future<({bool hasRemoteHost})> readAmbientSignals() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final (hasCompanion, hasRemoteHost) = _ambientFromPrefs(prefs);
-      return (hasCompanion: hasCompanion, hasRemoteHost: hasRemoteHost);
+      final hasRemoteHost = _hasRemoteHost(prefs);
+      return (hasRemoteHost: hasRemoteHost);
     } on Object {
-      return (hasCompanion: false, hasRemoteHost: false);
+      return (hasRemoteHost: false);
     }
   }
 
@@ -308,12 +266,6 @@ class EasterEggController extends Notifier<EasterEggState> {
       unlockedAtMs: unlockedAt,
       callsign: disk.callsign ?? memory.callsign ?? (unlockedAt == null ? null : deriveEasterEggCallsign(unlockedAt)),
       stargazer: stargazer,
-      pendingCompanionEcho: memory.isUnlocked && !disk.isUnlocked
-          ? memory.pendingCompanionEcho
-          : disk.pendingCompanionEcho,
-      pendingStargazerEcho: memory.isStargazer && !disk.isStargazer
-          ? memory.pendingStargazerEcho
-          : disk.pendingStargazerEcho,
       visitedHorizon: disk.visitedHorizon || memory.visitedHorizon,
       badges: Map.unmodifiable(mergedBadges),
     );
@@ -331,7 +283,6 @@ class EasterEggController extends Notifier<EasterEggState> {
   /// Completes the 10-knock sequence and evaluates all eligible badges.
   ({bool newlyUnlocked, List<EasterEggBadgeId> newBadges}) unlockFromKnocks({
     DateTime? now,
-    bool hasCompanion = false,
     bool hasRemoteHost = false,
   }) {
     final clock = (now ?? ref.read(easterEggClockProvider)()).toLocal();
@@ -349,14 +300,12 @@ class EasterEggController extends Notifier<EasterEggState> {
 
     grant(EasterEggBadgeId.chimneyKnocker);
     if (isEasterEggNightWatch(clock)) grant(EasterEggBadgeId.nightWatch);
-    if (hasCompanion) grant(EasterEggBadgeId.cabinConfidant);
     if (hasRemoteHost || state.visitedHorizon) grant(EasterEggBadgeId.horizonVoyager);
 
     final unlockedAt = state.unlockedAtMs ?? ts;
     final next = state.copyWith(
       unlockedAtMs: unlockedAt,
       callsign: state.callsign ?? deriveEasterEggCallsign(unlockedAt),
-      pendingCompanionEcho: wasUnlocked ? state.pendingCompanionEcho : true,
       badges: nextBadges,
     );
     state = next;
@@ -365,39 +314,21 @@ class EasterEggController extends Notifier<EasterEggState> {
   }
 
   /// Records a GitHub-verified Stargazer medal and engraves `@login` + star timestamp.
-  bool recordVerifiedStargazer({
-    required int githubId,
-    required String login,
-    int? starredAtMs,
-    DateTime? now,
-  }) {
+  bool recordVerifiedStargazer({required int githubId, required String login, int? starredAtMs, DateTime? now}) {
     final verifiedAt = (now ?? ref.read(easterEggClockProvider)()).toUtc().millisecondsSinceEpoch;
     final starTs = starredAtMs ?? state.stargazer?.starredAtMs ?? verifiedAt;
     final wasStargazer = state.isStargazer;
-    final record = StargazerRecord(
-      githubId: githubId,
-      login: login,
-      starredAtMs: starTs,
-      verifiedAtMs: verifiedAt,
-    );
+    final record = StargazerRecord(githubId: githubId, login: login, starredAtMs: starTs, verifiedAtMs: verifiedAt);
     final nextBadges = <EasterEggBadgeId, int>{...state.badges};
     nextBadges[EasterEggBadgeId.stargazer] = starTs;
-    final next = state.copyWith(
-      stargazer: record,
-      pendingStargazerEcho: wasStargazer ? state.pendingStargazerEcho : true,
-      badges: nextBadges,
-    );
+    final next = state.copyWith(stargazer: record, badges: nextBadges);
     state = next;
     unawaited(_persist(next));
     return !wasStargazer;
   }
 
   /// Re-evaluates ambient badges once the secret door has already been unlocked.
-  List<EasterEggBadgeId> syncAmbientBadges({
-    DateTime? now,
-    bool hasCompanion = false,
-    bool hasRemoteHost = false,
-  }) {
+  List<EasterEggBadgeId> syncAmbientBadges({DateTime? now, bool hasRemoteHost = false}) {
     if (!state.isUnlocked) return const [];
     final clock = (now ?? ref.read(easterEggClockProvider)()).toLocal();
     final ts = clock.toUtc().millisecondsSinceEpoch;
@@ -412,7 +343,6 @@ class EasterEggController extends Notifier<EasterEggState> {
     }
 
     if (isEasterEggNightWatch(clock)) grant(EasterEggBadgeId.nightWatch);
-    if (hasCompanion) grant(EasterEggBadgeId.cabinConfidant);
     if (hasRemoteHost || state.visitedHorizon) grant(EasterEggBadgeId.horizonVoyager);
 
     if (added.isEmpty) return const [];
@@ -436,31 +366,5 @@ class EasterEggController extends Notifier<EasterEggState> {
     state = next;
     unawaited(_persist(next));
     return granted;
-  }
-
-  /// Atomically consumes the one-shot Stargazer gratitude echo in 伙伴小屋.
-  bool takeStargazerEcho({DateTime? now}) {
-    if (!state.pendingStargazerEcho) return false;
-    final ts = (now ?? ref.read(easterEggClockProvider)()).toUtc().millisecondsSinceEpoch;
-    final nextBadges = <EasterEggBadgeId, int>{...state.badges};
-    if (state.isUnlocked) {
-      nextBadges.putIfAbsent(EasterEggBadgeId.cabinConfidant, () => ts);
-    }
-    final next = state.copyWith(pendingStargazerEcho: false, badges: nextBadges);
-    state = next;
-    unawaited(_persist(next));
-    return true;
-  }
-
-  /// Atomically consumes the one-shot greeting echo in 伙伴小屋 and lights `cabinConfidant`.
-  bool takeCompanionEcho({DateTime? now}) {
-    if (!state.pendingCompanionEcho) return false;
-    final ts = (now ?? ref.read(easterEggClockProvider)()).toUtc().millisecondsSinceEpoch;
-    final nextBadges = <EasterEggBadgeId, int>{...state.badges};
-    nextBadges.putIfAbsent(EasterEggBadgeId.cabinConfidant, () => ts);
-    final next = state.copyWith(pendingCompanionEcho: false, badges: nextBadges);
-    state = next;
-    unawaited(_persist(next));
-    return true;
   }
 }

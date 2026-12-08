@@ -17,7 +17,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../phone/support.dart' show FixedActiveHost, FixedHosts;
+import '../host_support.dart' show FixedActiveHost, FixedHosts;
 import '../../shell/golden_harness.dart';
 
 const _tol = 0.6;
@@ -69,7 +69,7 @@ void main() {
     testWidgets('the page\'s field matches the hub\'s capsule at $scale× text', (tester) async {
       await _pump(tester, const SettingsScreen(), scale: scale);
       final hub = tester.getRect(find.byType(SearchCapsuleButton));
-      Rect hint(Finder capsule) => tester.getRect(find.descendant(of: capsule, matching: find.text('搜索设置')).last);
+      Rect hint(Finder capsule) => tester.getRect(find.descendant(of: capsule, matching: find.text('搜索工作与设置')).last);
       Rect glass(Finder capsule) =>
           tester.getRect(find.descendant(of: capsule, matching: find.byIcon(AppIcons.search)));
       final hubHint = hint(find.byType(SearchCapsuleButton));

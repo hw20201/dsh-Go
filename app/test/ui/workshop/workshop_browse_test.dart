@@ -182,7 +182,7 @@ void main() {
   testWidgets('rows show title, author and the capsule for each install state', (tester) async {
     final cat = entry();
     final fox = entry(id: 'fox', zh: '小狐狸', en: 'Fox', version: '2.0.0');
-    final whale = entry(kind: 'companion', id: 'whale', zh: '鲸娘', en: 'Whale girl');
+    final whale = entry(kind: 'pet', id: 'whale', zh: '鲸娘', en: 'Whale girl');
     await pump(
       tester,
       catalog([
@@ -204,13 +204,13 @@ void main() {
       tester,
       catalog([
         WorkshopItemState(entry: entry()),
-        WorkshopItemState(entry: entry(kind: 'companion', id: 'whale', zh: '鲸娘', en: 'Whale girl')),
+        WorkshopItemState(entry: entry(kind: 'future-kind', id: 'whale', zh: '鲸娘', en: 'Whale girl')),
       ]),
     );
-    await tester.tap(find.widgetWithText(ChoiceChip, '伙伴'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '像素宠物'));
     await tester.pumpAndSettle();
-    expect(find.text('小猫'), findsNothing);
-    expect(find.text('鲸娘'), findsOneWidget);
+    expect(find.text('小猫'), findsOneWidget);
+    expect(find.text('鲸娘'), findsNothing);
 
     await tester.enterText(find.byType(TextField), '不存在的名字');
     await tester.pumpAndSettle();

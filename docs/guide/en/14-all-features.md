@@ -1,13 +1,13 @@
-# All features
+# Remote work
 
-Browse the app’s features: open **All features** from the round button at the bottom of the chat list, or type `/features` in a chat.
+Browse the app’s features: open **Remote work** from the round button at the bottom of the chat list, or type `/features` in a chat.
 
 <!-- nav: chatChats,hubSettingsAllFeatures -->
-`Chats › All features`
+`Chats › Remote work`
 
-The page is grouped: current chat, automations, plugins, sharing, tools, settings. The last group is a shortcut into settings and ends with all settings.
+The page is grouped into Work sessions, Hosts and workspaces, Automation and teams, Plugins and extensions, and Settings. The last group is a shortcut into settings and ends with all settings.
 
-## Current chat
+## Work sessions
 
 These need an open conversation; without one the page says **No chat open**:
 
@@ -21,8 +21,7 @@ These need an open conversation; without one the page says **No chat open**:
 
 ## Other groups
 
-- Automations: scheduled tasks, see [Automations](18-schedules.md).
-- Plugins: installed plugins and the market; plugins with a native UI add their own panel at the end of the group.
-- Sharing: DS Bot, share profile. A share profile packs chosen settings, plugins, skills and personal preferences into a link, a QR code or a file.
-- Tools: search chats, workspaces.
+- Hosts and workspaces: remote hosts and workspaces, see [Remote hosts](03-engine-hosts.md) and [Workspaces](17-workspaces.md).
+- Automation and teams: schedules, background jobs, agent teams and DS Bot; see [Automations](18-schedules.md), [Subagents and agent teams](15-agents.md) and [DS Bot](12-bots.md).
+- Plugins and extensions: installed plugins, the market, Cordis and share profiles; plugins with a native UI add their panel at the end of the group.
 - Settings: the same pages under the same names as the settings screen, reachable from here too.

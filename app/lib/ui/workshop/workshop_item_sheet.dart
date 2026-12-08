@@ -122,7 +122,6 @@ class _WorkshopItemSheetState extends ConsumerState<WorkshopItemSheet> {
               ? l10n.workshopInstallDoneRefreshIssue
               : switch (now.entry?.metadata.kind) {
                   'pet' => l10n.workshopInstallDonePet,
-                  'companion' => l10n.workshopInstallDoneCompanion,
                   _ => l10n.workshopInstallDone,
                 },
         );

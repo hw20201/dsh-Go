@@ -70,9 +70,11 @@ cp -R "$BUILT/DshNodeHost.framework" "$FRAMEWORKS/"
 cp -R "$BUILT/DshFlock.framework" "$BUILT/DshRequireBuiltin.framework" "$FRAMEWORKS/"
 cp -R "$GUEST_BUILT/DshGuest.framework" "$GUEST_BUILT/DshGuestBridge.framework" "$FRAMEWORKS/"
 cp "$ENGINE/runtime.zip" "$RESOURCES/dsh-runtime/runtime.zip"
-# The phone tools' backend is iOS's own, so it isn't in the archive runtime/ohos composes.
+# The retained browser/system tools use the iOS bridge outside the shared archive.
 mkdir -p "$RESOURCES/dsh-runtime/phone"
-for file in actions.mjs bridge.mjs plugin.mjs descriptions.mjs catalog.json; do
+# Incremental builds must not retain the removed phone catalog and executors.
+rm -f "${RESOURCES:?}/dsh-runtime/phone/actions.mjs"   "${RESOURCES:?}/dsh-runtime/phone/descriptions.mjs"   "${RESOURCES:?}/dsh-runtime/phone/catalog.json"
+for file in bridge.mjs plugin.mjs; do
   cp "$ROOT/runtime/ios/phone/$file" "$RESOURCES/dsh-runtime/phone/"
 done
 if [ -d "$ROOT/runtime/ios/browser" ]; then

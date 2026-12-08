@@ -23,7 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../account/support.dart' show FakeBrowser;
 import '../clipboard/fake_paste.dart';
 import '../engine_settings/support.dart' show FakeSettingsHost;
-import '../phone/support.dart' show FixedActiveHost;
+import '../settings/host_support.dart' show FixedActiveHost;
 import '../shell/golden_harness.dart' show goldenApp, loadGoldenFonts;
 import 'support.dart';
 

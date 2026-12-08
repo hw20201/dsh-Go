@@ -60,7 +60,7 @@ final class NativeToolsTests: XCTestCase {
   private func startTapping() {
     tapping = Task { @MainActor [weak self] in
       while !Task.isCancelled {
-        if let self, let sheet = Self.top() as? IOSPhoneApproval, sheet.viewIfLoaded?.window != nil,
+        if let self, let sheet = Self.top() as? IOSNativeToolApproval, sheet.viewIfLoaded?.window != nil,
           !sheet.isBeingPresented, !sheet.isBeingDismissed
         {
           // Deny comes first on the sheet, allow second.
@@ -74,7 +74,7 @@ final class NativeToolsTests: XCTestCase {
     }
   }
 
-  private func request(_ kind: String, _ fields: [String: Any], session: String) throws -> IOSPhoneRequest {
+  private func request(_ kind: String, _ fields: [String: Any], session: String) throws -> IOSNativeToolRequest {
     var action = fields
     action["kind"] = kind
     let body: [String: Any] = [
@@ -82,7 +82,7 @@ final class NativeToolsTests: XCTestCase {
       "owner": ["sessionId": session, "callId": UUID().uuidString],
       "action": action, "expiresAt": Date().timeIntervalSince1970 * 1000 + 300_000,
     ]
-    return try JSONDecoder().decode(IOSPhoneRequest.self, from: JSONSerialization.data(withJSONObject: body))
+    return try JSONDecoder().decode(IOSNativeToolRequest.self, from: JSONSerialization.data(withJSONObject: body))
   }
 
   private func note(_ row: [String: Any]) throws {
@@ -105,15 +105,15 @@ final class NativeToolsTests: XCTestCase {
   /// time fails the test whatever answer it wanted, since a refusal can't be told from a hang.
   private func timed(
     _ group: String, _ name: String, _ args: [String: Any], _ expect: Expect, seconds: Double = 60,
-    _ body: @escaping @MainActor () async -> IOSPhoneOutcome
-  ) async throws -> IOSPhoneOutcome {
+    _ body: @escaping @MainActor () async -> IOSNativeToolOutcome
+  ) async throws -> IOSNativeToolOutcome {
     let started = Date()
     let race = Race()
     defer {
       race.call?.cancel()
       race.deadline?.cancel()
     }
-    let answer: IOSPhoneOutcome = try await withCheckedThrowingContinuation { continuation in
+    let answer: IOSNativeToolOutcome = try await withCheckedThrowingContinuation { continuation in
       race.call = Task { @MainActor in
         let value = await body()
         if race.take() { continuation.resume(returning: value) }
@@ -151,7 +151,7 @@ final class NativeToolsTests: XCTestCase {
     return answer
   }
 
-  private func parsed(_ answer: IOSPhoneOutcome) -> [String: Any] {
+  private func parsed(_ answer: IOSNativeToolOutcome) -> [String: Any] {
     guard !answer.isError, let brace = answer.text.firstIndex(of: "{"),
       let data = String(answer.text[brace...]).data(using: .utf8),
       let value = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
@@ -325,7 +325,7 @@ final class NativeToolsTests: XCTestCase {
     try await ready()
     startTapping()
     defer { tapping?.cancel() }
-    let actions = IOSPhoneActions(presenter: { NativeToolsTests.top() })
+    let actions = IOSNativeToolConsent(presenter: { NativeToolsTests.top() })
     let tools = IOSSystemTools(actions: actions, presenter: { NativeToolsTests.top() })
     defer { tools.retire() }
 
@@ -396,7 +396,7 @@ final class NativeToolsTests: XCTestCase {
   @discardableResult
   private func web(
     _ browser: IOSBrowser, _ name: String, _ args: [String: Any] = [:], expect: Expect = .ok, seconds: Double = 90
-  ) async throws -> IOSPhoneOutcome {
+  ) async throws -> IOSNativeToolOutcome {
     let call = try request("browser-\(name)", args, session: "session-a")
     return try await timed("browser", name, args, expect, seconds: seconds) {
       await browser.run(call, current: { !Task.isCancelled })
@@ -519,7 +519,7 @@ final class NativeToolsTests: XCTestCase {
     try await ready()
     startTapping()
     defer { tapping?.cancel() }
-    let actions = IOSPhoneActions(presenter: { NativeToolsTests.top() })
+    let actions = IOSNativeToolConsent(presenter: { NativeToolsTests.top() })
     let browser = IOSBrowser(actions: actions, presenter: { NativeToolsTests.top() })
     defer { browser.retire() }
 

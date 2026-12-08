@@ -105,15 +105,10 @@ class OverlayMachineTest {
         assertEquals(Visibility.SHOWN, m.decide(t0 + 2).visibility)
     }
 
-    @Test fun ownServiceOnlyWithoutDshService() {
+    @Test fun ownsServiceWhileShown() {
         val m = ready()
         m.onPush(push("working"), t0)
         assertTrue(m.decide(t0).ownService)
-        m.dshService = true
-        val d = m.decide(t0)
-        assertEquals(Visibility.SHOWN, d.visibility)
-        assertFalse(d.ownService)
-        m.dshService = false
         m.onPush(push("idle"), t0)
         assertFalse(m.decide(t0 + collapse + 1).ownService)
     }
@@ -129,14 +124,6 @@ class OverlayMachineTest {
         assertEquals(Visibility.SHOWN, m.decide(t0 + 3_600_000).visibility)
     }
 
-    @Test fun phoneTaskHidesButKeepsTheProcess() {
-        val m = ready()
-        m.onPush(push("working"), t0)
-        m.phoneTask = true
-        val d = m.decide(t0)
-        assertEquals("phone task", d.why)
-        assertTrue(d.ownService)
-    }
 
     @Test fun nothingWithoutPermissionPetOrSwitch() {
         for (setup in listOf<(OverlayMachine) -> Unit>(

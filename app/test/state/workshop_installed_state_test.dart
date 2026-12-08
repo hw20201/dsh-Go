@@ -92,14 +92,14 @@ void main() {
     } finally { container.dispose(); }
   });
 
-  test('local issues stay separate from withdrawal disabled and other-origin states', () async {
+  test('local issues stay separate from withdrawal missing-entry and other-origin states', () async {
     final withdrawn = stateInstalled(issue: 'workshop_pet_not_a_pack');
-    final companion = stateInstalled(kind: 'companion', id: 'model');
+    final missing = stateInstalled(id: 'missing');
     final other = stateInstalled(id: 'other', origin: otherStateOrigin);
     const issue = WorkshopInstallationIssue(localId: 'user:bad-receipt', issue: 'workshop_install_record');
-    final packages = StatePackages()..rows = [withdrawn, companion, other, issue];
+    final packages = StatePackages()..rows = [withdrawn, missing, other, issue];
     final client = StateClient()..network = stateSnapshot(stale: true,
-      refreshError: const WorkshopException('workshop_network'), companion: false,
+      refreshError: const WorkshopException('workshop_network'),
       entries: [stateEntry(blocked: ['1.0.0']), stateEntry(id: 'other')]);
     final container = stateContainer(packages: packages,
       sources: [StateSource(client, StateRepository(client, packages))]);
@@ -112,7 +112,7 @@ void main() {
       expect(rows[0].localIssue, 'workshop_pet_not_a_pack');
       expect(rows[0].installedWithdrawn, isTrue);
       expect(rows[0].updateAvailable, isTrue);
-      expect(rows[1].remoteUnavailable, 'workshop_companion_disabled');
+      expect(rows[1].remoteUnavailable, 'workshop_not_found');
       expect(rows[2].remoteUnavailable, 'workshop_other_origin');
       expect(rows[2].publicEntry, isNull);
       expect(rows.take(3).every((row) => row.canUninstall), isTrue);

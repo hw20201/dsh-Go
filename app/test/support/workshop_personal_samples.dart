@@ -34,7 +34,7 @@ Future<T> _withPersonal<T>(Future<T> Function(AuthHarness harness, PersonalClien
     ..readSubmission = ((id) async => _sampleRow(id: id))
     ..withdrawSubmission = (id, _) async => _sampleRow(id: id, status: WorkshopSubmissionStatus.withdrawn);
   if (flagsDisabled) {
-    client.value = WorkshopCapabilities.fromJson(workshopCaps(account: authAccount.toString(), uploads: false, companion: false));
+    client.value = WorkshopCapabilities.fromJson(workshopCaps(account: authAccount.toString(), uploads: false));
   }
   final harness = personalHarness(client);
   try { await authReady(harness.container); return await use(harness, client); }

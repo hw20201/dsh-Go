@@ -16,9 +16,6 @@ import 'workshop_auth_test_support.dart';
 import 'workshop_publish_test_support.dart';
 import 'workshop_state_support.dart' show stateSettled, stateSignal;
 
-const _companion = WorkshopPublishSource(kind: 'companion', localId: 'companion',
-  author: 'Author', license: 'CC0-1.0', source: 'https://source.example/cat');
-
 /// A shape-valid server result. File/PNG equality is covered separately by the
 /// real preparation tests; this fake only drives the actual notifier protocol.
 WorkshopSubmission _pending(WorkshopMetadata metadata) => WorkshopSubmission.fromJson({
@@ -66,13 +63,12 @@ Future<void> _ready(PublishHarness h, WorkshopPublishSource source) async {
 }
 
 void main() {
-  for (final kind in ['pet', 'companion']) {
+  for (final kind in ['pet']) {
     test('$kind opt-in is in both expected prepared metadata and the persisted upload intent', () async {
       final h = PublishHarness();
       h.client.uploading = (call) async => _pending(call.draft.metadata);
-      final preview = kind == 'pet' ? const WorkshopPreviewInput.petIdle()
-          : WorkshopPreviewInput.companionPng(workshopPng(2, 3));
-      final source = (kind == 'pet' ? publishSource : _companion).withPreview(preview);
+      final preview = const WorkshopPreviewInput.petIdle();
+      final source = publishSource.withPreview(preview);
       try {
         await _ready(h, source);
         final metadata = h.state.preparedMetadata!;
@@ -92,21 +88,21 @@ void main() {
     });
   }
 
-  test('selecting, changing and removing a companion image preserves text and resets preparation and rights', () async {
+  test('selecting, changing and removing a pet preview preserves text and resets preparation and rights', () async {
     final h = PublishHarness();
     try {
-      await _ready(h, _companion);
-      final original = h.state.input.declaration('companion');
+      await _ready(h, publishSource);
+      final original = h.state.input.declaration('pet');
       for (final preview in <WorkshopPreviewInput?>[
-        WorkshopPreviewInput.companionPng(workshopPng(2, 3)),
-        WorkshopPreviewInput.companionPng(workshopPng(3, 2)),
+        const WorkshopPreviewInput.petIdle(),
+        const WorkshopPreviewInput.petIdle(),
         null,
       ]) {
         final old = h.drafts.probes.last;
         expect(h.controller.setPreview(preview), isTrue);
-        expect(h.state.input.declaration('companion'), original);
+        expect(h.state.input.declaration('pet'), original);
         expect(h.state.input.rightsConfirmed, isFalse);
-        expect(h.state.source?.localId, 'companion');
+        expect(h.state.source?.localId, publishSource.localId);
         expect(h.state.source?.preview, same(preview));
         expect(h.state.preparedMetadata, isNull);
         expect(h.state.result, isNull);
@@ -133,12 +129,12 @@ void main() {
       expect(h.state.error?.code, 'workshop_source_required');
       expect(h.controller.selectSource(publishSource), isTrue);
       expect(h.controller.setInput(publishInput()), isTrue);
-      final png = WorkshopPreviewInput.companionPng(workshopPng(1, 1));
+      final png = WorkshopPreviewInput.themePng(workshopPng(1, 1));
       expect(h.controller.setPreview(png), isFalse);
       expect(h.state.error?.code, 'workshop_bad_metadata');
       expect(h.state.source, same(publishSource));
       expect(h.state.input.rightsConfirmed, isTrue);
-      expect(h.controller.selectSource(_companion.withPreview(const WorkshopPreviewInput.petIdle())), isFalse);
+      expect(h.controller.selectSource(publishSource.withPreview(png)), isFalse);
       expect(h.state.error?.code, 'workshop_bad_metadata');
       expect(h.state.source, same(publishSource));
       expect(h.controller.setPreview(const WorkshopPreviewInput.petIdle()), isTrue);
@@ -187,11 +183,11 @@ void main() {
     final first = PublishHarness();
     PublishHarness? restored;
     try {
-      await _ready(first, _companion.withPreview(WorkshopPreviewInput.companionPng(workshopPng(2, 3))));
+      await _ready(first, publishSource.withPreview(const WorkshopPreviewInput.petIdle()));
       first.client.creating = (call) async => throw const WorkshopException('workshop_network', resultUnknown: true);
       await first.controller.submit();
       final pending = first.preferences.pending.values.single;
-      expect(pending.metadata.previewSource, 'companion-preview');
+      expect(pending.metadata.previewSource, 'pet-idle');
       expect(first.drafts.probes.single.draft.retained, isTrue);
       await first.close();
       final next = PublishHarness(preferences: first.preferences);
@@ -211,7 +207,7 @@ void main() {
       expect(next.client.uploads, isEmpty, reason: 'a known non-draft result precedes opening a missing local archive');
       expect(next.drafts.preparations, 0);
       expect(next.state.phase, WorkshopPublishPhase.complete);
-      expect(next.state.result?.metadata.previewSource, 'companion-preview');
+      expect(next.state.result?.metadata.previewSource, 'pet-idle');
       expect(next.preferences.pending, isEmpty);
     } finally {
       if (restored != null) await restored.close();
@@ -249,7 +245,7 @@ void main() {
   test('an account change removes selected image state and cleans its unretained prepared draft', () async {
     final h = PublishHarness();
     try {
-      await _ready(h, _companion.withPreview(WorkshopPreviewInput.companionPng(workshopPng(2, 3))));
+      await _ready(h, publishSource.withPreview(const WorkshopPreviewInput.petIdle()));
       final oldSession = h.state.session;
       final oldDraft = h.drafts.probes.single;
       h.account.emit(authSignedIn(userId: 43));

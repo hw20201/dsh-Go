@@ -25,11 +25,7 @@ void main() {
 
   test('signed in, the message is about this connection, not about signing in', () {
     final l10n = appL10n;
-    final text = speechErrorText(
-      l10n,
-      const DeepSeekSpeechError(DeepSeekSpeechFailure.accountUnusable),
-      listening: true,
-    );
+    final text = speechErrorText(l10n, const DeepSeekSpeechError(DeepSeekSpeechFailure.accountUnusable));
     expect(text, l10n.speechAccountUnusable);
     expect(text, isNot(l10n.speechNoCredential));
   });

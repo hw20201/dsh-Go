@@ -5,6 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -167,6 +170,29 @@ internal class RemoteBackgroundService : Service() {
         private var visibleHosts = 0
         private var startPending = false
         private var running: RemoteBackgroundService? = null
+
+        /** Resource activity and grants are observations, never inferred from the user's switches. */
+        fun backgroundStatus(context: Context): Map<String, Any?> {
+            val coarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            val background = coarse && (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+                context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED)
+            val locations = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val locationSystem = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) locations.isLocationEnabled
+                else locations.getProviders(true).any { it != LocationManager.PASSIVE_PROVIDER }
+            return mapOf(
+                "supported" to true,
+                "audioEnabled" to audioEnabled,
+                "locationEnabled" to locationEnabled,
+                "audioActive" to (running?.audio?.isPlaying == true),
+                "locationActive" to (background && locationSystem && running?.location?.isRegistered == true),
+                "locationAuthorization" to when {
+                    background -> "authorizedAlways"
+                    coarse -> "authorizedWhenInUse"
+                    else -> "notDetermined"
+                },
+                "error" to if (locationEnabled && !locationSystem) "android_background_location_services_disabled" else null,
+            )
+        }
 
         fun setRemoteActive(context: Context, active: Boolean) {
             if (remoteActive == active) return

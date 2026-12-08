@@ -23,10 +23,9 @@ import 'package:dsh_app/ui/features/permission_page.dart';
 import 'package:dsh_app/ui/notify/background_net_host.dart';
 import 'package:dsh_app/ui/notify/background_pause_host.dart';
 import 'package:dsh_app/ui/onboarding/runtime_choice.dart';
+import 'package:dsh_app/ui/pets/ios_pet_pip_section.dart';
 import 'package:dsh_app/ui/pets/overlay_settings_tile.dart';
 import 'package:dsh_app/ui/pets/pet_settings_page.dart';
-import 'package:dsh_app/ui/phone/phone_control_screen.dart';
-import 'package:dsh_app/ui/phone/system_actions_page.dart';
 import 'package:dsh_app/ui/plugins/native/native_taps.dart' show openNativePage;
 import 'package:dsh_app/ui/remote/remote_screen.dart';
 import 'package:dsh_app/ui/settings/appearance/app_icon_picker.dart';
@@ -51,36 +50,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../onboarding/parallel_setup_support.dart';
 import '../pets/support.dart' show FixedPetPrefs, diskPack;
-import '../phone/support.dart' show FixedActiveHost, FixedHosts;
+import '../settings/host_support.dart' show FixedActiveHost, FixedHosts;
 import '../safe_mode/support.dart' show FakeBridge;
 import '../shell/golden_harness.dart';
 
-const _pages = {
-  'page:phone',
-  'page:phoneAppRules',
-  'page:phoneAlwaysAllow',
-  'page:phoneAndroidShell',
-  'page:phoneDnd',
-  'page:phoneSkills',
-  'page:phoneUnlocks',
-};
-const _rows = {
-  'phone-a11y-restore',
-  'phone-confirm',
-  'phone-auto-collapse',
-  'phone-edge-glow',
-  'phone-system-island',
-  'phone-return',
-  'phone-background-guide',
-  'phone-files',
-  'permission-phone-confirm',
-  'pet-outside-app',
-  'pet-display-when',
-  'pet-overlay-shows',
-  'pet-overlay-framing',
-  'feel-sounds',
-  'feel-launch-sound',
-};
+const _pages = <String>{};
+const _rows = {'pet-outside-app', 'pet-display-when', 'feel-sounds', 'feel-launch-sound'};
 
 final _zh = lookupL10n(AppLocale.zhCN);
 final _en = lookupL10n(AppLocale.en);
@@ -144,7 +119,7 @@ void main() {
 
     test('links to them are known by name', () {
       for (final id in ['phone', 'phone-unlocks', 'phone-confirm', 'phone-files']) {
-        expect(SettingsIndex.androidOnlyLink(id), isTrue, reason: id);
+        expect(pageLinkIds, isNot(contains(id)), reason: id);
       }
       for (final id in ['engine', 'appearance', 'dark-mode', 'background', 'system-permissions', 'nope']) {
         expect(SettingsIndex.androidOnlyLink(id), isFalse, reason: id);
@@ -152,14 +127,11 @@ void main() {
     });
 
     test('HarmonyOS\'s own is 系统操作, without a local Linux environment', () {
-      expect(
-        {
-          for (final spot in SettingsIndex.spots)
-            if (spot.ohosOnly) spot.id,
-        },
-        {'page:systemActions'},
-      );
-      expect(SettingsIndex.ohosOnlyLink('system-actions'), isTrue);
+      expect({
+        for (final spot in SettingsIndex.spots)
+          if (spot.ohosOnly) spot.id,
+      }, <String>{});
+      expect(pageLinkIds, isNot(contains('system-actions')));
       expect(SettingsIndex.ohosOnlyLink('phone'), isFalse);
     });
   });
@@ -201,20 +173,16 @@ void main() {
     }
   });
 
-  group('全部功能', () {
-    testWidgets('on Android: 手机操控 is a card', (tester) async {
-      await _pump(tester, const AllFeaturesPage(), android: true);
-      expect(find.text('手机操控'), findsOneWidget);
-      expect(find.text(_zh.catalogSystemActions), findsNothing);
-    });
-
-    testWidgets('on HarmonyOS: 系统操作 in its place, the rest of its group stays', (tester) async {
-      await _pump(tester, const AllFeaturesPage(), android: false);
-      expect(find.text('手机操控'), findsNothing);
-      expect(find.text(_zh.catalogSystemActions), findsOneWidget);
-      expect(find.text(_zh.catalogModels), findsOneWidget);
-      expect(find.byKey(const ValueKey('all-settings')), findsOneWidget);
-    });
+  group('remote work catalog', () {
+    for (final android in [true, false]) {
+      testWidgets('remote work remains without phone control with android=$android', (tester) async {
+        await _pump(tester, const AllFeaturesPage(), android: android);
+        expect(find.text('手机操控'), findsNothing);
+        expect(find.text(_zh.catalogSystemActions), findsNothing);
+        expect(find.text(_zh.catalogModels), findsOneWidget);
+        expect(find.byKey(const ValueKey('all-settings')), findsOneWidget);
+      });
+    }
   });
 
   group('search', () {
@@ -231,8 +199,8 @@ void main() {
     ];
 
     test('on Android: found by name in both languages', () {
-      expect(ids('手机操控', android: true), contains('page:phone'));
-      expect(ids('phone control', android: true), contains('page:phone'));
+      expect(ids('手机操控', android: true), isEmpty);
+      expect(ids('phone control', android: true), isEmpty);
       expect(ids('后台', android: true), contains('page:background'));
       expect(ids('电池优化', android: true), contains('page:background'));
       expect(ids('桌面图标', android: true), contains('app-icon'));
@@ -274,25 +242,13 @@ void main() {
       }
     });
 
-    test('on HarmonyOS: 系统操作 by its name and what it does, in both languages', () {
-      for (final q in [
-        '系统操作',
-        'system actions',
-        '拨号',
-        'dialer',
-        '发通知',
-        '写剪贴板',
-        'clipboard',
-        '手机操控',
-        '操作手机',
-        '代操作',
-        'phone control',
-      ]) {
-        expect(ids(q, android: false), contains('page:systemActions'), reason: q);
-      }
-      // Its words don't promise what it can't do.
-      for (final q in ['无障碍', '点按', 'tap', 'accessibility']) {
-        expect(ids(q, android: false), isNot(contains('page:systemActions')), reason: q);
+    test('removed device and speech search terms stay absent on every platform', () {
+      for (final android in [true, false]) {
+        for (final q in ['手机操控', 'phone control', '系统操作', 'system actions', '朗读', 'TTS', '语音通话']) {
+          expect(ids(q, android: android), isEmpty, reason: q);
+        }
+        expect(ids('语音输入', android: android), contains('page:voice'));
+        expect(ids('TURN', android: android), contains('page:remote'));
       }
     });
 
@@ -317,28 +273,19 @@ void main() {
       }
     });
 
-    testWidgets('on Android: the page offers 后台运行 and lists the page', (tester) async {
-      await _pump(tester, const SettingsSearchPage(), android: true);
-      expect(find.text(_zh.searchSuggestBackground), findsOneWidget);
-      await tester.enterText(find.byType(TextField), '手机操控');
-      await tester.pumpAndSettle();
-      expect(find.text('手机操控'), findsWidgets);
-      expect(find.text(_zh.searchNoResults), findsNothing);
-    });
-
-    testWidgets('on HarmonyOS: 后台运行 is there, 手机操控 finds 系统操作, and 无障碍 says it isn\'t', (tester) async {
-      await _pump(tester, const SettingsSearchPage(), android: false);
-      expect(find.text(_zh.searchSuggestBackground), findsOneWidget);
-      expect(find.text(_zh.searchSuggestDark), findsOneWidget);
-      await tester.enterText(find.byType(TextField), '手机操控');
-      await tester.pumpAndSettle();
-      expect(find.textContaining(_zh.systemActionsTitle, findRichText: true), findsWidgets);
-      expect(find.text(_zh.harmonySearchUnavailable), findsNothing);
-      await tester.enterText(find.byType(TextField), '无障碍');
-      await tester.pumpAndSettle();
-      expect(find.text(_zh.harmonySearchUnavailable), findsOneWidget);
-      expect(find.text(_zh.searchNoResults), findsNothing);
-    });
+    for (final android in [true, false]) {
+      testWidgets('work search offers remote suggestions and no phone-control result with android=$android', (
+        tester,
+      ) async {
+        await _pump(tester, const SettingsSearchPage(), android: android);
+        expect(find.text(_zh.searchSuggestRemote), findsOneWidget);
+        expect(find.text(_zh.searchSuggestWorkspaces), findsOneWidget);
+        await tester.enterText(find.byType(TextField), '手机操控');
+        await tester.pumpAndSettle();
+        expect(find.text(_zh.searchNoResults), findsOneWidget);
+        expect(find.text(_zh.harmonySearchUnavailable), findsNothing);
+      });
+    }
   });
 
   group('links', () {
@@ -349,22 +296,23 @@ void main() {
       return container.read(pageLinkResolverProvider)(id, null);
     }
 
-    test('on Android they open', () {
-      expect(resolve('phone', android: true), isA<PhoneControlScreen>());
-      expect(resolve('background', android: true), isNotNull);
-      expect(resolve('system-permissions', android: true), isNotNull);
-      expect(resolve('system-actions', android: true), isNull, reason: 'HarmonyOS\'s own');
-    });
-
-    test('on HarmonyOS 系统操作 stands in for 手机操控, and the rest say they aren\'t there', () {
-      for (final id in ['phone', 'phone-unlocks']) {
-        expect(resolve(id, android: false), isA<SystemActionsPage>(), reason: id);
+    test('only retained remote, background and access links resolve on either platform', () {
+      for (final android in [true, false]) {
+        for (final id in [
+          'phone',
+          'phone-files',
+          'phone-unlocks',
+          'phone-confirm',
+          'system-actions',
+          'companion',
+          'voice-reading',
+        ]) {
+          expect(resolve(id, android: android), isNull, reason: id);
+        }
+        expect(resolve('background', android: android), isA<BackgroundGuidePage>());
+        expect(resolve('system-permissions', android: android), isA<SystemAccessPage>());
+        expect(resolve('remote', android: android), isA<RemoteScreen>());
       }
-      expect(resolve('phone-confirm', android: false), isA<PermissionPage>());
-      expect(resolve('phone-files', android: false), isNull);
-      expect(resolve('system-actions', android: false), isA<SystemActionsPage>());
-      expect(resolve('background', android: false), isA<BackgroundGuidePage>());
-      expect(resolve('system-permissions', android: false), isA<SystemAccessPage>());
     });
 
     for (final android in [true, false]) {
@@ -387,21 +335,12 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
       }
 
-      testWidgets('a plugin\'s `open phone` with android=$android', (tester) async {
-        await open(tester, 'phone');
-        expect(find.byType(PhoneControlScreen), android ? findsOneWidget : findsNothing);
-        expect(find.byType(SystemActionsPage), android ? findsNothing : findsOneWidget);
-        expect(find.text(_zh.harmonyPageUnavailable), findsNothing);
-      });
-
-      testWidgets('a plugin\'s `open phone-files` with android=$android', (tester) async {
-        await open(tester, 'phone-files');
-        expect(find.text(_zh.harmonyPageUnavailable), android ? findsNothing : findsOneWidget);
-      });
-
-      testWidgets('a plugin\'s `open system-actions` with android=$android', (tester) async {
-        await open(tester, 'system-actions');
-        expect(find.byType(SystemActionsPage), android ? findsNothing : findsOneWidget);
+      testWidgets('a plugin cannot reopen removed phone pages with android=$android', (tester) async {
+        for (final id in ['phone', 'phone-files', 'system-actions']) {
+          await open(tester, id);
+          expect(find.byType(PermissionPage), findsNothing);
+          expect(pageForId(id, null), isNull);
+        }
       });
     }
   });
@@ -447,7 +386,10 @@ void main() {
 
     testWidgets('on iOS: the optional out-of-app pet section remains available', (tester) async {
       await _pump(tester, const PetSettingsPage(), android: false, os: 'ios', overrides: pets());
-      expect(find.byType(PetOverlaySettingsSection), findsOneWidget);
+      expect(find.byType(IosPetPipSection), findsOneWidget);
+      expect(find.byType(PetOverlaySettingsSection), findsNothing);
+      expect(find.text(_zh.botsPetSize), findsOneWidget);
+      expect(find.text(_zh.botsPetQuiet), findsOneWidget);
     });
   });
 
@@ -519,7 +461,7 @@ void main() {
       expect(ids(_zh.launchScreenTitle, ios: false), contains('launch-screen'));
       expect(ids(_zh.iconShortcutRow, ios: false), contains('icon-shortcut'));
       for (final ios in [true, false]) {
-        expect(ids(_zh.phoneEngineReset, ios: ios), isNot(contains('engine-reset')));
+        expect(ids('重置引擎', ios: ios), isNot(contains('engine-reset')));
         expect(ids(_zh.localEnvUninstall, ios: ios), isNot(contains('engine-uninstall')));
       }
     });
@@ -560,17 +502,17 @@ void main() {
       permissionStateProvider.overrideWith((ref, id) => Future.error('offline')),
     ];
 
-    testWidgets('on Android: the phone group', (tester) async {
+    testWidgets('on Android: no retired phone group', (tester) async {
       await _pump(tester, const PermissionPage(), android: true, overrides: permission());
-      expect(find.text(_zh.hubPermissionPhone), findsOneWidget);
-      expect(find.text(_zh.hubPermissionPhoneConfirm), findsOneWidget);
+      expect(find.text('手机'), findsNothing);
+      expect(find.text('手机操控确认'), findsNothing);
     });
 
     testWidgets('on HarmonyOS: no phone group', (tester) async {
       await _pump(tester, const PermissionPage(), android: false, overrides: permission());
-      expect(find.text(_zh.hubPermissionPhone), findsNothing);
-      expect(find.text(_zh.hubPermissionPhoneConfirm), findsNothing);
-      expect(find.text(_zh.hubSettingsPhoneFiles), findsNothing);
+      expect(find.text('手机'), findsNothing);
+      expect(find.text('手机操控确认'), findsNothing);
+      expect(find.text('访问手机文件'), findsNothing);
     });
   });
 
@@ -616,14 +558,14 @@ void main() {
 
   group('optional access picker', () {
     for (final android in [true, false]) {
-      testWidgets('phone control is Android-only, with android=$android', (tester) async {
+      testWidgets('retired phone control is absent, with android=$android', (tester) async {
         await _pump(
           tester,
-          AccessPickPage(onPicked: (_, _) {}, onSkip: () {}),
+          AccessPickPage(onPicked: (_) {}, onSkip: () {}),
           android: android,
         );
-        expect(find.text(_zh.accessFeaturePhone), android ? findsOneWidget : findsNothing);
-        expect(find.text(_zh.accessFeatureAlerts), android ? findsNothing : findsOneWidget);
+        expect(find.text('手机操控'), findsNothing);
+        expect(find.text(_zh.accessFeatureAlerts), findsOneWidget);
         expect(find.text(_zh.accessFeatureVoice), findsOneWidget);
       });
     }

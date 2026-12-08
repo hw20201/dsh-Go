@@ -1,13 +1,12 @@
 import http from 'node:http';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
-import { actionFor } from './actions.mjs';
 
 const result = (text, isError = false) => ({ content: [{ type: 'text', text }], isError });
 const failure = (code, text) => result(`${code}: ${text}`, true);
 // These need nobody on screen in DSH Go, and answer with a page or a screenshot, a good deal
 // larger than anything else here.
-const isBrowser = request => /^(browser|runner)-/.test(request.action.kind);
+const isBrowser = request => request.action.kind.startsWith('browser-');
 const isSystem = request => request.action.kind.startsWith('system-');
 const SYSTEM_RESULT_BYTES = 32768;
 const RESULT_BYTES = 16384;
@@ -102,7 +101,11 @@ export async function createPhoneBridge({ token, runId, timeoutMs = 120000, brow
       try {
         if (name.startsWith('browser:')) action = browserAction(name.slice('browser:'.length), args);
         else if (name.startsWith('system:')) action = systemAction(name.slice('system:'.length), args);
-        else action = actionFor(name, args);
+        else return Promise.resolve(failure('ERR_IOS_TOOL_UNSUPPORTED', '此构建只提供浏览器和系统工具。'));
+        if (!action || typeof action.kind !== 'string' ||
+            !(action.kind.startsWith('browser-') || action.kind.startsWith('system-'))) {
+          return Promise.resolve(failure('ERR_IOS_TOOL_UNSUPPORTED', '不支持此原生工具动作。'));
+        }
       } catch (error) { return Promise.resolve(failure(error.code, error.message)); }
       const { signal, callId, agent } = execution;
       if (!signal || signal.aborted || !callId || !agent?.session?.id) return Promise.resolve(failure('ERR_IOS_PHONE_OWNER', '没有仍有效的会话工具调用。'));

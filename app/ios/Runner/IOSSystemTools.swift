@@ -31,7 +31,7 @@ final class IOSSystemTools: NSObject, PHPickerViewControllerDelegate, CLLocation
   private static let imageLasts: TimeInterval = 30 * 60
   private static let resultBytes = 32768
 
-  private let actions: IOSPhoneActions
+  private let actions: IOSNativeToolConsent
   private let presenter: () -> UIViewController?
   private lazy var eventStore = EKEventStore()
   private lazy var contactStore = CNContactStore()
@@ -42,7 +42,7 @@ final class IOSSystemTools: NSObject, PHPickerViewControllerDelegate, CLLocation
   private var authorizing: CheckedContinuation<Void, Never>?
   private var locationManager: CLLocationManager?
 
-  init(actions: IOSPhoneActions, presenter: @escaping () -> UIViewController?) {
+  init(actions: IOSNativeToolConsent, presenter: @escaping () -> UIViewController?) {
     self.actions = actions
     self.presenter = presenter
   }
@@ -75,7 +75,7 @@ final class IOSSystemTools: NSObject, PHPickerViewControllerDelegate, CLLocation
     try? FileManager.default.removeItem(at: scratch)
   }
 
-  func run(_ request: IOSPhoneRequest, authorize: () async -> Bool, current: () -> Bool) async -> IOSPhoneOutcome {
+  func run(_ request: IOSNativeToolRequest, authorize: () async -> Bool, current: () -> Bool) async -> IOSNativeToolOutcome {
     guard UIApplication.shared.applicationState == .active, current() else {
       return .failure("系统工具要用户在 DSH Go 里才能用。没有执行。")
     }
@@ -108,7 +108,7 @@ final class IOSSystemTools: NSObject, PHPickerViewControllerDelegate, CLLocation
 
   /// The user says yes, the tool call is still waiting, and nothing has happened yet.
   private func asked(
-    _ request: IOSPhoneRequest, _ title: String, _ detail: String, _ authorize: () async -> Bool, _ current: () -> Bool
+    _ request: IOSNativeToolRequest, _ title: String, _ detail: String, _ authorize: () async -> Bool, _ current: () -> Bool
   ) async throws {
     guard await actions.confirm(request, title: title, detail: detail) else {
       throw Failure("用户没有同意。不要自动重试。")
@@ -218,7 +218,7 @@ final class IOSSystemTools: NSObject, PHPickerViewControllerDelegate, CLLocation
   }
 
   private func remindersList(
-    _ args: [String: Any], _ request: IOSPhoneRequest, _ authorize: () async -> Bool, _ current: () -> Bool
+    _ args: [String: Any], _ request: IOSNativeToolRequest, _ authorize: () async -> Bool, _ current: () -> Bool
   ) async throws -> [String: Any] {
     let query = args["query"] as? String
     let limit = args["limit"] as? Int ?? 20
@@ -240,7 +240,7 @@ final class IOSSystemTools: NSObject, PHPickerViewControllerDelegate, CLLocation
   }
 
   private func remindersCreate(
-    _ args: [String: Any], _ request: IOSPhoneRequest, _ authorize: () async -> Bool, _ current: () -> Bool
+    _ args: [String: Any], _ request: IOSNativeToolRequest, _ authorize: () async -> Bool, _ current: () -> Bool
   ) async throws -> [String: Any] {
     guard let title = args["title"] as? String else { throw Failure("要给标题。") }
     let notes = args["notes"] as? String
@@ -276,7 +276,7 @@ final class IOSSystemTools: NSObject, PHPickerViewControllerDelegate, CLLocation
   }
 
   private func remindersComplete(
-    _ args: [String: Any], _ request: IOSPhoneRequest, _ authorize: () async -> Bool, _ current: () -> Bool
+    _ args: [String: Any], _ request: IOSNativeToolRequest, _ authorize: () async -> Bool, _ current: () -> Bool
   ) async throws -> [String: Any] {
     guard let id = (args["id"] as? String).flatMap({ Self.unopaque($0) }), let version = args["version"] as? String,
       let completed = args["completed"] as? Bool
@@ -306,7 +306,7 @@ final class IOSSystemTools: NSObject, PHPickerViewControllerDelegate, CLLocation
   }
 
   private func contactsSearch(
-    _ args: [String: Any], _ request: IOSPhoneRequest, _ authorize: () async -> Bool, _ current: () -> Bool
+    _ args: [String: Any], _ request: IOSNativeToolRequest, _ authorize: () async -> Bool, _ current: () -> Bool
   ) async throws -> [String: Any] {
     guard let query = args["query"] as? String else { throw Failure("要给查找内容。") }
     let limit = args["limit"] as? Int ?? 10
@@ -350,7 +350,7 @@ final class IOSSystemTools: NSObject, PHPickerViewControllerDelegate, CLLocation
   }
 
   private func contactsCreate(
-    _ args: [String: Any], _ request: IOSPhoneRequest, _ authorize: () async -> Bool, _ current: () -> Bool
+    _ args: [String: Any], _ request: IOSNativeToolRequest, _ authorize: () async -> Bool, _ current: () -> Bool
   ) async throws -> [String: Any] {
     guard let given = args["given_name"] as? String else { throw Failure("要给名字。") }
     let family = args["family_name"] as? String
@@ -378,7 +378,7 @@ final class IOSSystemTools: NSObject, PHPickerViewControllerDelegate, CLLocation
   /// The picker runs outside the app's process and hands over only what the user picks, so it's
   /// its own consent, and the library is never read.
   private func photosSelect(
-    _ args: [String: Any], _ request: IOSPhoneRequest, _ authorize: () async -> Bool, _ current: () -> Bool
+    _ args: [String: Any], _ request: IOSNativeToolRequest, _ authorize: () async -> Bool, _ current: () -> Bool
   ) async throws -> [String: Any] {
     guard let host = presenter(), host.viewIfLoaded?.window != nil, host.presentedViewController == nil else {
       throw Failure("现在弹不出选择器。")
@@ -470,7 +470,7 @@ final class IOSSystemTools: NSObject, PHPickerViewControllerDelegate, CLLocation
   // MARK: Location
 
   private func locationCurrent(
-    _ request: IOSPhoneRequest, _ authorize: () async -> Bool, _ current: () -> Bool
+    _ request: IOSNativeToolRequest, _ authorize: () async -> Bool, _ current: () -> Bool
   ) async throws -> [String: Any] {
     try await asked(request, "允许 AI 读取当前位置？", "这一次的位置。不会持续跟踪，也不会在后台读取。", authorize, current)
     let manager = CLLocationManager()
@@ -547,7 +547,7 @@ final class IOSSystemTools: NSObject, PHPickerViewControllerDelegate, CLLocation
 
   /// On an image the user already picked for this conversation, so there's nothing new to ask.
   private func visionText(
-    _ args: [String: Any], _ request: IOSPhoneRequest, _ authorize: () async -> Bool, _ current: () -> Bool
+    _ args: [String: Any], _ request: IOSNativeToolRequest, _ authorize: () async -> Bool, _ current: () -> Bool
   ) async throws -> [String: Any] {
     guard let handle = args["image_handle"] as? String, let image = picked[handle], image.session == request.owner.sessionId,
       image.expires > Date()

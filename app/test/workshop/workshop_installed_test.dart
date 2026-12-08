@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dsh_app/companion/companion_pack.dart';
 import 'package:dsh_app/pets/pet_library.dart';
 import 'package:dsh_app/pets/pet_pack.dart';
 import 'package:dsh_app/share_hosted/hosted_config.dart';
@@ -14,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support.dart';
 
 class _LocalPackages extends LocalWorkshopPackages {
-  _LocalPackages({required super.pets, required super.companion});
+  _LocalPackages({required super.pets});
   final removals = <String>[];
 
   @override
@@ -28,7 +27,6 @@ void main() {
   late Directory temp;
   late Directory petsRoot;
   late PetLibrary pets;
-  late CompanionPackStore companion;
   late FakeWorkshopHttp http;
   late WorkshopClient client;
   late _LocalPackages packages;
@@ -36,7 +34,7 @@ void main() {
 
   void useLibrary(PetLibrary library) {
     pets = library;
-    packages = _LocalPackages(pets: pets, companion: companion);
+    packages = _LocalPackages(pets: pets);
     repository = WorkshopRepository(client: client, packages: packages,
       downloadDirectory: Directory('${temp.path}/downloads'), appVersion: '1.0.0');
   }
@@ -44,7 +42,6 @@ void main() {
   setUp(() {
     temp = Directory.systemTemp.createTempSync('workshop-installed');
     petsRoot = Directory('${temp.path}/pets');
-    companion = CompanionPackStore(Directory('${temp.path}/companion'));
     http = FakeWorkshopHttp((_, _, _, _) => throw StateError('unexpected network'));
     client = WorkshopClient(origin: workshopTestOrigin, cacheFile: File('${temp.path}/catalog.json'), http: http);
     useLibrary(PetLibrary(() async => petsRoot));
@@ -164,7 +161,7 @@ void main() {
       await seed();
       final invalid = receipt('cat').toJson();
       if (defect == 'identity') invalid['id'] = 'other';
-      if (defect == 'kind') invalid['kind'] = 'companion';
+      if (defect == 'kind') invalid['kind'] = 'theme';
       receiptFile('cat').writeAsStringSync(defect == 'json' ? '{' : jsonEncode(invalid));
       final rows = await checkQueries('workshop_install_record', trusted: false);
       await checkUntrustedRemoval(rows.cat, rows.dog);

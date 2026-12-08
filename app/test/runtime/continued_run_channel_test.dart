@@ -1,5 +1,6 @@
 import 'package:dsh_app/runtime/continued_run.dart';
 import 'package:dsh_app/state/android_features.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,10 +24,14 @@ void main() {
   const channel = MethodChannel('dsh/runtime');
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
+  setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.iOS);
+  tearDown(() => debugDefaultTargetPlatformOverride = null);
+
   // The messenger observes real continuedRunProvider -> RuntimeBridge calls. It does
   // not emulate BGTaskScheduler or claim that an iOS background task has run.
   for (final platform in ['ios', 'android', 'ohos']) {
     test('$platform turn start, unchanged observation, end and next turn', () async {
+      debugDefaultTargetPlatformOverride = platform == 'android' ? TargetPlatform.android : TargetPlatform.iOS;
       final calls = <MethodCall>[];
       messenger.setMockMethodCallHandler(channel, (call) async {
         calls.add(call);

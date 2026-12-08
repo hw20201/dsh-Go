@@ -145,7 +145,6 @@ class _ToolRowState extends State<ToolRow> {
         ? null
         : v.pluginTitle;
     final kind = _trailKind(v, auto);
-    final phone = v.phoneResult;
     final heading = (
       name: v.name,
       verb: v.verb,
@@ -158,7 +157,6 @@ class _ToolRowState extends State<ToolRow> {
         kind: kind,
         status: v.item.status,
         orb: kind == 'spinner' && !AppMotion.fluid(context) ? _orbFor(toolKindOf(v.item)) : null,
-        phone: phone == null ? null : (word: phone.word, fault: phone.isFault),
         counts: kind == ToolStatus.succeeded.name ? v.diffCounts : null,
       ),
     );
@@ -214,13 +212,7 @@ class _ToolRowState extends State<ToolRow> {
   }
 }
 
-typedef _TrailData = ({
-  String kind,
-  ToolStatus status,
-  OrbState? orb,
-  ({String word, bool fault})? phone,
-  ({int added, int removed})? counts,
-});
+typedef _TrailData = ({String kind, ToolStatus status, OrbState? orb, ({int added, int removed})? counts});
 
 typedef _Heading = ({
   String name,
@@ -242,7 +234,7 @@ class _ToolHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final dsh = DshColors.of(context);
     final (:name, :verb, :summary, :code, :blocked, :expanded, :opens, :trail) = heading;
-    final failed = trail.status == ToolStatus.failed && !blocked && (trail.phone?.fault ?? true);
+    final failed = trail.status == ToolStatus.failed && !blocked;
     final summaryColor = failed ? dsh.danger : dsh.textTertiary;
     final summaryStyle = code
         ? AppType.mono(size: 12.5, color: summaryColor, height: 1.3)
@@ -374,7 +366,6 @@ class _FluidTrailState extends State<_FluidTrail> {
 /// 行尾画的是哪一种:只有换了种类才淡入淡出,streaming → running 还是
 /// 同一个小环,不闪。
 String _trailKind(ToolView view, bool autoAllowing) => switch (view.item.status) {
-  _ when view.phoneResult != null => 'phone',
   ToolStatus.streaming || ToolStatus.running => 'spinner',
   ToolStatus.awaitingApproval when autoAllowing => 'spinner',
   ToolStatus.failed when view.sandboxBlocked => 'empty',
@@ -405,9 +396,6 @@ class _StatusTrail extends StatelessWidget {
     final dsh = DshColors.of(context);
     final label = theme.textTheme.labelSmall?.copyWith(fontSize: 12);
 
-    if (trail.phone case final phone?) {
-      return Text(phone.word, style: label?.copyWith(color: phone.fault ? dsh.danger : dsh.textTertiary));
-    }
     switch (trail.status) {
       case ToolStatus.streaming || ToolStatus.running:
       case ToolStatus.awaitingApproval when trail.kind == 'spinner':
@@ -523,17 +511,6 @@ class ToolDetail extends StatelessWidget {
     final resultTitle = view.isTerminal ? l10n.chatOutput : l10n.chatResult;
     if (view.sandboxBlocked) {
       // 被沙箱拦下的第一次尝试:行首的锁已经说明了,不另起一段。
-    } else if (view.phoneResult case final phone?) {
-      section(
-        resultTitle,
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-          child: Text(
-            phone.sentence,
-            style: theme.textTheme.bodySmall?.copyWith(color: phone.isFault ? dsh.danger : dsh.textTertiary),
-          ),
-        ),
-      );
     } else if (view.failureText case final failure?) {
       section(
         l10n.chatError,
@@ -764,10 +741,7 @@ class _ToolGroupState extends State<ToolGroup> {
               ),
             ),
           ),
-          if (stripImages.isNotEmpty) ...[
-            const SizedBox(width: 8),
-            ToolImageStrip(images: stripImages),
-          ],
+          if (stripImages.isNotEmpty) ...[const SizedBox(width: 8), ToolImageStrip(images: stripImages)],
           const SizedBox(width: 4),
           ExcludeSemantics(child: StreamChevron(open: _expanded)),
         ],

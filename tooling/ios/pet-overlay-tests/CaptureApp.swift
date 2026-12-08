@@ -39,7 +39,7 @@ final class CaptureApp: UIResponder, UIApplicationDelegate {
 private final class CaptureController: UIViewController {
   private let registrar = FixtureRegistrar()
   private let status = UILabel()
-  private var taskID = 0
+  private var active = false
   private var id = "deepy-whale"
   private var timer: Timer?
 
@@ -49,12 +49,6 @@ private final class CaptureController: UIViewController {
     // A separate fixture bundle and preferences domain, never production data.
     let owner = IOSPetOverlay.shared
     owner.register(registrar: registrar)
-    owner.onTaskPauseRequested = { [weak self] id in self?.record("pause", id: id) }
-    owner.onTaskStopConfirmed = { [weak self] id in
-      self?.record("confirmed-stop", id: id)
-      IOSPetOverlay.shared.endPhoneTask(id: id)
-    }
-    owner.onTaskResumeConfirmed = { [weak self] id in self?.record("confirmed-resume", id: id) }
     let stack = UIStackView()
     stack.axis = .vertical
     stack.spacing = 12
@@ -71,12 +65,11 @@ private final class CaptureController: UIViewController {
     stack.addArrangedSubview(title)
     for (title, selector) in [
       ("Enable pet (foreground confirmation)", #selector(enable)),
-      ("Begin synthetic phone task", #selector(begin)),
+      ("Begin synthetic conversation", #selector(begin)),
       ("Start PiP (explicit user button)", #selector(start)),
-      ("End synthetic task", #selector(end)),
+      ("End synthetic conversation", #selector(end)),
       ("Always show (separate confirmation)", #selector(always)),
       ("Switch pet", #selector(switchPet)),
-      ("Review paused task", #selector(review)),
       ("Disable", #selector(disable)),
     ] {
       let button = UIButton(type: .system)
@@ -118,16 +111,11 @@ private final class CaptureController: UIViewController {
   @objc private func disable() { call("setEnabled", ["enabled": false]) }
   @objc private func always() { call("setAlwaysShow", ["on": true]) }
   @objc private func start() { call("startPictureInPicture") }
-  @objc private func review() { call("reviewPausedTask") }
-  @objc private func begin() {
-    taskID += 1
-    IOSPetOverlay.shared.beginPhoneTask(id: taskID, sessionID: "synthetic-session", line: "Maps · fixture only")
-    IOSPetOverlay.shared.updatePhoneTask(id: taskID, line: "Maps · fixture only", progress: 0.4)
-  }
-  @objc private func end() { IOSPetOverlay.shared.endPhoneTask(id: taskID) }
+  @objc private func begin() { active = true; push() }
+  @objc private func end() { active = false; push() }
   @objc private func switchPet() { id = id == "deepy-whale" ? "whale-girl" : "deepy-whale"; push() }
   private func push() {
-    call("push", ["state": "working", "tier": 1, "packId": id, "size": "medium", "active": true,
+    call("push", ["state": "working", "tier": 1, "packId": id, "size": "medium", "active": active,
       "target": ["host": "{\"kind\":\"local\",\"id\":\"local\"}", "sessionId": "synthetic-session"],
       "bubble": ["id": "fixture", "text": "Fixture · working", "untilMs": Date().timeIntervalSince1970 * 1000 + 60000]])
   }
@@ -138,13 +126,6 @@ private final class CaptureController: UIViewController {
     guard let index = args.firstIndex(of: "--capture-run-id"), index + 1 < args.count else { return "manual" }
     return args[index + 1]
   }
-  private func record(_ action: String, id: Int) {
-    let entry: [String: Any] = ["action": action, "taskId": id, "synthetic": true]
-    if let bytes = try? JSONSerialization.data(withJSONObject: entry) {
-      try? bytes.write(to: documents.appendingPathComponent("last-task-action.json"))
-    }
-  }
-
   /// These PNGs are made by the production UIKit renderer with the production
   /// assets. No audio/PiP capability is activated by automatic capture.
   private func captureFrames() throws {
@@ -163,9 +144,7 @@ private final class CaptureController: UIViewController {
           let animation = pack.primary(state: name, tier: state.tier)
           let frame = PetOverlayFrameSelection(animation: animation,
             index: animation.frames.count / 2, nextMilliseconds: nil)
-          var phone = PetOverlayPhoneTask(id: 1, sessionID: "synthetic", line: "Maps · synthetic task")
-          phone.progress = 0.4
-          let image = try renderer.render(state: state, frame: frame, phoneTask: phone,
+          let image = try renderer.render(state: state, frame: frame,
             paused: false, nowMilliseconds: 0)
           guard let png = UIImage(cgImage: image).pngData() else { throw PetOverlayPackFailure() }
           let file = "\(packID)-\(name)-\(size).png"

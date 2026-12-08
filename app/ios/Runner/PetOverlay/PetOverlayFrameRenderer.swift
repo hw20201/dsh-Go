@@ -36,7 +36,7 @@ final class PetOverlayFrameRenderer {
   }
 
   func render(state: PetOverlayState, frame: PetOverlayFrameSelection,
-    phoneTask: PetOverlayPhoneTask?, paused: Bool, nowMilliseconds: Double,
+    paused: Bool, nowMilliseconds: Double,
     size: CGSize = CGSize(width: 480, height: 318), dark: Bool = false) throws -> CGImage {
     guard let pack, pack.id == state.packID, frame.animation.frames.indices.contains(frame.index),
       size.width >= 160, size.height >= 106, size.width <= 960, size.height <= 640 else {
@@ -49,7 +49,7 @@ final class PetOverlayFrameRenderer {
       width: source.width, height: source.height)) else { throw PetOverlayPackFailure() }
     let density = Double(size.width / 160)
     let margin = max(8, size.width / 60)
-    let footerHeight: CGFloat = phoneTask?.line == nil && phoneTask?.progress == nil ? 0 : 22 * size.width / 480
+    let footerHeight: CGFloat = 0
     let headerHeight = CGFloat(30 * density / 3)
     let reach = visibleReach(pack)
     var k = pack.artScale(size: state.size, deviceScale: density)
@@ -97,20 +97,7 @@ final class PetOverlayFrameRenderer {
         draw(title, in: rect.insetBy(dx: 10, dy: 4), size: 18 * size.width / 480,
           color: dark ? .white : UIColor(white: 0.16, alpha: 1), weight: .medium)
       }
-      if !state.quiet, let line = phoneTask?.line {
-        draw(line, in: CGRect(x: margin, y: size.height - footerHeight - 2,
-          width: size.width - 2 * margin, height: 18 * size.width / 480),
-          size: 15 * size.width / 480,
-          color: dark ? UIColor(white: 0.82, alpha: 1) : UIColor(white: 0.30, alpha: 1), weight: .regular)
-      }
-      if let progress = phoneTask?.progress {
-        let track = CGRect(x: margin, y: size.height - 7, width: size.width - 2 * margin, height: 3)
-        UIColor(white: dark ? 0.28 : 0.83, alpha: 1).setFill()
-        UIBezierPath(roundedRect: track, cornerRadius: 1.5).fill()
-        UIColor(red: 0.12, green: 0.48, blue: 0.62, alpha: 1).setFill()
-        UIBezierPath(roundedRect: CGRect(x: track.minX, y: track.minY,
-          width: track.width * CGFloat(progress), height: track.height), cornerRadius: 1.5).fill()
-      }
+
     }
     guard let result = rendered.cgImage else { throw PetOverlayPackFailure("overlay_render_failed") }
     return result
@@ -166,6 +153,6 @@ final class PetOverlayFrameRenderer {
 
   private static var pausedLine: String {
     Locale.preferredLanguages.first?.hasPrefix("zh") == true
-      ? "已暂停 · 返回 DSH Go 继续或停止" : "Paused · Return to DSH Go to continue or stop"
+      ? "宠物动画已暂停" : "Pet animation paused"
   }
 }

@@ -17,7 +17,7 @@ const [{ DeepSeekAdapter, DeepSeekFileStore, DeepSeekUploadIndex, resolveAdapter
 const model = 'c750-fixture-model';
 const prompt = 'Synthetic refusal fixture prompt';
 
-// Same ordinary Messages envelope/block sequence as companion-recall-engine.mjs.
+// Ordinary Messages envelope/block sequence for the refusal fixture.
 // These are synthetic protocol events, not the reporter's captured stream.
 // stop_details is intentionally omitted: this fixture does not test its metadata.
 function responseEvents(text, stopReason) {

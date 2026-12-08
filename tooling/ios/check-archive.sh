@@ -10,10 +10,6 @@ note() { printf '::notice title=%s::%s\n' "$1" "$(printf '%s' "$2" | tr '\n' ' '
 fail() { printf '::error title=archive::%s\n' "$(printf '%s' "$1" | tr '\n' ' ' | cut -c1-900)"; failed=1; }
 failed=0
 
-# Archive can also be run independently of the Flutter build wrapper. Prepare
-# the pinned native inputs before Xcode reads its conditional xcconfig.
-bash tooling/ios/build-phone-self-runner.sh || { fail 'phone native library preparation failed'; exit 1; }
-
 archive="$RUNNER_TEMP/Runner.xcarchive"
 log="$(mktemp)"
 (cd app && flutter build ios --release --no-codesign --config-only) >"$log" 2>&1 || {
@@ -50,18 +46,6 @@ for name in LICENSE.txt SOURCE.txt iSH-LICENSE.md iSH-LICENSE.IOS iSH-build.patc
   [ -s "$guest/$name" ] || fail "DshGuest is missing its source/license notice: $name"
 done
 note 'archive size' "$(du -sh "$app" | cut -f1), top level: $(ls "$app" | grep -vE '\.(png|car|nib|storyboardc|lproj)$' | head -30 | tr '\n' ' ')"
-
-# The Rust library is linked into Runner, not a loose executable or dylib. The
-# read-only C ABI identity is referenced by Swift and survives Release stripping.
-phone_identity='dsh-phone-core:1;idevice=3854a5df4a5a6dee71ffce4d8befc2ea356a8065'
-strings "$app/Runner" >"$log"
-grep -Fxq "$phone_identity" "$log" || fail 'Runner is missing the pinned CoreDevice native build identity'
-for name in LICENSE.idevice.txt THIRD_PARTY_CRATES.json NOTICES.txt SOURCE.json; do
-  [ -s "$app/PhoneSelfRunnerNotices/$name" ] || fail "phone native source/license notice missing: $name"
-done
-python3 -I -B tooling/ios/phone-self-runner/license_inventory.py --verify "$app/PhoneSelfRunnerNotices" \
-  || fail 'phone native source/license texts or complete inventory coverage are invalid'
-note 'archive phone native' 'checked linked build identity and packaged source/license notices; no pairing or clipboard data is packaged'
 
 # Dart's compiled code, and the snapshot symbols the engine looks for in it.
 binary="$frameworks/App.framework/App"

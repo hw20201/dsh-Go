@@ -93,7 +93,7 @@ final layoutPrefsProvider = NotifierProvider<LayoutPrefsController, LayoutPrefs>
 /// folding a sheet into the panel, or reopening the panel, keeps the tab.
 class SessionDetailTabController extends Notifier<SessionTab> {
   @override
-  SessionTab build() => SessionTab.trajectory;
+  SessionTab build() => SessionTab.overview;
 
   void select(SessionTab tab) {
     if (state != tab) state = tab;

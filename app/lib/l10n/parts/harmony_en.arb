@@ -100,7 +100,7 @@
   "harmonyLaunchEmbedded": "Inside the app",
   "harmonyLaunchNodeExited": "The engine exited",
   "harmonyKwAccent": "color,colour,accent,palette",
-  "harmonyKwPets": "pet,pets,companion,whale",
+  "harmonyKwPets": "pet,pets,whale",
   "harmonyKwVoice": "speech recognition,dictation,microphone,mic,voice",
   "harmonyBackgroundSubtitleLong": "A running conversation tries to keep going after the app leaves the screen",
   "harmonyBackgroundLocalLong": "Can request a background task so chats keep running (shown in the notification bar).\n\nIf denied or reclaimed by the system, the chat pauses and tries to resume when you return",

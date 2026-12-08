@@ -1,5 +1,4 @@
-// 投稿: send one of your own pixel pets, or the companion you have now, to
-// the workshop for review (docs/design/workshop-app.md「投稿与凭据」).
+// 投稿: send one of your own pixel pets to the workshop for review (docs/design/workshop-app.md「投稿与凭据」).
 //
 // A form page (docs/design/page-design.md §1 D) that is a different step
 // depending on what the state layer says, in this order:
@@ -95,7 +94,7 @@ class _WorkshopPublishPageState extends ConsumerState<WorkshopPublishPage> {
   /// How many times this visit asked again about an unknown result.
   int _rechecks = 0;
 
-  /// The companion cover the person picked, kept for its thumbnail. Only
+  /// The cover the person picked, kept for its thumbnail. Only
   /// drawn while its input is the one the state layer has ([_coverOf]).
   WorkshopCover? _cover;
 
@@ -214,8 +213,7 @@ class _WorkshopPublishPageState extends ConsumerState<WorkshopPublishPage> {
       showBriefNotice(context, refusal == null ? l10n.workshopErrorBusy : workshopPublishErrorText(l10n, refusal));
       return;
     }
-    // A pet goes with its preview unless the person turns it off. A
-    // companion starts without a cover, whatever the last one had.
+    // A pet goes with its preview unless the person turns it off.
     if (source.kind == 'pet' && workshopTakesPreview(ref.read(workshopAccessProvider), source.kind)) {
       workshopPublishSetPreview(context, ref, const WorkshopPreviewInput.petIdle());
     }

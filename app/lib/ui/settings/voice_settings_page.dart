@@ -3,9 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../companion/companion_voice_source.dart';
 import '../../l10n/l10n.dart';
-import '../../speech/speech_audio.dart';
 import '../../speech/speech_settings.dart';
 import '../../state/android_features.dart';
 import '../../state/streaming_asr_model_state.dart';
@@ -13,9 +11,7 @@ import '../../state/streaming_asr_state.dart' show SystemAsrReadiness, ohosStrea
 import '../../state/voice_settings.dart';
 import '../../state/voice_state.dart';
 import '../common/app_dialog.dart';
-import '../companion/companion_voice_page.dart';
 import '../providers/provider_widgets.dart';
-import '../speech/call/call_backdrop.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -27,19 +23,6 @@ String voiceModeLabel(L10n l10n, VoiceMode mode) => switch (mode) {
   VoiceMode.system => l10n.voiceModeSystem,
   VoiceMode.engine => l10n.voiceModeEngine,
   VoiceMode.cloud => l10n.voiceModeCloud,
-};
-
-/// The 朗读 voice in a few words, for its row.
-String speechVoiceLabel(L10n l10n, CompanionVoiceSettings? voice) => switch (voice) {
-  null => '',
-  CompanionVoiceSettings(source: CompanionVoiceSource.deepseek, deepseekVoice: 'tide') =>
-    '${l10n.speechVoiceDeepseek} · ${l10n.speechVoiceTideShort}',
-  CompanionVoiceSettings(source: CompanionVoiceSource.deepseek) =>
-    '${l10n.speechVoiceDeepseek} · ${l10n.speechVoiceStellaShort}',
-  CompanionVoiceSettings(source: CompanionVoiceSource.system) => l10n.companionVoiceSystem,
-  CompanionVoiceSettings(source: CompanionVoiceSource.preset) => voice.presetInfo.name,
-  CompanionVoiceSettings(source: CompanionVoiceSource.openai) => l10n.companionVoiceOpenai,
-  CompanionVoiceSettings(source: CompanionVoiceSource.custom) => l10n.companionVoiceCustom,
 };
 
 const _modelCardPadding = EdgeInsets.fromLTRB(SettingsMetrics.inset, 14, SettingsMetrics.inset, SettingsMetrics.inset);
@@ -78,27 +61,9 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
     final ohos = ref.watch(operatingSystemProvider) == 'ohos';
     final languages = ohos ? ref.watch(voiceCapabilitiesProvider).value?.languages : null;
     final chineseOnly = languages != null && languages.isNotEmpty && languages.every((l) => l.startsWith('zh'));
-    final call = ref.watch(callSettingsProvider);
-    final calls = ref.read(callSettingsProvider.notifier);
     return AppPage.list(
       title: l10n.voiceSettingsTitle,
       children: [
-        SettingsSection(
-          title: l10n.speechReadSection,
-          footer: Text(l10n.speechReadFooter),
-          children: [
-            SettingsTile(
-              key: const ValueKey('speech-voice'),
-              icon: AppIcons.readAloud,
-              tinted: false,
-              spot: SettingsIndex.entry(SettingsPageId.voiceReading),
-              value: Text(speechVoiceLabel(l10n, ref.watch(speechVoiceSettingsProvider))),
-              onTap: () =>
-                  Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => const CompanionVoicePage(shared: true))),
-            ),
-          ],
-        ),
         SettingsSection(
           title: l10n.voiceModeSection,
           footer: harmonyLocal ? Text(l10n.harmonyVoiceLocalLine, key: const ValueKey('voice-local-line')) : null,
@@ -138,70 +103,11 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
         if (!wordsForIos && selected == VoiceMode.cloud) const _CloudAsrForm(),
         if (!wordsForIos)
           SettingsSection(
-            title: l10n.speechLiveSection,
-            footer: Text(ohos ? l10n.speechLiveSystemFooter : l10n.speechLiveFooter),
+            title: l10n.voiceLiveSection,
+            footer: Text(ohos ? l10n.voiceLiveSystemFooter : l10n.voiceLiveFooter),
             // HarmonyOS captions use its own recognizer: nothing to download.
             children: [ohos ? const SystemAsrCard() : const StreamingAsrModelCard()],
           ),
-        SettingsSection(
-          title: l10n.speechCallSection,
-          footer: Text(l10n.speechCallFooter),
-          children: [
-            SettingsTile(
-              key: const ValueKey('speech-call-backdrop'),
-              title: l10n.speechBackdropTitle,
-              value: Text(switch (call.backdrop) {
-                CallBackdrop.sea => l10n.speechBackdropSea,
-                CallBackdrop.image => l10n.speechBackdropImage,
-                CallBackdrop.companion => l10n.speechBackdropCompanion,
-              }),
-              onTap: () => unawaited(showCallBackdropSheet(context)),
-            ),
-            SettingsSwitchTile(
-              key: const ValueKey('speech-call-barge-in'),
-              title: l10n.speechCallBargeIn,
-              subtitle: l10n.speechCallBargeInHint,
-              value: call.bargeIn,
-              onChanged: (on) => unawaited(calls.edit((saved) => saved.copyWith(bargeIn: on))),
-            ),
-            SettingsSegmentTile<CallPause>(
-              key: const ValueKey('speech-call-pause'),
-              title: l10n.speechCallPause,
-              subtitle: l10n.speechCallPauseHint,
-              segments: callPauseSegments(l10n),
-              selected: call.pause,
-              onChanged: (pause) => unawaited(calls.edit((saved) => saved.copyWith(pause: pause))),
-            ),
-            SettingsSwitchTile(
-              key: const ValueKey('speech-call-spoken'),
-              title: l10n.speechCallSpoken,
-              subtitle: l10n.speechCallSpokenHint,
-              value: call.spoken,
-              onChanged: (on) => unawaited(calls.edit((saved) => saved.copyWith(spoken: on))),
-            ),
-            SettingsSwitchTile(
-              key: const ValueKey('speech-call-speaker'),
-              title: l10n.speechCallSpeaker,
-              subtitle: l10n.speechCallSpeakerHint,
-              value: call.speaker,
-              onChanged: (on) => unawaited(calls.edit((saved) => saved.copyWith(speaker: on))),
-            ),
-            SettingsSwitchTile(
-              key: const ValueKey('speech-call-cue'),
-              title: l10n.speechCallCue,
-              subtitle: l10n.speechCallCueHint,
-              value: call.cue,
-              onChanged: (on) => unawaited(calls.edit((saved) => saved.copyWith(cue: on))),
-            ),
-            SettingsSwitchTile(
-              key: const ValueKey('speech-call-background'),
-              title: l10n.speechCallBackground,
-              subtitle: l10n.speechCallBackgroundHint,
-              value: call.background,
-              onChanged: (on) => unawaited(calls.edit((saved) => saved.copyWith(background: on))),
-            ),
-          ],
-        ),
       ],
     );
   }
@@ -294,13 +200,13 @@ class _CloudAsrFormState extends ConsumerState<_CloudAsrForm> {
         FormFieldGroup(
           children: [
             FormFieldBlock(
-              label: l10n.companionVoiceBase,
+              label: l10n.voiceCloudBaseLabel,
               helper: l10n.voiceCloudBaseHelper,
               child: field(_base, 'https://api.siliconflow.cn/v1', url: true),
             ),
             FormFieldBlock(label: 'API Key', child: field(_key, 'sk-…', secret: true)),
             FormFieldBlock(
-              label: l10n.companionVoiceModel,
+              label: l10n.voiceCloudModelLabel,
               helper: l10n.voiceCloudModelHelper,
               child: field(_model, 'FunAudioLLM/SenseVoiceSmall'),
             ),
@@ -311,8 +217,8 @@ class _CloudAsrFormState extends ConsumerState<_CloudAsrForm> {
   }
 }
 
-/// The streaming recognizer for live captions: download (about 198 MB), progress, delete.
-/// HarmonyOS's own recognizer for live captions: what its probe says now, and a
+/// The streaming recognizer for input previews: download, progress, delete.
+/// HarmonyOS's recognizer for input previews: what its probe says now, and a
 /// retry when it was busy or failed. It never downloads or deletes anything.
 class SystemAsrCard extends ConsumerWidget {
   const SystemAsrCard({super.key});
@@ -327,14 +233,14 @@ class SystemAsrCard extends ConsumerWidget {
       AsyncData(value: SystemAsrReadiness.ready) => (
         l10n.voiceModelReady,
         colors.success,
-        l10n.speechLiveSystemReadyNote,
+        l10n.voiceLiveSystemReadyNote,
       ),
       AsyncData(value: SystemAsrReadiness.busy) => (
-        l10n.speechLiveSystemBusy,
+        l10n.voiceLiveSystemBusy,
         theme.colorScheme.onSurfaceVariant,
-        l10n.speechLiveSystemBusyNote,
+        l10n.voiceLiveSystemBusyNote,
       ),
-      AsyncError(:final error) => (l10n.voiceModelFailed, colors.danger, l10n.speechLiveSystemFailedNote('$error')),
+      AsyncError(:final error) => (l10n.voiceModelFailed, colors.danger, l10n.voiceLiveSystemFailedNote('$error')),
       _ => ('', colors.textTertiary, null),
     };
     final retry = probe is AsyncError || probe.value == SystemAsrReadiness.busy;
@@ -350,7 +256,7 @@ class SystemAsrCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Flexible(child: Text(l10n.speechLiveSystemName, style: settingsTitleStyle(context))),
+              Flexible(child: Text(l10n.voiceLiveSystemName, style: settingsTitleStyle(context))),
               const SizedBox(width: 12),
               Flexible(
                 child: Text(
@@ -398,16 +304,16 @@ class StreamingAsrModelCard extends ConsumerWidget {
       StreamingAsrModelStatus.absent => (l10n.voiceModelAbsent, theme.colorScheme.onSurfaceVariant),
       StreamingAsrModelStatus.downloading => ('${(model.fraction * 100).floor()}%', theme.colorScheme.onSurfaceVariant),
       StreamingAsrModelStatus.verifying => (l10n.voiceModelPreparing, theme.colorScheme.onSurfaceVariant),
-      StreamingAsrModelStatus.ready when model.blocked => (l10n.speechLiveBlocked, colors.danger),
+      StreamingAsrModelStatus.ready when model.blocked => (l10n.voiceLiveBlocked, colors.danger),
       StreamingAsrModelStatus.ready => (l10n.voiceModelReady, colors.success),
       StreamingAsrModelStatus.failed => (l10n.voiceModelFailed, colors.danger),
     };
     final note = switch (model.status) {
-      StreamingAsrModelStatus.ready when model.blocked => l10n.speechLiveBlockedNote,
-      StreamingAsrModelStatus.ready => l10n.speechLiveReadyNote(total),
+      StreamingAsrModelStatus.ready when model.blocked => l10n.voiceLiveBlockedNote,
+      StreamingAsrModelStatus.ready => l10n.voiceLiveReadyNote(total),
       StreamingAsrModelStatus.downloading ||
       StreamingAsrModelStatus.absent when partial => l10n.voiceModelBytes(_modelMegabytes(model.doneBytes), total),
-      StreamingAsrModelStatus.absent || StreamingAsrModelStatus.failed => l10n.speechLiveAbsentNote(total),
+      StreamingAsrModelStatus.absent || StreamingAsrModelStatus.failed => l10n.voiceLiveAbsentNote(total),
       _ => null,
     };
     final Widget? action = switch (model.status) {
@@ -441,7 +347,7 @@ class StreamingAsrModelCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Flexible(child: Text(l10n.speechLiveName, style: settingsTitleStyle(context))),
+              Flexible(child: Text(l10n.voiceLiveName, style: settingsTitleStyle(context))),
               const SizedBox(width: 12),
               Flexible(
                 child: Text(
@@ -478,8 +384,8 @@ class StreamingAsrModelCard extends ConsumerWidget {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(l10n.speechLiveDeleteTitle),
-        content: Text(l10n.speechLiveDeleteBody),
+        title: Text(l10n.voiceLiveDeleteTitle),
+        content: Text(l10n.voiceLiveDeleteBody),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
           FilledButton(

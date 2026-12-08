@@ -21,7 +21,6 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart';
-import 'package:dsh_app/state/phone_state.dart' show phoneChannelProvider;
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/star_prompt.dart';
 import 'package:dsh_app/state/voice_state.dart';
@@ -42,10 +41,15 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../phone/support.dart' show FixedActiveHost;
 import '../shell/golden_harness.dart';
 import '../support/test_fonts.dart';
-import '../usage/support.dart' show NoPhone;
+
+class FixedActiveHost extends ActiveHostController {
+  FixedActiveHost(this.host);
+  final HostRef host;
+  @override
+  HostRef build() => host;
+}
 
 // ── Fakes ────────────────────────────────────────────────────────────────────
 
@@ -98,13 +102,6 @@ class Value<T> extends Notifier<T> {
 }
 
 final _pending = NotifierProvider<Value<List<PetPending>>, List<PetPending>>(() => Value(const []));
-
-class FakePhone extends PhoneTaskSeenController {
-  @override
-  ({bool active, Duration? lastActive}) build() => (active: false, lastActive: null);
-
-  void put({required bool active, Duration? lastActive}) => state = (active: active, lastActive: lastActive);
-}
 
 const _halfHour = Duration(minutes: 30);
 
@@ -174,7 +171,6 @@ class _Bench {
       return browser;
     }),
     petPendingProvider.overrideWith((ref) => ref.watch(_pending)),
-    phoneTaskSeenProvider.overrideWith(FakePhone.new),
   ];
 }
 
@@ -723,20 +719,6 @@ void main() {
       );
     });
 
-    testWidgets('phone control runs, or ended under two minutes ago', (tester) async {
-      await blocked(
-        tester,
-        (b) async =>
-            (b.container.read(phoneTaskSeenProvider.notifier) as FakePhone).put(active: true, lastActive: b.clock.now),
-        lift: (b) async {
-          (b.container.read(phoneTaskSeenProvider.notifier) as FakePhone).put(active: false, lastActive: b.clock.now);
-          await b.settle();
-          expect(b.showing, isFalse, reason: 'it just ended');
-          await b.use(StarPromptRules.phoneCooldown);
-        },
-      );
-    });
-
     testWidgets('dictation is on', (tester) async {
       await blocked(
         tester,
@@ -815,7 +797,6 @@ void main() {
               starPromptGateProvider.overrideWithValue(true),
               ...bench.overrides,
               settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
-              phoneChannelProvider.overrideWithValue(NoPhone()),
             ],
           ),
         );

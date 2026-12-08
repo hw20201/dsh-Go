@@ -32,11 +32,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'carrier.dart';
 import 'connection.dart';
 import 'errors.dart';
 import 'json.dart';
+import 'models.dart';
 import 'mux.dart';
 import 'session_api.dart';
 
@@ -369,6 +371,7 @@ class DsBot {
     this.createdAt,
     this.createdBy,
     this.workDir,
+    this.permission,
   }) : sessionId = sessionId ?? id;
 
   factory DsBot.fromJson(Object? json) {
@@ -394,6 +397,7 @@ class DsBot {
       createdAt: asEpochMs(map['createdAt']),
       createdBy: asString(map['createdBy']),
       workDir: asString(map['workDir']),
+      permission: asString(map['permission']),
     );
   }
 
@@ -427,6 +431,7 @@ class DsBot {
   final DateTime? createdAt;
   final String? createdBy;
   final String? workDir;
+  final String? permission;
 
   /// The color it shows in: the picked one, else the one its id picks.
   String get ink => dsBotIsColor(color) ? dsBotCurrentColor(color!) : dsBotDefaultColor(id);
@@ -451,6 +456,8 @@ class DsBotRoom {
     this.createdAt,
     this.workDir,
     this.parts = const [],
+    this.sessionId,
+    this.permission,
   });
 
   factory DsBotRoom.fromJson(Object? json) {
@@ -472,6 +479,8 @@ class DsBotRoom {
       createdAt: asEpochMs(map['createdAt']),
       workDir: asString(map['workDir']),
       parts: asStringList(map['parts']),
+      sessionId: asString(map['sessionId']),
+      permission: asString(map['permission']),
     );
   }
 
@@ -501,6 +510,8 @@ class DsBotRoom {
 
   /// The members' hidden Sessions in this group (and their earlier parts).
   final List<String> parts;
+  final String? sessionId;
+  final String? permission;
 
   bool get adminFirst => mode != 'everyone';
 }
@@ -718,6 +729,28 @@ class DsBotLive {
   bool isWorking(String botId) => bots.containsKey(botId);
 }
 
+/// Persistent Bot/group presets offered by DS Bot, excluding session-only auto review.
+class DsBotPermissions {
+  const DsBotPermissions({required this.options, this.defaultPreset});
+  factory DsBotPermissions.fromJson(Object? json) {
+    final map = asMapOrEmpty(json);
+    return DsBotPermissions(
+      defaultPreset: asString(map['defaultPreset']),
+      options: [
+        for (final raw in asListOrEmpty(map['options']))
+          if (asMap(raw) case final option? when asString(option['value']) != null)
+            (
+              value: asString(option['value'])!,
+              name: asString(option['name']) ?? '',
+              description: asString(option['description']) ?? '',
+            ),
+      ],
+    );
+  }
+  final String? defaultPreset;
+  final List<({String value, String name, String description})> options;
+}
+
 /// The team as `state` answers it.
 class DsBotTeam {
   const DsBotTeam({
@@ -732,6 +765,7 @@ class DsBotTeam {
     this.modelsKey,
     this.memory = true,
     this.readOnly,
+    this.permissions,
   });
 
   factory DsBotTeam.fromJson(JsonMap map) => DsBotTeam(
@@ -748,6 +782,7 @@ class DsBotTeam {
     modelsKey: asString(map['modelsKey']),
     memory: asBool(map['memory']) ?? true,
     readOnly: asString(map['readOnly']),
+    permissions: asMap(map['permissions']) == null ? null : DsBotPermissions.fromJson(map['permissions']),
   );
 
   final int revision;
@@ -763,6 +798,7 @@ class DsBotTeam {
   final String? modelsKey;
   final bool memory;
   final String? readOnly;
+  final DsBotPermissions? permissions;
 
   DsBot? bot(String? id) {
     if (id == null) return null;
@@ -846,6 +882,25 @@ class DsBotFileText {
   final bool? whole;
 }
 
+/// A file explicitly presented by a Bot. seq/index are scoped to its actual
+/// source Session; a path alone is never authorization to download it.
+class DsBotPresentedFile {
+  const DsBotPresentedFile({required this.name, this.sessionId, this.seq, this.index = 0});
+  factory DsBotPresentedFile.fromJson(Object? json) {
+    final map = asMapOrEmpty(json);
+    return DsBotPresentedFile(
+      name: asString(map['name']) ?? '',
+      sessionId: asString(map['sessionId']),
+      seq: asInt(map['seq']),
+      index: asInt(map['index']) ?? 0,
+    );
+  }
+  final String name;
+  final String? sessionId;
+  final int? seq;
+  final int index;
+}
+
 enum DsBotItemKind { user, bot, event, answer, divider, unknown }
 
 /// One entry of a chat or a group chat, ready to draw.
@@ -866,6 +921,10 @@ class DsBotItem {
     this.duration,
     this.live = false,
     this.whole,
+    this.sessionId,
+    this.imageRefs = const [],
+    this.fileRefs = const [],
+    this.files = const [],
   });
 
   factory DsBotItem.fromJson(Object? json) {
@@ -891,6 +950,17 @@ class DsBotItem {
       role: asString(map['role']),
       roomId: asString(map['roomId']),
       images: asInt(map['images']) ?? 0,
+      sessionId: asString(map['sessionId']),
+      imageRefs: [
+        for (final raw in asListOrEmpty(map['imageRefs']))
+          if (asMap(raw) case final ref? when asString(ref['attachmentId']) != null)
+            ImageAttachment.fromJson({...ref, 'mediaType': ref['mediaType'] ?? ref['mime']}),
+      ],
+      fileRefs: [
+        for (final raw in asListOrEmpty(map['fileRefs']))
+          if (asMap(raw) case final ref? when asString(ref['attachmentId']) != null) FileAttachment.fromJson(ref),
+      ],
+      files: [for (final raw in asListOrEmpty(map['files'])) DsBotPresentedFile.fromJson(raw)],
       duration: asInt(map['duration']) == null ? null : Duration(milliseconds: asInt(map['duration'])!),
       live: asBool(map['live']) ?? false,
       whole: whole == null ? null : DsBotLongText(asInt(whole['length']) ?? 0, asMapOrEmpty(whole['file'])),
@@ -918,6 +988,10 @@ class DsBotItem {
   final String? role;
   final String? roomId;
   final int images;
+  final String? sessionId;
+  final List<ImageAttachment> imageRefs;
+  final List<FileAttachment> fileRefs;
+  final List<DsBotPresentedFile> files;
   final Duration? duration;
 
   /// Said in the round still running; replaced by the logged one later.
@@ -1437,8 +1511,79 @@ class DsBotApi {
       DsBotRoomPage.fromJson(await call('room-chat', {'roomId': roomId, 'cursor': ?cursor}));
 
   /// Sends [text] to a Bot (its id) or a group (its id).
-  Future<void> send(String conversationId, String text) =>
-      call('send', {'sessionId': conversationId, 'text': text}, const Duration(seconds: 40));
+  Future<void> send(
+    String conversationId,
+    String text, {
+    List<String> images = const [],
+    List<String> files = const [],
+    String? requestId,
+  }) => call('send', {
+    'sessionId': conversationId,
+    'text': text,
+    if (images.isNotEmpty) 'images': images,
+    if (files.isNotEmpty) 'files': files,
+    'requestId': ?requestId,
+  }, const Duration(seconds: 40));
+
+  /// The channel's base64 staging path accepts at most 16 MiB per item.
+  static const maxStagedBytes = 16 * 1024 * 1024;
+
+  Future<String> stageAttachment(List<int> bytes, {required String name, String? mediaType}) async {
+    if (bytes.length > maxStagedBytes) throw RangeError.range(bytes.length, 0, maxStagedBytes, 'bytes');
+    final value = asMapOrEmpty(
+      await call(mediaType == null ? 'stage-file' : 'stage-image', {
+        'name': name,
+        'data': base64Encode(bytes),
+        'mediaType': ?mediaType,
+      }, const Duration(seconds: 60)),
+    );
+    final id = asString(value['id']);
+    if (id == null || id.isEmpty) throw DshProtocolException('DS Bot staging returned no attachment id');
+    return id;
+  }
+
+  Future<Uint8List> image(String sessionId, String attachmentId, {bool preview = false}) async {
+    final value = asMapOrEmpty(
+      await call('image', {'sessionId': sessionId, 'attachmentId': attachmentId, 'preview': preview}),
+    );
+    final data = asString(value['data']);
+    if (data == null) throw DshProtocolException('DS Bot image returned no data');
+    return base64Decode(data);
+  }
+
+  /// The whole-file endpoint is bounded to 16 MiB by DS Bot. Older Hosts
+  /// without chunk support fail explicitly rather than returning partial files.
+  Future<({String name, String mime, Uint8List bytes})> downloadFile(String sessionId, String attachmentId) =>
+      _downloadFile({'sessionId': sessionId, 'attachmentId': attachmentId});
+
+  Future<({String name, String mime, Uint8List bytes})> downloadPresentedFile(String sessionId, int seq, int index) =>
+      _downloadFile({'sessionId': sessionId, 'seq': seq, 'index': index});
+
+  Future<({String name, String mime, Uint8List bytes})> _downloadFile(Map<String, Object?> locator) async {
+    final value = asMapOrEmpty(await call('file-download', locator, const Duration(seconds: 60)));
+    final data = asString(value['bytes']);
+    if (data == null) throw DshProtocolException('DS Bot file download returned no bytes');
+    if (data.length > ((maxStagedBytes + 2) ~/ 3) * 4) {
+      throw DshProtocolException('DS Bot file download exceeds 16 MiB');
+    }
+    final bytes = base64Decode(data);
+    final size = asInt(value['size']);
+    if (bytes.length > maxStagedBytes || (size != null && size != bytes.length)) {
+      throw DshProtocolException('DS Bot file download has an invalid size');
+    }
+    return (
+      name: asString(value['name']) ?? 'file',
+      mime: asString(value['mime']) ?? 'application/octet-stream',
+      bytes: bytes,
+    );
+  }
+
+  Future<void> setBotPermission(String botId, String permission) =>
+      call('update-bot', {'id': botId, 'permission': permission});
+
+  /// Null restores each member's own permission, including future group parts.
+  Future<void> setRoomPermission(String roomId, String? permission) =>
+      call('update-room', {'id': roomId, 'permission': permission});
 
   /// Reads the Host's bounded preview, retaining its completeness metadata.
   Future<DsBotFileText> readFileText(DsBotLongText long) async =>

@@ -11,10 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../state/bot_draft_quote.dart';
 import '../../state/bots_state.dart';
-import '../../state/settings_state.dart';
-import '../chat/composer.dart';
 import '../chat/widgets/chat_card.dart';
-import '../chat/widgets/quote_chip.dart';
 import '../common/status_dot.dart';
 import '../features/feature_kit.dart';
 import '../shell/page_frame.dart';
@@ -22,8 +19,8 @@ import 'bot_stop_guard.dart';
 import 'bot_action_scope.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import 'bot_draft_send.dart';
 import 'bot_avatar.dart';
+import 'bot_chat_composer.dart';
 import 'unavailable_message.dart';
 import 'bot_chat_kit.dart';
 import 'bot_chat_page.dart';
@@ -75,18 +72,6 @@ class _RoomChatPageState extends ConsumerState<RoomChatPage> {
     _focus.dispose();
     _scrolled.dispose();
     super.dispose();
-  }
-
-  Future<void> _send(BotActionScope target) async {
-    if (!mounted || target.roomId != widget.roomId || !target.current(context, ref)) return;
-    if (!ref.read(dsBotProvider).ready) return;
-    await sendBotDraft(
-      context,
-      ref,
-      _input,
-      roomId: widget.roomId,
-      send: (text) => ref.read(roomChatProvider(widget.roomId).notifier).send(text),
-    );
   }
 
   Future<void> _continue(DsBotRoom room, BotActionScope target) async {
@@ -160,9 +145,7 @@ class _RoomChatPageState extends ConsumerState<RoomChatPage> {
     if (team == null || room == null || mobileUnavailable) {
       return AppPage.list(
         title: l10n.botsGroupChat,
-        children: [
-          DsBotUnavailableMessage(status: status, goneIcon: AppIcons.groupChat, goneTitle: l10n.botsRoomGone),
-        ],
+        children: [DsBotUnavailableMessage(status: status, goneIcon: AppIcons.groupChat, goneTitle: l10n.botsRoomGone)],
       );
     }
     final members = [for (final id in room.members) ?team.bot(id)];
@@ -199,7 +182,6 @@ class _RoomChatPageState extends ConsumerState<RoomChatPage> {
     final topInset = BotChatHeader.heightOf(context);
     final readOnly = status.readOnly != null;
     final quoteDraft = botDraftQuoteProvider((host: status.host, botId: null, roomId: room.id));
-    final quote = ref.watch(quoteDraft);
     void quoteSelection(String passage) {
       if (room.id != widget.roomId || !sendTarget.current(context, ref)) return;
       ref.read(quoteDraft.notifier).select(passage);
@@ -233,11 +215,21 @@ class _RoomChatPageState extends ConsumerState<RoomChatPage> {
                 padding: rowPadding(row),
                 child: switch (row) {
                   BotTimeRow(:final time) => BotTimeLine(time),
-                  BotPendingRow(:final pending) => BotUserMessage(text: pending.text, pending: true),
+                  BotPendingRow(:final pending) => BotUserMessage(
+                    text: pending.text,
+                    pending: true,
+                    drafts: pending.attachments,
+                  ),
                   BotStreamingRow() => const SizedBox.shrink(),
                   BotTypingRow(:final bot, :final label) => BotTypingLine(bot: bot, label: label),
                   BotItemRow(:final item, :final continued) => switch (item.kind) {
-                    DsBotItemKind.user => BotUserMessage(text: item.text, images: item.images, onQuote: onQuote),
+                    DsBotItemKind.user => BotUserMessage(
+                      text: item.text,
+                      images: item.images,
+                      item: item,
+                      sessionId: item.sessionId ?? room.sessionId ?? room.id,
+                      onQuote: onQuote,
+                    ),
                     DsBotItemKind.bot => GroupMessage(
                       item: item,
                       bot: team.bot(item.botId),
@@ -332,21 +324,14 @@ class _RoomChatPageState extends ConsumerState<RoomChatPage> {
           error: chat.error,
           onDismiss: () => ref.read(roomChatProvider(widget.roomId).notifier).dismissError(),
         ),
-        Composer(
-          hardwareEnterSends: ref.watch(settingsProvider.select((s) => s.hardwareEnterSends)),
+        BotChatComposer(
+          roomId: room.id,
           controller: _input,
           placeholder: l10n.botsGroupComposerHint,
           focusNode: _focus,
-          connected: api != null && !readOnly,
           running: chat.running,
-          onSend: () => _send(sendTarget),
           onStop: _stopGuard.action(roomId: room.id),
           onKeyEvent: _mentions.handleKey,
-          tray: quote == null || readOnly
-              ? null
-              : ComposerTrayStack(
-                  quote: QuoteChip(quote: quote, onRemove: ref.read(quoteDraft.notifier).clear),
-                ),
           leading: MentionKey(
             onPressed: api == null || readOnly
                 ? null

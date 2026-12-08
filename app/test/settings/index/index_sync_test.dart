@@ -17,9 +17,6 @@ import 'package:dsh_app/ui/engine_settings/subagent_settings_page.dart';
 import 'package:dsh_app/ui/engine_settings/web_search_page.dart';
 import 'package:dsh_app/ui/features/permission_page.dart';
 import 'package:dsh_app/ui/pets/pet_settings_page.dart';
-import 'package:dsh_app/ui/common/list_page_row.dart';
-import 'package:dsh_app/ui/phone/phone_control_screen.dart';
-import 'package:dsh_app/ui/phone/phone_widgets.dart';
 import 'package:dsh_app/ui/providers/providers_page.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
 import 'package:dsh_app/ui/settings/appearance/appearance_page.dart';
@@ -43,7 +40,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../account/support.dart' show FixedAccount, sampleBalance, sampleProfile;
 import '../../engine_settings/support.dart' as engine;
-import '../../phone/harness.dart';
 import '../../plugins/support/fake_plugin_host.dart';
 import '../../providers/support.dart' as providers;
 import '../../shell/golden_harness.dart';
@@ -99,9 +95,7 @@ const _sections = {
 
 /// An entry may also sit on another page than its home (one page, more
 /// than one way in; the name is the same).
-const _aliases = {
-  SettingsPageId.phone: {'page:background'},
-};
+const _aliases = <SettingsPageId, Set<String>>{};
 
 /// Pumps the page in Chinese, checks it, then again in English.
 Future<void> _check(
@@ -132,18 +126,6 @@ Future<void> _expandFolds(WidgetTester tester) async {
     await tester.ensureVisible(header);
     await tester.pumpAndSettle();
     await tester.tap(header);
-    await tester.pumpAndSettle();
-  }
-  for (var i = 0; i < find.byType(PhoneOptionsFold, skipOffstage: false).evaluate().length; i++) {
-    final header = find
-        .descendant(
-          of: find.byType(PhoneOptionsFold, skipOffstage: false).at(i),
-          matching: find.byType(ListPageRow, skipOffstage: false),
-        )
-        .first;
-    await tester.ensureVisible(header);
-    await tester.pumpAndSettle();
-    await tester.tap(header, warnIfMissed: false);
     await tester.pumpAndSettle();
   }
 }
@@ -252,7 +234,7 @@ void main() {
       SettingsPageId.personalization,
       () => _app(tester, const PersonalizationPage(), _running()),
       // Only with this phone's engine files at hand.
-      absent: {'page:replyPrefs'},
+      absent: {},
     );
   });
 
@@ -294,12 +276,6 @@ void main() {
 
   testWidgets('后台运行', (tester) async {
     await _check(tester, SettingsPageId.background, () => _app(tester, const BackgroundGuidePage(), _running()));
-  });
-
-  testWidgets('手机操控', (tester) async {
-    await _check(tester, SettingsPageId.phone, () async {
-      await pumpPhone(tester, const PhoneControlScreen(), size: const Size(390, 4400));
-    });
   });
 
   testWidgets('权限', (tester) async {

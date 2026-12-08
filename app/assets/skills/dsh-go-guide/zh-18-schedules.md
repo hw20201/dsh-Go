@@ -3,7 +3,7 @@
 让对话在指定时间自动收到一条指令：一次性的、每天或按周期重复的都可以。任务在主机上运行，时间按主机的时区。
 
 <!-- nav: catalogAllFeatures,catalogSchedules -->
-`全部功能 › 自动化任务`
+`远程工作 › 自动化任务`
 
 [打开](dshgo://open/schedules)
 

@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  phone-protocol:
+  native-contracts:
     if: ${{ !inputs.regression_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -33,11 +33,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check the shared phone native owner without Apple services
+      - name: Check retained native channels and engine embedding without Apple services
         run: |
-          bash tooling/ios/build-phone-self-runner.sh --check
-          python3 tooling/ios/tests/phone-self-runner.test.py -v
           python3 -B tooling/ios/test-channel-contract.py -v
+          python3 -B tooling/ios/test-guest-embedding.py -v
 
   compile:
     if: ${{ !inputs.regression_only }}
@@ -61,18 +60,6 @@ jobs:
       - name: Check pet overlay recovery and production state contracts
         run: bash tooling/ios/pet-overlay-tests/contract.sh
 
-      - name: Check real readiness crypto and the enabled Swift native interface
-        run: |
-          python3 tooling/ios/tests/phone-self-runner.test.py -v
-          xcrun swiftc -swift-version 5 -typecheck -D DSH_PHONE_SELF_RUNNER \
-            -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
-            -target arm64-apple-ios17.0-simulator \
-            -import-objc-header tooling/ios/phone-self-runner/include/dsh_phone_self_runner.h \
-            app/ios/PhoneRunner/PhoneRunnerBootstrap.swift app/ios/Runner/IOSPhoneSelfRunner.swift \
-            app/ios/Runner/IOSPhonePairingStore.swift app/ios/Runner/IOSPhoneDDI.swift \
-            app/ios/Runner/IOSPhoneCoreDevice.swift app/ios/Runner/IOSPhoneScreen.swift \
-            app/ios/Runner/IOSPhoneRPCDispatch.swift app/ios/PhoneRunner/PhoneRunnerObservation.swift
-
       - name: Install Flutter
         run: |
           archive="flutter_macos_arm64_${FLUTTER_VERSION}-stable.zip"
@@ -90,8 +77,6 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter gen-l10n
 
-      # The fork removed the on-device engine, so the shared host-profile check
-      # (runtime/tests/ohos/host-core.py) went with the runtime.
       - name: Check where the engine looks for its addons
         run: |
           python3 -B tooling/ios/test-native-loader.py -v
@@ -126,24 +111,6 @@ jobs:
             /*
             !/app/test/**/goldens/*.png
 
-      # The phone runner's Rust library takes six minutes to build for its three targets, and
-      # what it is built from rarely changes: kept under the hash of those inputs. With the
-      # copy for these inputs restored, build-phone-self-runner.sh has nothing to build.
-      # (Tried and dropped: starting this build, Flutter's download or the simulator's boot in
-      # the background. The runner's three cores and its network are already full; the steps
-      # they ran under took three to ten times as long, and the job no less.)
-      # In the key besides the sources: LICENSE, which license_inventory.py copies into the
-      # library's notices, and the Xcode this job builds with.
-      - name: Restore the phone runner library
-        id: phone-runner
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: app/ios/PhoneSelfRunnerNative
-          key: ${{ runner.os }}-${{ runner.arch }}-phone-runner-${{ env.DEVELOPER_DIR }}-${{ hashFiles('tooling/ios/phone-self-runner/**', 'tooling/ios/build-phone-self-runner.sh', 'LICENSE') }}
-      - name: Use the restored phone runner library
-        if: steps.phone-runner.outputs.cache-hit == 'true'
-        run: echo "DSH_PHONE_SELF_RUNNER_RESTORED=1" >> "$GITHUB_ENV"
-
       - name: Check background pause budget and lifecycle grants
         run: |
           python3 -B tooling/ios/test-channel-contract.py -v
@@ -154,11 +121,8 @@ jobs:
             app/ios/Runner/IOSAudioSessionCoordinator.swift
           python3 tooling/ios/engine-smoke/test-engine-background.py
 
-      # The fork removed the on-device engine, so there is no shared host profile
-      # to check: runtime/tests/ohos/host-core.py went with the runtime.
-      # The regression does not prepare an engine either: the composition needs
-      # the deleted DSH runtime (runtime/locks, runtime/bridge/dsh-go-bridge,
-      # runtime/lib/rtbuild.py). Full runs still attempt it.
+      # Full runs prepare the retained iOS local engine; app-only regressions
+      # reuse only the simulator pieces their selected checks require.
       - name: Prepare the engine
         id: prepare
         if: ${{ !inputs.regression_only }}
@@ -189,8 +153,8 @@ jobs:
             app/ios/Engine/build/iphonesimulator/DshFlock.framework
             app/ios/Engine/build/iphonesimulator/DshRequireBuiltin.framework
 
-      # The iSH guest belongs to the removed on-device engine (its build needs
-      # the prepared Engine): the regression skips it.
+      # The optional iSH guest belongs to the retained local engine and is built
+      # in full runs after preparing the Engine inputs.
       - name: Install the iSH build tools
         if: ${{ !inputs.regression_only }}
         run: |
@@ -420,8 +384,8 @@ jobs:
 
       # The regression runs only on this arm64 runner's simulator, so it builds only arm64.
       # Full runs, and the compile job on main, still build both simulator architectures.
-      # The fork removed the on-device engine (remote-only): there is no engine to
-      # run inside the app, so the regression only proves the app still builds.
+      # App-only regressions prove the selected app build; full runs below also
+      # exercise the retained embedded engine and native tools.
       - name: Build the app for the simulator
         if: ${{ inputs.regression_only && !cancelled() }}
         run: |
@@ -431,14 +395,6 @@ jobs:
             bash ../tooling/ios/build.sh --simulator --debug
           )
 
-      # build.sh just built the app and its phone runner library.
-      - name: Save the phone runner library
-        if: steps.phone-runner.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: app/ios/PhoneSelfRunnerNative
-          key: ${{ steps.phone-runner.outputs.cache-primary-key }}
-
       - name: Launch the real app
         if: ${{ !inputs.regression_only && !cancelled() && steps.prepare.outcome == 'success' }}
         run: |
@@ -446,27 +402,18 @@ jobs:
           node="$(ls -d "$DSH_IOS_ENGINE_WORK"/node-v*-darwin-arm64/bin/node)"
           "$node" tooling/ios/engine-smoke/app-check.mjs --simulator "$DSH_SIMULATOR"             --app app/build/ios/iphonesimulator/Runner.app --mode launch --shot "$RUNNER_TEMP/launch.png"
 
-      - name: Drive other apps with the phone runner
-        if: ${{ !inputs.regression_only && !cancelled() && steps.prepare.outcome == 'success' }}
-        run: |
-          node="$(ls -d "$DSH_IOS_ENGINE_WORK"/node-v*-darwin-arm64/bin/node)"
-          "$node" tooling/ios/engine-smoke/phone-runner-check.mjs --simulator "$DSH_SIMULATOR" --work "$RUNNER_TEMP/phone-runner"
-
       - name: Call the browser and system tools inside the app
         if: ${{ !inputs.regression_only && !cancelled() && steps.prepare.outcome == 'success' }}
         run: |
           node="$(ls -d "$DSH_IOS_ENGINE_WORK"/node-v*-darwin-arm64/bin/node)"
           "$node" tooling/ios/engine-smoke/tools-check.mjs --simulator "$DSH_SIMULATOR" --app app/build/ios/iphonesimulator/Runner.app --work "$RUNNER_TEMP/tools-check"
 
-      - name: Exercise Swift phone and companion voice contracts
+      - name: Exercise native consent, ASR and shared audio contracts
         id: swift
         if: ${{ !inputs.regression_only && !cancelled() && steps.prepare.outcome == 'success' }}
         working-directory: app
         run: |
-          suites="IOSPhoneSelfRunnerTests IOSPhonePairingStoreTests IOSPhoneCoreDeviceTests IOSPhoneScreenTests
-            IOSPhoneDDIBackgroundTests IOSPhoneOperationTests IOSPhoneApprovalTests IOSPhoneClipboardTests
-            IOSPhoneXCTestObservationTests IOSPhoneRPCDispatchTests IOSPhoneTaskConsentTests
-            IOSPhoneResultEnvelopeTests IOSCompanionVoiceTests IOSAudioSessionCoordinatorTests"
+          suites="IOSNativeToolApprovalTests IOSAudioSessionCoordinatorTests"
           only=(); for suite in $suites; do only+=("-only-testing:RunnerTests/$suite"); done
           bundle="$RUNNER_TEMP/swift-contracts.xcresult"
           status=0

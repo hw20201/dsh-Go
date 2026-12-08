@@ -25,7 +25,10 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('a failed 继续 can be pressed again, and says so', (tester) async {
-    final driver = FlakyAccessDriver(offPhone, answer: (item, r) => item == AccessItem.mic ? readingsWith(r, mic: true) : r);
+    final driver = FlakyAccessDriver(
+      offPhone,
+      answer: (item, r) => item == AccessItem.mic ? readingsWith(r, mic: true) : r,
+    );
     var done = 0;
     usePhoneSurface(tester);
     await tester.pumpWidget(

@@ -17,7 +17,7 @@ final class IOSBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
   /// A screenshot goes to the model as base64 through the bridge.
   private static let imageLimit = 800 * 1024
 
-  private let actions: IOSPhoneActions
+  private let actions: IOSNativeToolConsent
   private let presenter: () -> UIViewController?
   private(set) var webView: WKWebView?
   private var approvedHosts: Set<String> = []
@@ -27,7 +27,7 @@ final class IOSBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
   private var notes: [String] = []
   private var handedOver: IOSBrowserSheet?
 
-  init(actions: IOSPhoneActions, presenter: @escaping () -> UIViewController?) {
+  init(actions: IOSNativeToolConsent, presenter: @escaping () -> UIViewController?) {
     self.actions = actions
     self.presenter = presenter
   }
@@ -70,7 +70,7 @@ final class IOSBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
 
   // MARK: Tools
 
-  func run(_ request: IOSPhoneRequest, current: () -> Bool) async -> IOSPhoneOutcome {
+  func run(_ request: IOSNativeToolRequest, current: () -> Bool) async -> IOSNativeToolOutcome {
     let action = request.action
     switch action.kind {
     case "browser-open":
@@ -123,7 +123,7 @@ final class IOSBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
     handedOver?.finish()
   }
 
-  private func approve(_ url: URL, _ request: IOSPhoneRequest) async -> Bool {
+  private func approve(_ url: URL, _ request: IOSNativeToolRequest) async -> Bool {
     guard let host = url.host?.lowercased() else { return false }
     if approvedHosts.contains(host) { return true }
     let allowed = await actions.confirm(
@@ -133,7 +133,7 @@ final class IOSBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
     return allowed
   }
 
-  private func load(_ view: WKWebView, start: (WKWebView) -> Void) async -> IOSPhoneOutcome {
+  private func load(_ view: WKWebView, start: (WKWebView) -> Void) async -> IOSNativeToolOutcome {
     finishLoading("被新的导航取代。")
     let failure = await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
       let id = UUID()
@@ -160,7 +160,7 @@ final class IOSBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
     continuation.resume(returning: timedOut ? nil : failure)
   }
 
-  private func page(_ view: WKWebView, _ method: String, _ options: [String: Any], untrusted: Bool) async -> IOSPhoneOutcome {
+  private func page(_ view: WKWebView, _ method: String, _ options: [String: Any], untrusted: Bool) async -> IOSNativeToolOutcome {
     do {
       let value = try await view.callAsyncJavaScript(
         "return await globalThis.__dshBrowser.\(method)(options)", arguments: ["options": options], in: nil, contentWorld: Self.world)
@@ -179,7 +179,7 @@ final class IOSBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
   }
 
-  private func screenshot(_ view: WKWebView) async -> IOSPhoneOutcome {
+  private func screenshot(_ view: WKWebView) async -> IOSNativeToolOutcome {
     let configuration = WKSnapshotConfiguration()
     // In points, and a phone has three pixels to the point: this is 720 pixels across.
     configuration.snapshotWidth = NSNumber(value: 720 / Double(view.window?.screen.scale ?? 3))
@@ -188,13 +188,13 @@ final class IOSBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
     for quality in [0.6, 0.4, 0.25] {
       if let data = image.jpegData(compressionQuality: quality), data.count <= Self.imageLimit {
-        return IOSPhoneOutcome(text: "当前页面的截图：\(view.url?.absoluteString ?? "")", isError: false, image: data)
+        return IOSNativeToolOutcome(text: "当前页面的截图：\(view.url?.absoluteString ?? "")", isError: false, image: data)
       }
     }
     return .failure("页面截图太大，发不了。")
   }
 
-  private func handOver(_ view: WKWebView, reason: String) async -> IOSPhoneOutcome {
+  private func handOver(_ view: WKWebView, reason: String) async -> IOSNativeToolOutcome {
     guard UIApplication.shared.applicationState == .active, let host = presenter() else {
       return .failure("用户现在不在 App 里，等回来再请用户接管。")
     }

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -11,42 +10,6 @@ import 'speech_fakes.dart';
 
 void main() {
   group('DirectDeepSeekSpeech', () {
-    test('TTS asks for PCM with the key and the voice, and streams the audio', () async {
-      late http.Request seen;
-      final client = MockClient.streaming((request, body) async {
-        seen = http.Request(request.method, request.url)
-          ..headers.addAll(request.headers)
-          ..bodyBytes = await body.toBytes();
-        return http.StreamedResponse(
-          Stream.fromIterable([
-            [1, 2, 3],
-            [4, 5],
-          ]),
-          200,
-        );
-      });
-      final speech = DirectDeepSeekSpeech('sk-test', client: () => client);
-      final chunks = await speech.synthesize('你好', voice: 'tide').toList();
-      expect(chunks, [
-        [1, 2, 3],
-        [4, 5],
-      ]);
-      expect(seen.url.toString(), 'https://api.deepseek.com/v1/tools/tts');
-      expect(seen.headers['authorization'], 'Bearer sk-test');
-      final body = jsonDecode(utf8.decode(seen.bodyBytes)) as Map;
-      expect(body, {'text': '你好', 'voice_id': 'tide', 'format': 'pcm', 'filter_markdown': true});
-    });
-
-    test('an unknown voice falls back to stella', () async {
-      late Map body;
-      final client = MockClient((request) async {
-        body = jsonDecode(request.body) as Map;
-        return http.Response.bytes([0, 0], 200);
-      });
-      await DirectDeepSeekSpeech('k', client: () => client).synthesize('a', voice: 'nope').toList();
-      expect(body['voice_id'], 'stella');
-    });
-
     for (final (status, failure) in [
       (401, DeepSeekSpeechFailure.unauthorized),
       (402, DeepSeekSpeechFailure.insufficientBalance),
@@ -65,7 +28,7 @@ void main() {
         );
         final speech = DirectDeepSeekSpeech('sk-secret', client: () => client);
         await expectLater(
-          speech.synthesize('x').toList(),
+          speech.transcribe(Uint8List(44)),
           throwsA(
             isA<DeepSeekSpeechError>()
                 .having((e) => e.failure, 'failure', failure)
@@ -75,114 +38,6 @@ void main() {
         );
       });
     }
-
-    testWidgets('TTS cancels a stalled error body and keeps its HTTP failure', (tester) async {
-      var cancelled = false;
-      final body = StreamController<List<int>>(
-        onCancel: () async {
-          cancelled = true;
-        },
-      );
-      final client = MockClient.streaming((_, _) async => http.StreamedResponse(body.stream, 401));
-      final speech = DirectDeepSeekSpeech('k', client: () => client);
-      Object? error;
-      final done = speech
-          .synthesize('x')
-          .drain<void>()
-          .then<void>(
-            (_) => fail('error response completed without an error'),
-            onError: (Object e) {
-              error = e;
-            },
-          );
-      try {
-        await tester.pump();
-        body.add([1, 2, 3, 4]);
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 19));
-        expect(error, isNull);
-        expect(cancelled, isFalse);
-        await tester.pump(const Duration(seconds: 1));
-        expect(
-          error,
-          isA<DeepSeekSpeechError>()
-              .having((e) => e.failure, 'failure', DeepSeekSpeechFailure.unauthorized)
-              .having((e) => e.detail, 'detail', isEmpty),
-        );
-        await done;
-        expect(cancelled, isTrue);
-      } finally {
-        speech.close();
-        unawaited(body.close());
-        await tester.pump();
-      }
-    });
-
-    testWidgets('TTS bounds an error body without waiting for its end', (tester) async {
-      var cancelled = false;
-      final body = StreamController<List<int>>(
-        onCancel: () async {
-          cancelled = true;
-        },
-      );
-      final client = MockClient.streaming((_, _) async => http.StreamedResponse(body.stream, 503));
-      final speech = DirectDeepSeekSpeech('k', client: () => client);
-      Object? error;
-      final done = speech
-          .synthesize('x')
-          .drain<void>()
-          .then<void>(
-            (_) => fail('error response completed without an error'),
-            onError: (Object e) {
-              error = e;
-            },
-          );
-      try {
-        await tester.pump();
-        final detail = utf8.encode(
-          jsonEncode({
-            'error': {'message': 'reason 503'},
-          }),
-        );
-        body.add([...detail, ...List.filled(4095 - detail.length, 32)]);
-        await tester.pump();
-        expect(error, isNull);
-        expect(cancelled, isFalse);
-        body.add([32, 32]);
-        await tester.pump();
-        expect(
-          error,
-          isA<DeepSeekSpeechError>()
-              .having((e) => e.failure, 'failure', DeepSeekSpeechFailure.busy)
-              .having((e) => e.detail, 'detail', 'reason 503'),
-        );
-        await done;
-        expect(cancelled, isTrue);
-      } finally {
-        speech.close();
-        unawaited(body.close());
-        await tester.pump();
-      }
-    });
-
-    test('TTS error-body read failure keeps the HTTP status with an empty detail', () async {
-      final client = MockClient.streaming(
-        (_, _) async => http.StreamedResponse(Stream<List<int>>.error(StateError('read failed')), 429),
-      );
-      final speech = DirectDeepSeekSpeech('k', client: () => client);
-      try {
-        await expectLater(
-          speech.synthesize('x').toList(),
-          throwsA(
-            isA<DeepSeekSpeechError>()
-                .having((e) => e.failure, 'failure', DeepSeekSpeechFailure.rateLimited)
-                .having((e) => e.detail, 'detail', isEmpty),
-          ),
-        );
-      } finally {
-        speech.close();
-      }
-    });
 
     test('ASR sends the WAV as multipart file and returns the text', () async {
       late http.Request seen;
@@ -214,20 +69,10 @@ void main() {
     });
   });
 
-  test('deepSeekWav wraps 24 kHz mono PCM16', () {
-    final wav = deepSeekWav(Uint8List.fromList([1, 2, 3, 4, 5]));
-    final data = ByteData.sublistView(wav);
-    expect(ascii.decode(wav.sublist(0, 4)), 'RIFF');
-    expect(data.getUint32(24, Endian.little), 24000);
-    expect(data.getUint16(22, Endian.little), 1);
-    expect(data.getUint32(40, Endian.little), 4); // An odd last byte is dropped.
-    expect(wav.length, 48);
-  });
-
   group('AccountThenKeySpeech', () {
     setUp(resetDeepSeekAccountRefusal);
 
-    test('the account turned away before any audio: the key reads it, and every later request', () async {
+    test('a refused account transcribes with the key, and reuses it for later recordings', () async {
       final account = FakeDeepSeek(fail: const DeepSeekSpeechError(DeepSeekSpeechFailure.signIn));
       final key = FakeDeepSeek();
       var keys = 0;
@@ -235,11 +80,10 @@ void main() {
         keys++;
         return key;
       });
-      expect(await speech.synthesize('你好').toList(), isNotEmpty);
       expect(await speech.transcribe(Uint8List(4)), '你好');
-      expect(account.asked, ['你好']);
-      expect(account.heard, isEmpty);
-      expect(key.asked, ['你好']);
+      expect(await speech.transcribe(Uint8List(4)), '你好');
+      expect(account.heard, hasLength(1));
+      expect(key.heard, hasLength(2));
       expect(keys, 1);
       expect(account.closed, isFalse, reason: 'requests already on the account finish');
     });
@@ -249,12 +93,12 @@ void main() {
       final key = FakeDeepSeek();
       final speech = AccountThenKeySpeech(account, () => key);
       await expectLater(
-        speech.synthesize('你好').toList(),
+        speech.transcribe(Uint8List(4)),
         throwsA(
           isA<DeepSeekSpeechError>().having((e) => e.failure, 'failure', DeepSeekSpeechFailure.insufficientBalance),
         ),
       );
-      expect(key.asked, isEmpty);
+      expect(key.heard, isEmpty);
     });
   });
 }

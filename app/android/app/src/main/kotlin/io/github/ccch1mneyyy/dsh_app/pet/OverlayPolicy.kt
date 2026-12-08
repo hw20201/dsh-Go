@@ -93,53 +93,18 @@ data class PetHost(val ref: String, val label: String, val current: Boolean)
 
 /** The long-press menu's rows (docs/design/pets.md §2.7): shortcuts only where they apply. */
 enum class PetMenuItem {
-    ASK, NEW_CHAT, SCREENSHOT, STOP, SWITCH_HOST, SNOOZE, SETTINGS,
-
-    /** Hers in 「一直在」: her room, stop or start looking at the screen, tuck to the edge, away for an hour. */
-    ROOM, UNWATCH, WATCH, TUCK, HIDE_HOUR;
+    ASK, NEW_CHAT, STOP, SWITCH_HOST, SNOOZE, SETTINGS;
 
     companion object {
-        /**
-         * While she is resident the floating body is her, so the menu is hers: a word, her room,
-         * what she is doing for you right now, and ways out of the way. [watching]: screen
-         * watching is on; [tuck]: her own float is out (the pixel fallback has nothing to tuck).
-         */
-        fun companion(push: PetPush?, watching: Boolean, tuck: Boolean): List<PetMenuItem> = buildList {
-            add(ASK)
-            add(ROOM)
-            add(if (watching) UNWATCH else WATCH)
-            if (push?.canStop == true) add(STOP)
-            if (tuck) add(TUCK)
-            add(HIDE_HOUR)
-        }
-
         /** [screenshots]: whether this Android can take one (the accessibility screenshot, Android 11+). */
-        fun of(push: PetPush?, screenshots: Boolean): List<PetMenuItem> = buildList {
+        fun of(push: PetPush?): List<PetMenuItem> = buildList {
             add(ASK)
             add(NEW_CHAT)
-            if (screenshots) add(SCREENSHOT)
             if (push?.canStop == true) add(STOP)
             if ((push?.hosts?.size ?: 0) > 1) add(SWITCH_HOST)
             add(SNOOZE)
             add(SETTINGS)
         }
-    }
-}
-
-/** Invalidating an action must not release the visibility gate before the actual capture ends. */
-internal class PetCaptureState {
-    class Request internal constructor() { internal var valid = true }
-    private var pending: Request? = null
-    val inFlight: Boolean get() = pending != null
-    fun begin(): Request? {
-        if (inFlight) return null
-        return Request().also { pending = it }
-    }
-    fun invalidate() { pending?.valid = false }
-    fun finish(request: Request): Boolean {
-        if (pending !== request) return false
-        pending = null
-        return request.valid
     }
 }
 
@@ -344,8 +309,7 @@ internal class PetTaps(private val timeoutMs: Long, private val slop: Float) {
  * - stays lit while active; after activity ends, dims after [DIM_AFTER_MS] idle unless a touch
  *   or a new call for attention restarts the wait: whole where it docks, at [DIM_ALPHA], animation paused;
  * - neither collapses nor dims while 问一句 is open ([holding]);
- * - keeps the process up with its own foreground service only when it is out and DshService is
- *   not running (remote hosts only).
+ * - keeps the process up with its own foreground service while it is out.
  */
 class OverlayMachine {
     var enabled = false
@@ -358,8 +322,6 @@ class OverlayMachine {
     /** The pack for the pushed id is loaded. */
     var hasPet = false
     var interactive = true
-    var phoneTask = false
-    var dshService = false
 
     /** 问一句 is open, or an answer from a bubble is on its way: the pet stays out and lit. */
     var holding = false
@@ -442,7 +404,7 @@ class OverlayMachine {
     private fun rule(now: Long): Decision {
         val push = last
         fun hidden(why: String, keepAlive: Boolean = false, wakeAt: Long? = null) =
-            Decision(Visibility.HIDDEN, false, keepAlive && !dshService, null, wakeAt, why)
+            Decision(Visibility.HIDDEN, false, keepAlive, null, wakeAt, why)
 
         if (!enabled) return hidden("off")
         if (push == null || push.packId == null) return hidden("no pet")
@@ -459,9 +421,8 @@ class OverlayMachine {
             bubble?.untilMs,
             if (!alwaysShow && !push.active && recent) lastActiveAt + IDLE_COLLAPSE_MS else null,
         ).minOrNull()
-        if (phoneTask) return hidden("phone task", keepAlive = true, wakeAt = wakeAt)
-        if (!interactive) return Decision(Visibility.PAUSED, false, !dshService, bubble, wakeAt, "screen off")
-        return Decision(Visibility.SHOWN, false, !dshService, bubble, wakeAt, if (push.active) "active" else "recent")
+        if (!interactive) return Decision(Visibility.PAUSED, false, true, bubble, wakeAt, "screen off")
+        return Decision(Visibility.SHOWN, false, true, bubble, wakeAt, if (push.active) "active" else "recent")
     }
 
     companion object {

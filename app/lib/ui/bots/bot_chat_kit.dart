@@ -13,6 +13,8 @@ import 'package:flutter/services.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/bots_state.dart';
+import '../../state/attachments.dart';
+import '../chat/widgets/attachments.dart';
 import '../chat/dsh_ui/dsh_ui.dart';
 import '../chat/render/markdown_body.dart';
 import '../chat/widgets/chat_card.dart';
@@ -28,6 +30,7 @@ import '../common/typing_indicator.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'bot_avatar.dart';
+import 'bot_message_attachments.dart';
 import 'bot_format.dart';
 import 'bots_page.dart' show BotTag;
 
@@ -661,6 +664,7 @@ class GroupMessage extends StatelessWidget {
             ),
           ),
         BotReplyText(text: item.text, onQuote: onQuote),
+        if (item.files.isNotEmpty) BotMessageAttachments(item: item, sessionId: item.sessionId ?? ''),
         if (onShowAll != null)
           TextButton(
             onPressed: onShowAll,
@@ -717,24 +721,48 @@ class BotTypingLine extends StatelessWidget {
 
 /// The person's message.
 class BotUserMessage extends StatelessWidget {
-  const BotUserMessage({super.key, required this.text, this.pending = false, this.images = 0, this.onQuote});
+  const BotUserMessage({
+    super.key,
+    required this.text,
+    this.pending = false,
+    this.images = 0,
+    this.onQuote,
+    this.item,
+    this.sessionId,
+    this.drafts = const [],
+  });
 
   final String text;
   final bool pending;
   final int images;
+  final DsBotItem? item;
+  final String? sessionId;
+  final List<DraftAttachment> drafts;
   final ValueChanged<String>? onQuote;
 
   @override
   Widget build(BuildContext context) {
     if (dshUiReplyChip(text) case final label?) return DshUiReplyChip(label: label, pending: pending);
     final l10n = context.l10n;
-    final shown = images > 0 && text.isEmpty ? l10n.botsImagePlaceholder : text;
+    final shown = images > 0 && text.isEmpty && item?.imageRefs.isNotEmpty != true && drafts.isEmpty
+        ? l10n.botsImagePlaceholder
+        : text;
     return Align(
       alignment: Alignment.centerRight,
-      child: UserBubble(
-        text: shown,
-        pendingLabel: pending ? l10n.botsSending : null,
-        onQuote: text.trim().isEmpty ? null : onQuote,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (drafts.isNotEmpty) SentAttachments.pending(drafts),
+          if (item != null && sessionId != null && (item!.imageRefs.isNotEmpty || item!.fileRefs.isNotEmpty))
+            BotMessageAttachments(item: item!, sessionId: sessionId!),
+          if (shown.isNotEmpty || pending)
+            UserBubble(
+              text: shown,
+              pendingLabel: pending ? l10n.botsSending : null,
+              onQuote: text.trim().isEmpty ? null : onQuote,
+            ),
+        ],
       ),
     );
   }

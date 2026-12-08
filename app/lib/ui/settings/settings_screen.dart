@@ -4,12 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../runtime/local_footprint.dart';
-import '../../runtime/runtime_state.dart';
-import '../../state/account_state.dart';
 import '../../state/android_features.dart';
+import '../../runtime/runtime_state.dart' show batteryExemptProvider;
 import '../../state/ask_ai.dart' show askAiAvailableProvider;
-import '../../state/balance_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/easter_egg_state.dart';
 import '../../state/engine_settings_state.dart';
@@ -20,11 +17,8 @@ import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
 import '../../state/update_state.dart';
 import '../account/account_page.dart';
-import '../account/account_widgets.dart';
-import '../chat/balance_widgets.dart' show formatMoney;
 import '../common/ask_ai.dart';
 import '../common/overview_card.dart';
-import '../common/status_dot.dart';
 import '../common/search_capsule.dart';
 import '../engine_settings/engine_settings_hub.dart';
 import '../engine_settings/web_search_page.dart';
@@ -32,7 +26,6 @@ import 'media_settings_page.dart';
 import 'stargazer_plaque.dart' show StargazerHubPill;
 import '../features/feature_format.dart' show permissionName;
 import '../features/permission_page.dart';
-import '../onboarding/api_key_page.dart' show maskApiKey;
 import '../pets/pet_settings_page.dart';
 import '../plugins/plugins_screen.dart';
 import '../plugins/seats/plugin_settings_tiles.dart';
@@ -62,19 +55,13 @@ import 'voice_settings_page.dart';
 
 /// One hue per group on the hub: rows of a group share it.
 abstract final class SettingsHues {
-  static const ai = 0;
-  static const abilities = 4;
-  static const appearance = 1;
-  static const general = 5;
-  static const hosts = 6;
-  static const help = 7;
+  static const work = 6;
+  static const preferences = 1;
+  static const maintenance = 7;
 }
 
-/// Settings hub: search, the overview card (account, balance, engine), then
-/// six groups by what people come to do — AI, 能力, 外观, 通用, 主机, 帮助与
-/// 关于 (docs/design/settings-ia.md §4.2). Every row that opens a page says
-/// where it stands; nothing here loosens a safeguard or deletes anything:
-/// those live on their own pages.
+/// Remote work, preferences, and maintenance share the search index
+/// for titles, breadcrumbs and deep links.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -94,9 +81,6 @@ class SettingsScreen extends ConsumerWidget {
 
     // AI.
     final permission = _permissionValue(ref);
-    final prefs = canEditReplyPrefs(ref)
-        ? (replyPrefsSummary(ref) == null ? l10n.commonNotSet : l10n.hubValueSet)
-        : null;
     // 能力.
     final plugins = ref.watch(installedPluginsProvider.select((s) => s.value?.length));
     // Read only once the host's settings are at hand: the hub asks for nothing.
@@ -108,7 +92,7 @@ class SettingsScreen extends ConsumerWidget {
     final exempt = android ? ref.watch(batteryExemptProvider).value : null;
     // 主机.
     final savedHosts = ref.watch(hostsProvider.select((s) => s.ssh.length + s.direct.length));
-    final hostName = host.isLocal ? l10n.commonThisPhone : ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
+    final hostName = ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
     // 帮助与关于.
     final update = ref.watch(appUpdateProvider);
     final newVersion = update.hasUpdate && !update.isSkipped;
@@ -126,49 +110,64 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SettingsOverview(),
         SettingsSection(
-          title: l10n.hubGroupAi,
+          key: const ValueKey('settings-group-work'),
+          title: l10n.hubGroupWork,
           children: [
             SettingsTile(
+              icon: AppIcons.remoteHosts,
+              tint: SettingsHues.work,
+              spot: SettingsIndex.entry(SettingsPageId.remote),
+              value: savedHosts == 0 ? null : Text(l10n.hubValueHosts(savedHosts)),
+              onTap: () => _push(context, const RemoteScreen()),
+            ),
+            SettingsTile(
+              icon: AppIcons.configure,
+              tint: SettingsHues.work,
+              spot: SettingsIndex.entry(SettingsPageId.engineParams),
+              value: Text(hostName),
+              onTap: () => _push(context, const EngineSettingsHubPage()),
+            ),
+            SettingsTile(
               icon: AppIcons.providers,
-              tint: SettingsHues.ai,
+              tint: SettingsHues.work,
               spot: SettingsIndex.entry(SettingsPageId.models),
               onTap: () => _push(context, const ProvidersPage()),
             ),
             SettingsTile(
               icon: AppIcons.permissions,
-              tint: SettingsHues.ai,
+              tint: SettingsHues.work,
               spot: SettingsIndex.entry(SettingsPageId.permission),
               value: text(permission?.$1, color: permission?.$2 == true ? colors.warning : null),
               onTap: () => _push(context, PermissionPage(sessionId: ref.read(currentSessionProvider))),
             ),
             SettingsTile(
               icon: AppIcons.profile,
-              tint: SettingsHues.ai,
+              tint: SettingsHues.work,
               spot: SettingsIndex.entry(SettingsPageId.personalization),
-              value: text(prefs),
               onTap: () => _push(context, const PersonalizationPage()),
             ),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubGroupCapabilities,
-          children: [
+            SettingsTile(
+              icon: AppIcons.apiKey,
+              tint: SettingsHues.work,
+              spot: SettingsIndex.entry(SettingsPageId.account),
+              onTap: () => _push(context, const AccountPage()),
+            ),
             SettingsTile(
               icon: AppIcons.webSearch,
-              tint: SettingsHues.abilities,
+              tint: SettingsHues.work,
               spot: SettingsIndex.entry(SettingsPageId.webSearch),
               value: text(newApi == null ? null : (newApi ? l10n.engineSearchNewApiBadge : l10n.commonDefault)),
               onTap: () => _push(context, const WebSearchSettingsPage()),
             ),
             SettingsTile(
               icon: AppIcons.generateMedia,
-              tint: SettingsHues.abilities,
+              tint: SettingsHues.work,
               spot: SettingsIndex.entry(SettingsPageId.media),
               onTap: () => _push(context, const MediaSettingsPage()),
             ),
             SettingsTile(
               icon: AppIcons.plugin,
-              tint: SettingsHues.abilities,
+              tint: SettingsHues.work,
               spot: SettingsIndex.entry(SettingsPageId.plugins),
               value: plugins == null || plugins == 0
                   ? null
@@ -179,16 +178,17 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => _push(context, const PluginsScreen()),
             ),
             // The plugins' own settings sections, when the host has any.
-            ...pluginSettingsTiles(ref, tint: SettingsHues.abilities),
+            ...pluginSettingsTiles(ref, tint: SettingsHues.work),
           ],
         ),
         SettingsSection(
-          title: l10n.hubSettingsAppearance,
+          key: const ValueKey('settings-group-preferences'),
+          title: l10n.hubGroupPreferences,
           children: [
-            const AppearanceEntryTile(tint: SettingsHues.appearance),
+            const AppearanceEntryTile(tint: SettingsHues.preferences),
             SettingsSegmentTile<double>(
               icon: AppIcons.textSize,
-              tint: SettingsHues.appearance,
+              tint: SettingsHues.preferences,
               spot: Spots.chatTextSize,
               segments: [for (final (scale, label) in chatTextScales) PillSegment(scale, label)],
               selected: settings.chatTextScale,
@@ -196,30 +196,31 @@ class SettingsScreen extends ConsumerWidget {
             ),
             SettingsSwitchTile(
               icon: AppIcons.foldTurns,
-              tint: SettingsHues.appearance,
+              tint: SettingsHues.preferences,
               spot: Spots.foldTurns,
               value: settings.foldCompletedTurns,
               onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
             ),
-            const PetEntryTile(tint: SettingsHues.appearance),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubGroupGeneral,
-          children: [
+            const PetEntryTile(tint: SettingsHues.preferences),
             SettingsTile(
               icon: AppIcons.swap,
-              tint: SettingsHues.general,
+              tint: SettingsHues.preferences,
               spot: SettingsIndex.entry(SettingsPageId.interface),
               onTap: () => _push(context, const InterfacePage()),
             ),
-            const LanguageSettingsTile(tint: SettingsHues.general),
-            const NotificationSettingsTile(tint: SettingsHues.general),
-            const VoiceSettingsTile(tint: SettingsHues.general),
-            const PerformanceSettingsTile(tint: SettingsHues.general),
+            const LanguageSettingsTile(tint: SettingsHues.preferences),
+            const NotificationSettingsTile(tint: SettingsHues.preferences),
+            const VoiceSettingsTile(tint: SettingsHues.preferences),
+            const PerformanceSettingsTile(tint: SettingsHues.preferences),
+          ],
+        ),
+        SettingsSection(
+          key: const ValueKey('settings-group-maintenance'),
+          title: l10n.hubGroupMaintenance,
+          children: [
             SettingsTile(
               icon: AppIcons.keepAlive,
-              tint: SettingsHues.general,
+              tint: SettingsHues.maintenance,
               spot: SettingsIndex.entry(SettingsPageId.background),
               value: text(
                 exempt == null ? null : (exempt ? l10n.hubValueAllowed : l10n.hubValueNeedsSetup),
@@ -229,58 +230,34 @@ class SettingsScreen extends ConsumerWidget {
             ),
             SettingsTile(
               icon: AppIcons.systemAccess,
-              tint: SettingsHues.general,
+              tint: SettingsHues.maintenance,
               spot: SettingsIndex.entry(SettingsPageId.systemAccess),
               onTap: () => _push(context, const SystemAccessPage()),
             ),
             SettingsTile(
               icon: AppIcons.privacy,
-              tint: SettingsHues.general,
+              tint: SettingsHues.maintenance,
               spot: SettingsIndex.entry(SettingsPageId.privacy),
               onTap: () => _push(context, const PrivacyPage()),
             ),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubGroupHosts,
-          children: [
-            SettingsTile(
-              icon: AppIcons.remoteHosts,
-              tint: SettingsHues.hosts,
-              spot: SettingsIndex.entry(SettingsPageId.remote),
-              value: savedHosts == 0 ? null : Text(l10n.hubValueHosts(savedHosts)),
-              onTap: () => _push(context, const RemoteScreen()),
-            ),
-            SettingsTile(
-              icon: AppIcons.configure,
-              tint: SettingsHues.hosts,
-              spot: SettingsIndex.entry(SettingsPageId.engineParams),
-              value: Text(hostName),
-              onTap: () => _push(context, const EngineSettingsHubPage()),
-            ),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubGroupHelp,
-          children: [
             if (ref.watch(askAiAvailableProvider))
               SettingsTile(
                 key: const ValueKey('settings-ask-ai'),
                 icon: AppIcons.askAi,
-                tint: SettingsHues.help,
+                tint: SettingsHues.maintenance,
                 spot: Spots.askAi,
                 value: Text(l10n.askAiTooltip),
                 onTap: () => unawaited(askAi(context, AskAiTopic.overview)),
               ),
             SettingsTile(
               icon: AppIcons.diagnostics,
-              tint: SettingsHues.help,
+              tint: SettingsHues.maintenance,
               spot: SettingsIndex.entry(SettingsPageId.diagnostics),
               onTap: () => _push(context, const DiagnosticsPage()),
             ),
             SettingsTile(
               icon: AppIcons.info,
-              tint: SettingsHues.help,
+              tint: SettingsHues.maintenance,
               spot: SettingsIndex.entry(SettingsPageId.about),
               value: newVersion
                   ? UpdateBadge(l10n.hubAboutNewVersion)
@@ -311,11 +288,6 @@ class SettingsScreen extends ConsumerWidget {
   /// 权限's value: the default for new conversations, and whether it is one
   /// that stops asking (shown in the warning colour).
   (String, bool)? _permissionValue(WidgetRef ref) {
-    final local = ref.watch(activeHostProvider).isLocal;
-    final auto = ref.watch(settingsProvider.select((s) => s.autoApproveCommands));
-    final safe = ref.watch(localRuntimeProvider.select((s) => s.status.inSafeMode));
-    // On the phone, 完全权限 for new conversations is the app's own switch.
-    if (local && auto && !safe) return (permissionName('danger-full-access'), true);
     if (ref.watch(activeConnectionProvider).value == null) return null;
     final state = ref.watch(permissionStateProvider(null)).value;
     final value = state?.hostDefault;
@@ -325,113 +297,29 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// The hub's overview card: who is paying (DeepSeek account or API Key) and
-/// the balance, with the engine's state underneath. The card opens 账号, the
-/// engine line opens 引擎. With no runtime on this phone and a remote host in
-/// use there is nothing here to sign in to: the card shows that host and
-/// opens 远程主机.
-class SettingsOverview extends ConsumerStatefulWidget {
+/// The active remote host is the context for every work setting below it.
+class SettingsOverview extends ConsumerWidget {
   const SettingsOverview({super.key});
 
   @override
-  ConsumerState<SettingsOverview> createState() => _SettingsOverviewState();
-}
-
-class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
-  @override
-  void initState() {
-    super.initState();
-    // Opening settings counts as "open": refresh the balance (throttled).
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(balanceProvider.notifier).refresh();
-    });
-  }
-
-  void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final account = ref.watch(accountProvider);
-    final settings = ref.watch(settingsProvider);
-    final balance = ref.watch(balanceProvider);
-    final wallets = ref.watch(accountWalletBalanceProvider);
-    final runtime = ref.watch(localRuntimeProvider);
-    final colors = DshColors.of(context);
-    final active = ref.watch(activeHostProvider);
-    final remoteOnly = runtime.status.runtimeMissing && !active.isLocal;
-
-    // The account's wallets when signed in; otherwise the key's balance.
-    final money = account.signedIn && wallets != null ? balanceFromAccount(wallets) : balance.balance;
-    final low = !account.signedIn && balance.isLow;
-    final balanceLine = money == null
-        ? null
-        : low
-        ? l10n.hubSettingsBalanceLow(formatMoney(money))
-        : l10n.hubSettingsBalance(formatMoney(money));
-
-    final Widget leading;
-    final String title;
-    final String subtitle;
-    var warn = false;
-    var mono = false;
-    // Set when the card shows the remote host: its link state.
-    String? hostLink;
-    switch (account.phase) {
-      case AccountPhase.signedIn:
-        leading = AccountAvatar(profile: account.profile, size: OverviewCard.avatarSize);
-        title = account.profile?.displayName ?? l10n.hubSettingsAccount;
-        subtitle = balanceLine ?? account.profile?.contact ?? l10n.commonSignedIn;
-      case AccountPhase.signingIn:
-        leading = const OverviewGlyph(AppIcons.apiKey);
-        title = l10n.hubSettingsAccount;
-        subtitle = l10n.hubSettingsSigningIn;
-      case _ when remoteOnly:
-        final link = HostStatusView.ofLink(ref.watch(hostLinkStatusProvider(active)).value ?? HostLinkStatus.idle);
-        leading = OverviewGlyph(hostKindIcon(active.kind), tint: hostKindTint(active.kind));
-        title = ref.watch(hostNameProvider(active)) ?? l10n.commonRemoteHost;
-        subtitle = [l10n.commonRemoteHost, link.label].join(' · ');
-        warn = link.tone == StatusTone.error || link.tone == StatusTone.warn;
-        hostLink = link.label;
-      case _ when settings.hasApiKey:
-        leading = const OverviewGlyph(AppIcons.apiKey);
-        title = l10n.hubSettingsApiKey;
-        if (balance.status == BalanceStatus.invalidKey) {
-          subtitle = l10n.hubSettingsInvalidKey;
-          warn = true;
-        } else {
-          subtitle = balanceLine ?? maskApiKey(settings.apiKey);
-          mono = balanceLine == null;
-          warn = low;
-        }
-      case AccountPhase.unsupported:
-        leading = const OverviewGlyph(AppIcons.apiKey);
-        title = l10n.hubSettingsNoApiKey;
-        subtitle = l10n.hubSettingsApiKeyHint;
-      case AccountPhase.signedOut || AccountPhase.unknown:
-        leading = const OverviewGlyph(AppIcons.apiKey);
-        title = l10n.hubSettingsSignInAccount;
-        subtitle = l10n.hubSettingsOrApiKey;
-    }
-    // The card is 账号's way in (its title is whoever is signed in).
-    return SpotAnchor(
-      spot: SettingsIndex.entry(SettingsPageId.account),
-      child: OverviewCard(
-        leading: leading,
-        title: Text(title),
-        subtitle: Text(
-          subtitle,
-          style: mono
-              ? AppType.monoLabel(color: Theme.of(context).colorScheme.onSurfaceVariant).copyWith(fontSize: 13)
-              : warn
-              ? TextStyle(color: colors.warning)
-              : null,
-        ),
-        semanticLabel: hostLink != null
-            ? l10n.hubSettingsHostSemantics(title, hostLink)
-            : l10n.hubSettingsAccountSemantics(title, subtitle),
-        onTap: () => _push(hostLink != null ? const RemoteScreen() : const AccountPage()),
+    final host = ref.watch(activeHostProvider);
+    final selected = !host.isLocal;
+    final name = selected ? ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost : l10n.remoteConnectComputer;
+    final link = selected
+        ? HostStatusView.ofLink(ref.watch(hostLinkStatusProvider(host)).value ?? HostLinkStatus.idle)
+        : null;
+    final subtitle = link == null ? l10n.catalogRemoteSummary : link.label;
+    return OverviewCard(
+      leading: OverviewGlyph(
+        selected ? hostKindIcon(host.kind) : AppIcons.remoteHosts,
+        tint: selected ? hostKindTint(host.kind) : SettingsHues.work,
       ),
+      title: Text(name),
+      subtitle: Text(subtitle),
+      semanticLabel: l10n.hubSettingsHostSemantics(name, subtitle),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RemoteScreen())),
     );
   }
 }

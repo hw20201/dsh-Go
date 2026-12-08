@@ -2,11 +2,9 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:dsh_client/dsh_client.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
-import '../phone/operator/phone_operator_credentials.dart';
 import 'read_list_cache.dart';
 import 'read_list_identity.dart';
 import 'read_list_epoch.dart';
@@ -22,6 +20,7 @@ export 'package:dsh_client/dsh_client.dart'
         ProviderApi,
         ProviderModelSpec,
         ProviderProfile,
+        ProviderUserAgentInfo,
         deriveProviderKeyRef,
         piAiDefaultContextWindow,
         piAiDefaultMaxTokens,
@@ -233,12 +232,12 @@ class ProviderDraft {
 
 // ── Validation ───────────────────────────────────────────────────────────────
 
-/// The engine supplies request attribution; the form does not edit it.
+/// Hosts without the per-route UA extension keep ownership of User-Agent.
 bool isReservedProviderHeader(String name) => name.toLowerCase() == 'user-agent';
 
 /// HTTP field names and values accepted by the engine's Fetch client.
 /// Empty rows are ignored; empty values are valid. Names are case-insensitive.
-String? providerHeadersError(Iterable<MapEntry<String, String>> rows) {
+String? providerHeadersError(Iterable<MapEntry<String, String>> rows, {bool allowUserAgent = false}) {
   final names = <String>{};
   for (final row in rows) {
     final name = row.key.trim();
@@ -246,7 +245,7 @@ String? providerHeadersError(Iterable<MapEntry<String, String>> rows) {
     if (!RegExp(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$").hasMatch(name)) {
       return appL10n.engineProviderHeaderInvalidName;
     }
-    if (isReservedProviderHeader(name)) return appL10n.engineProviderHeaderReserved;
+    if (!allowUserAgent && isReservedProviderHeader(name)) return appL10n.engineProviderHeaderReserved;
     if (!names.add(name.toLowerCase())) return appL10n.engineProviderHeaderDuplicate;
     if (row.value.codeUnits.any((unit) => unit != 9 && (unit < 32 || unit == 127 || unit > 255))) {
       return appL10n.engineProviderHeaderInvalidValue;
@@ -455,6 +454,19 @@ final providerBackendProvider = Provider<ProviderBackend?>((ref) {
   return ClientProviderBackend(conn.client, isLocal: conn.isLocal, hostLabel: conn.label);
 });
 
+/// The Host's effective UA is queried independently of the saved header map.
+/// A transport failure remains an error; only a missing endpoint means unsupported.
+final providerUserAgentProvider = FutureProvider.autoDispose.family<ProviderUserAgentInfo?, String?>((
+  ref,
+  route,
+) async {
+  final backend = ref.watch(providerBackendProvider);
+  if (backend == null) return null;
+  final sub = backend.changes.listen((_) => ref.invalidateSelf());
+  ref.onDispose(() => unawaited(sub.cancel()));
+  return backend.userAgent(provider: route);
+});
+
 /// The active engine's custom providers, re-read whenever the engine says
 /// the pi-ai section, a credential or the route set changed. Null while not
 /// connected.
@@ -541,9 +553,7 @@ final providerListViewProvider = Provider.autoDispose<ReadListView<CachedProvide
 /// while the local engine is active are also kept on the phone for
 /// self-heal; keys for a remote host stay on that host only.
 class ProviderActions {
-  ProviderActions(this._ref, {this._bindingStore = const PhoneOperatorCredentialStore()});
-
-  final PhoneOperatorCredentialStore _bindingStore;
+  ProviderActions(this._ref);
 
   final Ref _ref;
 
@@ -640,30 +650,17 @@ class ProviderActions {
           throw ProviderFailure(appL10n.stateProviderKeySaveFailed(describeProviderError(error)), savedId: id);
         }
         if (backend.isLocal) {
-          final bindsOperator = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
           try {
             await _ref.read(settingsProvider.notifier).saveProviderKey(id, draft.apiKey);
-            if (bindsOperator) {
-              await _bindingStore.save(
-                id,
-                api: draft.api,
-                baseUrl: draft.baseUrl,
-                keyRef: keyRef,
-                key: draft.apiKey,
-                headers: draft.headers ?? before?.byId(id)?.headers ?? existing?.headers ?? const {},
-              );
-            }
           } catch (_) {
-            if (bindsOperator) {
-              throw ProviderFailure('${appL10n.commonThisPhone} · ${appL10n.shellSaveTryAgain}', savedId: id);
-            }
-            // On other platforms this local copy is only a best-effort self-heal.
+            // The local copy is only a best-effort self-heal.
           }
         }
       }
     } finally {
       _ref
         ..invalidate(customProvidersProvider)
+        ..invalidate(providerUserAgentProvider(id))
         // Model edits keep the route set as it was, so the engine announces no
         // adapter change; the picker re-reads its thinking levels now.
         ..invalidate(modelCatalogProvider);
@@ -729,9 +726,6 @@ class ProviderActions {
     if (backend.isLocal) {
       try {
         await _ref.read(settingsProvider.notifier).removeProviderKey(provider.id);
-        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-          await _bindingStore.delete(provider.id);
-        }
       } catch (_) {}
     }
     _ref

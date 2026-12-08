@@ -386,6 +386,108 @@ void main() {
     });
   });
 
+  group('attachments and permissions', () {
+    test('stages images and files then sends IDs with a stable caller request', () async {
+      host.handlers['stage-image'] = (payload) {
+        expect(payload, {'name': 'photo.png', 'data': 'AQID', 'mediaType': 'image/png'});
+        return {'id': 'staged-photo'};
+      };
+      host.handlers['stage-file'] = (payload) {
+        expect(payload, {'name': 'notes.txt', 'data': 'BAUG'});
+        return {'id': 'staged-file'};
+      };
+      host.handlers['send'] = (payload) {
+        expect(payload, {
+          'sessionId': 'r1',
+          'text': '',
+          'images': ['staged-photo'],
+          'files': ['staged-file'],
+          'requestId': 'retry-original',
+        });
+        return true;
+      };
+      final image = await api.stageAttachment([1, 2, 3], name: 'photo.png', mediaType: 'image/png');
+      final file = await api.stageAttachment([4, 5, 6], name: 'notes.txt');
+      await api.send('r1', '', images: [image], files: [file], requestId: 'retry-original');
+    });
+
+    test('rejects missing staging receipts and oversized bytes before send', () async {
+      host.handlers['stage-file'] = (_) => <String, Object?>{};
+      await expectLater(api.stageAttachment([1], name: 'a.txt'), throwsA(isA<DshProtocolException>()));
+      final before = host.calls.length;
+      await expectLater(
+        api.stageAttachment(List.filled(DsBotApi.maxStagedBytes + 1, 0), name: 'huge'),
+        throwsA(isA<RangeError>()),
+      );
+      expect(host.calls.length, before);
+    });
+
+    test('downloads exact attachment IDs or presented seq/index in actual sessions', () async {
+      host.handlers['image'] = (payload) {
+        expect(payload, {'sessionId': 'part-older', 'attachmentId': 'picture-1', 'preview': true});
+        return {'mime': 'image/png', 'data': 'AQID'};
+      };
+      host.handlers['file-download'] = (payload) {
+        expect(payload['sessionId'], 'member-part');
+        return {'name': 'report.txt', 'mime': 'text/plain', 'bytes': 'YWJj', 'size': 3};
+      };
+      expect(await api.image('part-older', 'picture-1', preview: true), [1, 2, 3]);
+      expect((await api.downloadFile('member-part', 'stored-file')).bytes, [97, 98, 99]);
+      expect(host.calls.last['payload'], {'sessionId': 'member-part', 'attachmentId': 'stored-file'});
+      expect((await api.downloadPresentedFile('member-part', 42, 2)).name, 'report.txt');
+      expect(host.calls.last['payload'], {'sessionId': 'member-part', 'seq': 42, 'index': 2});
+      host.handlers['file-download'] = (_) => {'bytes': 'YWJj', 'size': 4};
+      await expectLater(api.downloadFile('member-part', 'bad'), throwsA(isA<DshProtocolException>()));
+    });
+
+    test('parses permission ownership and writes explicit group inheritance', () async {
+      final team = DsBotTeam.fromJson({
+        'bots': [
+          {'id': 'bot', 'name': 'Writer', 'sessionId': 'own-part', 'permission': 'read-only'},
+        ],
+        'rooms': [
+          {'id': 'room', 'name': 'Launch', 'sessionId': 'room-part', 'permission': 'danger-full-access'},
+        ],
+        'permissions': {
+          'defaultPreset': 'workspace-write',
+          'options': [
+            {'value': 'danger-full-access', 'name': 'Full access', 'description': 'Host controls'},
+          ],
+        },
+      });
+      expect(team.bot('bot')!.permission, 'read-only');
+      expect(team.room('room')!.sessionId, 'room-part');
+      expect(team.permissions!.options.single.value, 'danger-full-access');
+      host.handlers['update-bot'] = (_) => true;
+      host.handlers['update-room'] = (_) => true;
+      await api.setBotPermission('bot', 'danger-full-access');
+      expect(host.calls.last['payload'], {'id': 'bot', 'permission': 'danger-full-access'});
+      await api.setRoomPermission('room', null);
+      expect(host.calls.last['payload'], {'id': 'room', 'permission': null});
+    });
+
+    test('retains image/file refs and presented source locators without guessing paths', () {
+      final item = DsBotItem.fromJson({
+        'kind': 'user',
+        'sessionId': 'part-2',
+        'images': 1,
+        'imageRefs': [
+          {'attachmentId': 'i1', 'mime': 'image/png', 'name': 'tiny.png'},
+        ],
+        'fileRefs': [
+          {'attachmentId': 'f1', 'name': 'data.txt', 'bytes': 9},
+        ],
+        'files': [
+          {'name': 'report.txt', 'path': '/ignored', 'sessionId': 'member-part', 'seq': 42, 'index': 2},
+        ],
+      });
+      expect(item.imageRefs.single.mediaType, 'image/png');
+      expect(item.fileRefs.single.attachmentId, 'f1');
+      expect(item.files.single.sessionId, 'member-part');
+      expect((item.files.single.seq, item.files.single.index), (42, 2));
+    });
+  });
+
   group('feed', () {
     test('events arrive parsed; comments and unknown events are skipped or passed on as such', () async {
       host.holdFeed = true;

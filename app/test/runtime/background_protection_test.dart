@@ -1,5 +1,6 @@
 import 'package:dsh_app/runtime/background_protection.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,7 +10,12 @@ void main() {
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final bridge = RuntimeBridge();
 
-  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  // This channel belongs to the retained iOS/OH host; Android is remote-only.
+  setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.iOS);
+  tearDown(() {
+    messenger.setMockMethodCallHandler(channel, null);
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   test('native preferences never imply an active grant', () async {
     messenger.setMockMethodCallHandler(

@@ -13,7 +13,7 @@ import 'workshop_personal_test_support.dart';
 void main() {
   test('personal pages are explicit, deduplicate ids and retain status reasons while uploads are disabled', () async {
     final client = PersonalClient()
-      ..value = WorkshopCapabilities.fromJson(workshopCaps(account: authAccount.toString(), uploads: false, companion: false));
+      ..value = WorkshopCapabilities.fromJson(workshopCaps(account: authAccount.toString(), uploads: false));
     client.readPage = (cursor, status) async => cursor == null
       ? WorkshopSubmissionPage([personalRow(), personalRow(id: personalSecondId)], personalSecondId)
       : WorkshopSubmissionPage([personalRow(id: personalSecondId, status: WorkshopSubmissionStatus.rejected),
@@ -233,7 +233,7 @@ void main() {
 
   test('withdrawal preserves its response reason and is available while uploads are disabled', () async {
     final client = PersonalClient()
-      ..value = WorkshopCapabilities.fromJson(workshopCaps(account: authAccount.toString(), uploads: false, companion: false))
+      ..value = WorkshopCapabilities.fromJson(workshopCaps(account: authAccount.toString(), uploads: false))
       ..readPage = (cursor, status) async => WorkshopSubmissionPage([personalRow()], null);
     final harness = personalHarness(client);
     try {

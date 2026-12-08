@@ -2,15 +2,12 @@ import Flutter
 import UIKit
 
 /// iOS implementation of the existing dsh/pet_overlay contract. Register once
-/// with the same Flutter registrar as DshPlugin. All task IDs come from the
-/// authenticated IOSPhoneControl owner, never from this method channel.
+/// with the same Flutter registrar as DshPlugin. Display follows the existing
+/// Dart pet state, selected pack and explicit PiP preferences.
 @MainActor
 final class IOSPetOverlay: NSObject {
   static let shared = IOSPetOverlay()
 
-  var onTaskPauseRequested: ((Int) -> Void)?
-  var onTaskStopConfirmed: ((Int) -> Void)?
-  var onTaskResumeConfirmed: ((Int) -> Void)?
   var onKeepingAliveChanged: ((Bool) -> Void)?
 
   private let picture = PetOverlayPictureInPicture()
@@ -38,7 +35,6 @@ final class IOSPetOverlay: NSObject {
   private var publishedKeepingAlive: Bool?
   private weak var prompt: UIAlertController?
   private var dismissPrompt: (() -> Void)?
-  private var stopPromptTaskID: Int?
 
   private static let enabledKey = "dsh.ios.petOverlay.enabled"
   private static let alwaysKey = "dsh.ios.petOverlay.alwaysShow"
@@ -58,7 +54,7 @@ final class IOSPetOverlay: NSObject {
   var sourceView: UIView { picture.sourceView }
 
   /// Configuration/asset readiness, not a claim that iOS is running us in the
-  /// background. It is an optional execution source, not phone admission.
+  /// background. It is an optional execution source, independent of tool admission.
   var isUsable: Bool {
     policy.enabled && !policy.snoozed && picture.supported && lastError == nil &&
       UIApplication.shared.isProtectedDataAvailable && picture.audioMayPrepare &&
@@ -82,7 +78,7 @@ final class IOSPetOverlay: NSObject {
       reason = "overlay_pet_not_selected"
     } else if policy.hasDemand && inForeground && !picture.inlineVisible {
       // A missing/hidden inline host is current presentation state, not a
-      // lasting failure that blocks a later phone task from attaching its source.
+      // lasting failure that blocks a later conversation from attaching its source.
       reason = "overlay_source_missing"
     } else {
       reason = nil
@@ -101,10 +97,7 @@ final class IOSPetOverlay: NSObject {
       "sourceAttached": picture.sourceView.window != nil,
       "sourceVisible": inForeground && picture.inlineVisible,
       "audioSessionConfigured": picture.audioConfigured, "usable": isUsable,
-      "keepingAlive": isKeepingAlive, "paused": policy.paused,
-      "phoneTaskActive": policy.task != nil,
-      "taskId": policy.task.map { $0.id as Any } ?? NSNull(),
-      "needsStopConfirmation": policy.needsStopConfirmation,
+      "keepingAlive": isKeepingAlive, "paused": manualAnimationPaused,
       "requiresForegroundConfirmation": true,
       "errorCode": reason.map { $0 as Any } ?? NSNull(),
     ]
@@ -130,15 +123,6 @@ final class IOSPetOverlay: NSObject {
     }
     picture.onSetPlaying = { [weak self] playing in
       guard let self else { return false }
-      if self.policy.task != nil {
-        if !playing { self.pauseCurrentTask() }
-        // A second system play tap cannot clear the admission lock. The user
-        // must return to the app and explicitly choose Continue or Stop.
-        if self.policy.paused { self.policy.requestRestore(); self.presentStopConfirmation() }
-        self.renderNow(force: true)
-        self.emit()
-        return !self.policy.paused
-      }
       self.manualAnimationPaused = !playing
       self.renderNow(force: true)
       return playing
@@ -147,7 +131,6 @@ final class IOSPetOverlay: NSObject {
       guard let self else { completion(false); return }
       self.policy.requestRestore()
       self.restoreConversation()
-      self.presentStopConfirmation()
       completion(self.foregroundWindow() != nil)
     }
     picture.onRenderSize = { [weak self] requested in
@@ -167,7 +150,6 @@ final class IOSPetOverlay: NSObject {
     observe(UIApplication.protectedDataWillBecomeUnavailableNotification) { [weak self] in
       guard let self else { return }
       if self.policy.hasDemand { self.lastError = "overlay_device_locked" }
-      self.pauseCurrentTask()
       self.picture.stop()
       self.stopDrawing()
       self.emit()
@@ -192,6 +174,7 @@ final class IOSPetOverlay: NSObject {
       Bundle.main.url(forResource: registrar.lookupKey(forAsset: path), withExtension: nil)
     }
     state = PetOverlayState()
+    policy.active = false
     lastRender = nil
     next.setMethodCallHandler { [weak self, weak next] call, result in
       guard let self, let next, self.channel === next else {
@@ -211,45 +194,12 @@ final class IOSPetOverlay: NSObject {
     evaluate()
   }
 
-  func beginPhoneTask(id: Int, sessionID: String, line: String? = nil) {
-    let previous = policy.task?.id
-    guard policy.begin(id: id, sessionID: sessionID, line: line) else { return }
-    if previous != id {
-      manualAnimationPaused = false
-      if stopPromptTaskID != nil {
-        prompt?.dismiss(animated: false)
-        prompt = nil
-        stopPromptTaskID = nil
-        dismissPrompt = nil
-      }
-    }
-    evaluate()
-  }
-
-  func updatePhoneTask(id: Int, line: String?, progress: Double? = nil) {
-    policy.update(id: id, line: line, progress: progress)
-    renderNow(force: true)
-    emit()
-  }
-
-  func endPhoneTask(id: Int) {
-    guard policy.end(id: id) else { return }
-    if stopPromptTaskID == id {
-      prompt?.dismiss(animated: false)
-      prompt = nil
-      stopPromptTaskID = nil
-      dismissPrompt = nil
-    }
-    picture.setPaused(false)
-    // Immediate release unless the user separately selected alwaysShow.
-    evaluate()
-  }
-
   private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
     switch call.method {
     case "push":
       state = PetOverlayState(args)
+      policy.active = state.active
       evaluate()
       result(nil)
     case "status", "permissionStatus": result(statusSnapshot)
@@ -290,12 +240,6 @@ final class IOSPetOverlay: NSObject {
       evaluate()
       guard policy.hasDemand, isUsable, picture.inlineVisible else { result(false); return }
       result(picture.startFromUser())
-    case "reviewPausedTask":
-      guard inForeground else { return foregroundRequired(result) }
-      policy.requestRestore()
-      restoreConversation()
-      presentStopConfirmation()
-      result(statusSnapshot)
     default: result(FlutterMethodNotImplemented)
     }
   }
@@ -312,10 +256,10 @@ final class IOSPetOverlay: NSObject {
     let title = words(always ? "Always show the pet?" : "Enable the picture-in-picture pet?",
       always ? "始终显示宠物？" : "开启宠物画中画？")
     let message = always
-      ? words("The pet may keep its video and audio session active after phone control ends, allowing the local engine to continue while Picture in Picture is playing. iOS may interrupt it. This uses more battery; you can turn it off at any time.",
-          "手机操控任务结束后，宠物可以继续播放画中画，让本机引擎在画中画有效时继续运行。系统仍可能中断，会增加耗电；你随时可以关闭。")
-      : words("While a phone-control task is running, a visible pet video can continue in Picture in Picture when you leave DSH Go. iOS may interrupt it. This uses an audio session and may affect other audio. It stops when the task ends unless you separately choose Always show.",
-          "手机操控任务进行时，离开 DSH Go 后可以在画中画里继续显示宠物。系统仍可能中断。它会使用音频会话，可能影响其他音频；任务结束即收起，除非另行选择始终显示。")
+      ? words("The pet may keep its video and audio session active between conversations, allowing the local engine to continue while Picture in Picture is playing. iOS may interrupt it. This uses more battery; you can turn it off at any time.",
+          "对话结束后，宠物可以继续播放画中画，让本机引擎在画中画有效时继续运行。系统仍可能中断，会增加耗电；你随时可以关闭。")
+      : words("During an active conversation, a visible pet video can continue in Picture in Picture when you leave DSH Go. iOS may interrupt it. This uses an audio session and may affect other audio. It stops when the conversation becomes idle unless you separately choose Always show.",
+          "对话进行时，离开 DSH Go 后可以在画中画里继续显示宠物。系统仍可能中断。它会使用音频会话，可能影响其他音频；对话空闲后即收起，除非另行选择始终显示。")
     let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
     prompt = alert
     var answered = false
@@ -341,10 +285,6 @@ final class IOSPetOverlay: NSObject {
   }
 
   private func evaluate() {
-    // Keep the visible PiP running, but exclude its animated video and task
-    // text from system captures during phone control. Normal pet screenshots
-    // remain available after the task ends.
-    picture.sourceView.displayLayer.preventsCapture = policy.task != nil
     if policy.enabled, let id = state.packID, let renderer {
       do {
         _ = try renderer.load(packID: id)
@@ -365,7 +305,7 @@ final class IOSPetOverlay: NSObject {
     }
     attachVisibleSource()
     if inForeground && !picture.inlineVisible {
-      // Intentional for alwaysShow without an onscreen embedded host. Do not
+      // The source must be visible before PiP can be prepared. Do not
       // prepare from an invisible source or retain overlay_source_missing.
       stopDrawing()
       picture.stop()
@@ -373,7 +313,7 @@ final class IOSPetOverlay: NSObject {
       emit()
       return
     }
-    picture.setPaused(policy.paused || manualAnimationPaused)
+    picture.setPaused(manualAnimationPaused)
     renderNow(force: true)
     if inForeground {
       do { try picture.prepareInline() }
@@ -410,7 +350,7 @@ final class IOSPetOverlay: NSObject {
     timer?.invalidate(); timer = nil
     guard drawingAllowed, let renderer, let pack = renderer.pack else { return }
     let now = monotonicMilliseconds
-    let paused = policy.paused || manualAnimationPaused
+    let paused = manualAnimationPaused
     clock.setPaused(paused, now: now)
     var viewState = state
     viewState.reduceMotion = state.reduceMotion || UIAccessibility.isReduceMotionEnabled
@@ -419,8 +359,7 @@ final class IOSPetOverlay: NSObject {
     let dark = picture.sourceView.traitCollection.userInterfaceStyle == .dark
     let key = RenderKey(pack: pack.id, animation: frame.animation.name,
       cell: frame.animation.frames[frame.index].cell, size: state.size,
-      bubble: state.visibleBubble(at: wallClock), line: state.quiet ? nil : policy.task?.line,
-      progress: policy.task?.progress, paused: paused, dark: dark,
+      bubble: state.visibleBubble(at: wallClock), paused: paused, dark: dark,
       width: Int(outputSize.width), height: Int(outputSize.height))
     var next = paused ? nil : frame.nextMilliseconds
     if !state.quiet, let bubble = state.bubble, bubble.untilMilliseconds > wallClock {
@@ -429,8 +368,8 @@ final class IOSPetOverlay: NSObject {
     }
     if force || key != lastRender {
       do {
-        let image = try renderer.render(state: viewState, frame: frame, phoneTask: policy.task,
-          paused: policy.paused, nowMilliseconds: wallClock, size: outputSize, dark: dark)
+        let image = try renderer.render(state: viewState, frame: frame,
+          paused: manualAnimationPaused, nowMilliseconds: wallClock, size: outputSize, dark: dark)
         if try picture.enqueue(image) {
           lastRender = key
           backpressure = 0
@@ -454,12 +393,6 @@ final class IOSPetOverlay: NSObject {
     }
   }
 
-  private func pauseCurrentTask() {
-    guard let id = policy.requestPause() else { return }
-    onTaskPauseRequested?(id)
-    picture.setPaused(true)
-  }
-
   private func becameActive() {
     picture.retryAfterForeground()
     failure.recover(protectedDataAvailable: UIApplication.shared.isProtectedDataAvailable,
@@ -467,17 +400,13 @@ final class IOSPetOverlay: NSObject {
     if picture.active { picture.stop(keepInline: policy.hasDemand && isUsable) }
     evaluate()
     restoreConversation()
-    // Keep paused still permits a later foreground confirmation, independently
-    // of the one navigation request already consumed for this pause.
-    presentStopConfirmation()
   }
 
   private func recoverTransientFailure() {
     let recovered = failure.recover(protectedDataAvailable: UIApplication.shared.isProtectedDataAvailable,
       audioMayPrepare: picture.audioMayPrepare)
     if recovered || (policy.hasDemand && isUsable) {
-      // With no demand this only restores configuration readiness. If a task
-      // was paused, evaluate cannot clear that policy or confirm another action.
+      // With no demand this only restores configuration readiness.
       evaluate()
     } else {
       emit()
@@ -487,52 +416,9 @@ final class IOSPetOverlay: NSObject {
   private func restoreConversation() {
     // Consume before the external navigation callback, including reentrancy.
     guard policy.consumeRestore() else { return }
-    if let task = policy.task {
-      // Phone requests are owned by the local embedded engine; this is the
-      // verified owner session, not whichever chat happens to be visible.
-      SystemEntries.send(["kind": "chat", "host": "{\"kind\":\"local\",\"id\":\"local\"}",
-        "sessionId": task.sessionID])
-    } else if let target = state.target {
+    if let target = state.target {
       var entry = target.arguments; entry["kind"] = "chat"; SystemEntries.send(entry)
     }
-  }
-
-  private func presentStopConfirmation() {
-    guard inForeground, policy.needsStopConfirmation, let task = policy.task,
-      prompt == nil, let presenter = presenter(), presenter.presentedViewController == nil else { return }
-    let id = task.id
-    let alert = UIAlertController(title: words("Phone control paused", "手机操控已暂停"),
-      message: words("Choose whether to continue this task or stop it. Returning to DSH Go is not approval for another action.",
-        "请选择继续或停止本次任务。返回 DSH Go 不会批准新的操作。"), preferredStyle: .alert)
-    prompt = alert
-    stopPromptTaskID = id
-    let finish: () -> Bool = { [weak self, weak alert] in
-      guard let self, let alert, self.prompt === alert, self.stopPromptTaskID == id else { return false }
-      self.prompt = nil
-      self.stopPromptTaskID = nil
-      self.dismissPrompt = nil
-      return true
-    }
-    dismissPrompt = { _ = finish() }
-    alert.addAction(UIAlertAction(title: words("Keep paused", "保持暂停"), style: .cancel) { _ in _ = finish() })
-    alert.addAction(UIAlertAction(title: words("Continue", "继续"), style: .default) { [weak self] _ in
-      guard finish(), let self, self.inForeground, let resume = self.onTaskResumeConfirmed,
-        self.policy.confirmResume(id: id) else { return }
-      self.lastError = nil
-      self.picture.retryFromUser()
-      self.policy.snoozed = false
-      resume(id)
-      self.evaluate()
-    })
-    alert.addAction(UIAlertAction(title: words("Stop task", "停止任务"), style: .destructive) { [weak self] _ in
-      guard finish(), let self, self.inForeground, self.policy.mayConfirmStop(id: id) else { return }
-      self.policy.consumeRestore()
-      self.onTaskStopConfirmed?(id)
-      // The phone owner ends the exact task through endPhoneTask; a failed or
-      // stale callback cannot make us pretend its task has ended.
-      self.emit()
-    })
-    presenter.present(alert, animated: true)
   }
 
   private func attachVisibleSource() {
@@ -554,7 +440,7 @@ final class IOSPetOverlay: NSObject {
         detachSource()
         window.addSubview(source)
         source.translatesAutoresizingMaskIntoConstraints = false
-        // Task-only transitional preview, below the top bar. The final visible
+        // Visible pet preview, below the top bar. The final visible
         // status-card placement remains owned by mainline through attachSource.
         sourceConstraints = [source.widthAnchor.constraint(equalToConstant: 160),
           source.heightAnchor.constraint(equalToConstant: 106),
@@ -579,7 +465,6 @@ final class IOSPetOverlay: NSObject {
     let cancel = dismissPrompt
     dismissPrompt = nil
     prompt = nil
-    stopPromptTaskID = nil
     visible?.dismiss(animated: false)
     // Result callbacks can re-enter a method handler. Do not erase a new
     // prompt's cleanup hook after delivering the old prompt's result.
@@ -634,8 +519,6 @@ final class IOSPetOverlay: NSObject {
     let cell: Int
     let size: PetOverlaySize
     let bubble: String?
-    let line: String?
-    let progress: Double?
     let paused: Bool
     let dark: Bool
     let width: Int

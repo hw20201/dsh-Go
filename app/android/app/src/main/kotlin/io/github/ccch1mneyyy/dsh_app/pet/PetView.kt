@@ -87,45 +87,12 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
     private var fadeStart = 0L
     private val fadeOut = Paint()
     private val fadeIn = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
-    var companionGeometry: CompanionFloatGeometry? = null
-        private set
-    var companionBounds = FramePx(0, 0, 0, 0)
-        private set
-
-    fun setCompanion(view: View, geometry: CompanionFloatGeometry) {
-        companionGeometry = geometry
-        companionBounds = geometry.whole
-        sprites?.overlayFrames = geometry.frames(companionBounds)
-        anim = null
-        cell = -1
-        frame = sprites?.frames?.rest ?: geometry.whole
-        addView(view, LayoutParams(geometry.width, geometry.height))
-        requestLayout()
-        invalidate()
-    }
-
-    fun setCompanionBounds(box: FramePx) {
-        companionBounds = box
-        sprites?.overlayFrames = companionGeometry?.frames(box)
-        setFrame(FramePx(0, 0, box.width, box.height))
-        // Equal-sized boxes can still move within the fixed viewport.
-        requestLayout()
-    }
-
-    fun clearCompanion() {
-        if (companionGeometry == null) return
-        removeAllViews()
-        companionGeometry = null
-        sprites?.overlayFrames = null
-        setSprites(sprites)
-    }
-
     /** The window's frame now, around the rest frame's origin (see [PetFrames]). */
     var frame = FramePx(0, 0, 0, 0)
         private set
 
     /** The animation on screen (null before the first sheet arrives). */
-    val shown: PetAnimation? get() = if (companionGeometry == null) anim else null
+    val shown: PetAnimation? get() = anim
 
     /** The previous animation still drawn during a crossfade. */
     val fadingFrom: PetAnimation? get() = fromAnim
@@ -158,7 +125,6 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
      * returns false). Redraws only when the cell actually changes.
      */
     fun show(animation: PetAnimation, frameIndex: Int): Boolean {
-        if (companionGeometry != null) return false
         val s = sprites ?: return false
         if (s.sheet(animation) == null) return false
         val c = animation.frames.getOrNull(frameIndex)?.cell ?: return false
@@ -184,25 +150,12 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         setMeasuredDimension(frame.width, frame.height)
-        companionGeometry?.let { size ->
-            getChildAt(0)?.measure(
-                MeasureSpec.makeMeasureSpec(size.width, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(size.height, MeasureSpec.EXACTLY),
-            )
-        }
-    }
-
-    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-        val size = companionGeometry ?: return
-        val box = companionBounds
-        getChildAt(0)?.layout(-box.left, -box.top, size.width - box.left, size.height - box.top)
     }
 
     // Every gesture, including the initial DOWN, belongs to the existing native listener.
     override fun onInterceptTouchEvent(event: MotionEvent) = true
 
     override fun onDraw(canvas: Canvas) {
-        if (companionGeometry != null) return
         val s = sprites ?: return
         val a = anim ?: return
         if (cell < 0) return
@@ -320,17 +273,11 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
                     longPressed -> listener.onMenuEnd(event.rawX, event.rawY, false)
                     dragging -> listener.onDragEnd(velocity())
                     else -> {
-                        val size = companionGeometry
                         // Left and right halves split at the body's centre line (anchor.x), not the window's.
-                        val left = event.x + frame.left < if (size != null) width / 2f else
+                        val left = event.x + frame.left <
                             (sprites?.let { (it.pack.anchorX - it.window.x) * it.screenScale } ?: (width / 2f))
                         if (taps.second(event.downTime, event.eventTime, event.rawX, event.rawY)) listener.onTap(left)
-                        else if (size == null) listener.onPoke(left, 0.5f, 0.5f)
-                        else listener.onPoke(
-                            left,
-                            (event.x + companionBounds.left) / size.width,
-                            (event.y + companionBounds.top) / size.height,
-                        )
+                        else listener.onPoke(left, 0.5f, 0.5f)
                     }
                 }
                 reset()
@@ -373,7 +320,6 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
     }
 
     override fun onDetachedFromWindow() {
-        if (companionGeometry != null) listener.onShownChanged(false)
         cancelGesture()
         super.onDetachedFromWindow()
     }

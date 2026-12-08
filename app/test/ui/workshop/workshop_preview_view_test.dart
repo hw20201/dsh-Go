@@ -59,9 +59,10 @@ void main() {
     expect(tester.getSize(find.byType(WorkshopEntryAvatar)), const Size(64, 64));
   });
 
-  testWidgets('a companion with a cover: smoothed, filling the square, decoded no larger than shown', (tester) async {
-    final entry = workshopSamplePreviewEntry(kind: 'companion');
-    await _pump(tester, WorkshopEntryAvatar(entry));
+  testWidgets('a theme cover: smoothed, filling the square, decoded no larger than shown', (tester) async {
+    final entry = workshopSamplePreviewEntry();
+    await _pump(tester, WorkshopPreviewImage(uri: Uri.parse(_expectedUrl(entry)), kind: 'theme',
+      fallback: const SizedBox(), fit: BoxFit.cover, cacheExtent: 40));
 
     final image = tester.widget<Image>(find.byType(Image));
     final provider = image.image;

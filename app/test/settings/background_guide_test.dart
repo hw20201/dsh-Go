@@ -195,18 +195,18 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('a build that may ask for a long task says a turn tries to go on', (tester) async {
+    testWidgets('legacy long-task eligibility cannot change remote connection guidance', (tester) async {
       await pump(tester, _Notify(const NotifySystemStatus()), longTask: true);
-      expect(find.text(zh.harmonyBackgroundSubtitleLong), findsOneWidget);
-      expect(find.text(zh.harmonyBackgroundLocalLong), findsOneWidget);
+      expect(find.text(zh.pluginsRemoteAlertsRequirement), findsOneWidget);
+      expect(find.text(zh.harmonyBackgroundLocalLong), findsNothing);
       expect(find.text(zh.harmonyBackgroundSubtitle), findsNothing);
       expect(find.text(zh.harmonyBackgroundLocal), findsNothing);
     });
 
-    testWidgets('a store build keeps today\'s words', (tester) async {
+    testWidgets('a build without native protection explains remote background behavior', (tester) async {
       await pump(tester, _Notify(const NotifySystemStatus()));
-      expect(find.text(zh.harmonyBackgroundSubtitle), findsOneWidget);
-      expect(find.text(zh.harmonyBackgroundLocal), findsOneWidget);
+      expect(find.text(zh.pluginsRemoteAlertsRequirement), findsOneWidget);
+      expect(find.text(zh.harmonyBackgroundLocal), findsNothing);
       expect(find.text(zh.harmonyBackgroundLocalLong), findsNothing);
     });
 
@@ -218,16 +218,14 @@ void main() {
     testWidgets('says what happens: nothing about batteries or makers', (tester) async {
       await pump(tester, _Notify(const NotifySystemStatus()));
       for (final text in [
-        zh.harmonyBackgroundSubtitle,
-        zh.harmonyBackgroundLocal,
+        zh.pluginsRemoteAlertsRequirement,
         zh.harmonyBackgroundRemote,
         zh.harmonyBackgroundStay,
         zh.harmonyBackgroundUseRemote,
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      // A running turn may carry on under the system's short grant first.
-      expect(zh.harmonyBackgroundLocal, contains('短暂运行后'));
+      expect(find.text(zh.harmonyBackgroundLocal), findsNothing);
       expect(zh.harmonyPausedInBackground, contains('可能'));
       for (final text in [
         zh.pluginsSystemBatteryOptimization,
@@ -241,7 +239,7 @@ void main() {
 
     testWidgets('iOS suspends the same way: the same page', (tester) async {
       await pump(tester, _Notify(const NotifySystemStatus()), os: 'ios');
-      expect(find.text(zh.harmonyBackgroundSubtitle), findsOneWidget);
+      expect(find.text(zh.pluginsRemoteAlertsRequirement), findsOneWidget);
       expect(find.text(zh.pluginsSystemBatteryOptimization), findsNothing);
     });
 

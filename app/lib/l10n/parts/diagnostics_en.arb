@@ -41,8 +41,6 @@
   "systemImeFailed": "Capture failed or response was invalid",
   "systemImeEventCount": "Retained events",
   "systemImeCapturedAt": "Captured at",
-  "systemImePermissions": "Phone-control permissions (optional)",
-  "systemImePermissionsHint": "Optional—no need to enable a privileged channel just for diagnostics, and prior permissions don’t auto-approve this capture.",
   "systemImeClear": "Clear evidence and cancel capture",
   "systemImeMemory": "Stored in memory only (cleared on restart; new captures overwrite old ones). Included only when you manually ask AI to diagnose or export a ZIP; clearing doesn’t remove exported files."
 }

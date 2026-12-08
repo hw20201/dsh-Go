@@ -18,7 +18,7 @@ const baseFiles = {
   'runtime/ohos/process/index.mjs': 'export const process = true;',
   'runtime/ohos/process/sandbox.mjs': 'export const sandbox = true;',
   'runtime/ohos/lifecycle/index.mjs': 'export const lifecycle = true;',
-  'runtime/ohos/phone/index.mjs': 'export const phone = true;',
+  'runtime/ohos/net/fetch.mjs': 'export const networkFixture = true;',
   'runtime/ohos/capabilities/index.mjs': 'export const capabilities = true;',
   'runtime/bridge/dsh-go-bridge/lib/index.js': 'export function apply() {}',
   'runtime/ohos/process/child-process.mjs': 'export const childProcess = true;',

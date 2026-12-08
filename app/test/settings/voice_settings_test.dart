@@ -16,7 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../chat/support/composer_fakes.dart' show FakeVoiceBridge;
 import '../chat/support/harness.dart';
-import '../phone/support.dart' show FixedActiveHost, FixedHosts;
+import 'host_support.dart' show FixedActiveHost, FixedHosts;
 
 void main() {
   setUpAll(loadTestFonts);
@@ -128,25 +128,25 @@ void main() {
       expect(find.text(zh.harmonyVoiceLocalLine), findsNothing);
     });
 
-    testWidgets('朗读, 实时字幕 on the system recognizer and 通话 are there; DeepSeek and a cloud service still listen', (tester) async {
+    testWidgets('input preview and cloud recognizers remain without speech output settings', (tester) async {
       await page(tester, 'ohos', height: 4000);
-      expect(find.byKey(const ValueKey('speech-voice')), findsOneWidget);
-      expect(find.text(zh.speechLiveSection), findsOneWidget);
+      expect(find.byKey(const ValueKey('speech-voice')), findsNothing);
+      expect(find.text(zh.voiceLiveSection), findsOneWidget);
       expect(find.byKey(const ValueKey('live-system-card')), findsOneWidget);
       expect(find.byKey(const ValueKey('live-model-card')), findsNothing);
-      expect(find.text(zh.speechLiveSystemFooter), findsOneWidget);
-      expect(find.byKey(const ValueKey('speech-call-barge-in')), findsOneWidget);
-      expect(find.byKey(const ValueKey('speech-call-background')), findsOneWidget);
+      expect(find.text(zh.voiceLiveSystemFooter), findsOneWidget);
+      expect(find.byKey(const ValueKey('speech-call-barge-in')), findsNothing);
+      expect(find.byKey(const ValueKey('speech-call-background')), findsNothing);
       expect(find.byKey(const ValueKey('voice-mode-deepseek')), findsOneWidget);
       expect(find.byKey(const ValueKey('voice-mode-cloud')), findsOneWidget);
     });
 
-    testWidgets('on Android 朗读 and 通话 stay', (tester) async {
+    testWidgets('Android keeps streaming input previews and removes call and reading controls', (tester) async {
       await page(tester, 'android', height: 4000);
-      expect(find.byKey(const ValueKey('speech-voice')), findsOneWidget);
-      expect(find.text(zh.speechLiveSection), findsOneWidget);
-      expect(find.byKey(const ValueKey('speech-call-barge-in')), findsOneWidget);
-      expect(find.byKey(const ValueKey('speech-call-background')), findsOneWidget);
+      expect(find.byKey(const ValueKey('speech-voice')), findsNothing);
+      expect(find.text(zh.voiceLiveSection), findsOneWidget);
+      expect(find.byKey(const ValueKey('speech-call-barge-in')), findsNothing);
+      expect(find.byKey(const ValueKey('speech-call-background')), findsNothing);
     });
 
     test('a mode saved for a remote host is automatic on its own engine', () {
@@ -218,7 +218,7 @@ void main() {
       await card(tester, () async => SystemAsrReadiness.ready);
       await tester.pumpAndSettle();
       expect(find.text(zh.voiceModelReady), findsOneWidget);
-      expect(find.text(zh.speechLiveSystemReadyNote), findsOneWidget);
+      expect(find.text(zh.voiceLiveSystemReadyNote), findsOneWidget);
       expect(find.byKey(const ValueKey('live-system-retry')), findsNothing);
       expect(find.text(zh.voiceModelDownload), findsNothing);
     });
@@ -230,7 +230,7 @@ void main() {
         return SystemAsrReadiness.busy;
       });
       await tester.pumpAndSettle();
-      expect(find.text(zh.speechLiveSystemBusy), findsOneWidget);
+      expect(find.text(zh.voiceLiveSystemBusy), findsOneWidget);
       expect(asked, 1);
       await tester.tap(find.byKey(const ValueKey('live-system-retry')));
       await tester.pumpAndSettle();

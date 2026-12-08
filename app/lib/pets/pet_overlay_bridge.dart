@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../companion/companion_float.dart';
 import '../state/android_features.dart';
 import '../state/live_activity_state.dart';
 import '../state/notify_state.dart';
@@ -26,7 +25,6 @@ final petOverlayPushProvider = Provider<Future<void> Function(PetState state)>(
 /// change (equal states are not pushed twice). Failures are dropped: no
 /// native side in tests, or the overlay is off.
 final petOverlayBridgeProvider = Provider<void>((ref) {
-  ref.watch(companionFloatProvider.notifier);
   ref.watch(petOverlayActionBridgeProvider);
   // The status bar's live activity tells the same state in words.
   ref.watch(liveActivityBridgeProvider);
@@ -54,9 +52,11 @@ final petOverlayBridgeProvider = Provider<void>((ref) {
 });
 
 /// Keeps [petOverlayBridgeProvider] alive where it is mounted (the home
-/// shell, so the overlay is fed in both 原生 and 网页 modes). Draws nothing.
+/// route, below the Navigator so foreground voice fallback can open a dialog).
 class PetOverlayBridge extends ConsumerStatefulWidget {
-  const PetOverlayBridge({super.key});
+  const PetOverlayBridge({super.key, this.child, this.onConfigureVoice});
+  final Widget? child;
+  final Future<void> Function(BuildContext context)? onConfigureVoice;
   @override
   ConsumerState<PetOverlayBridge> createState() => _PetOverlayBridgeState();
 }
@@ -64,36 +64,41 @@ class PetOverlayBridge extends ConsumerStatefulWidget {
 class _PetOverlayBridgeState extends ConsumerState<PetOverlayBridge> {
   late final PetOverlayChannel _channel;
   bool _voiceOpen = false;
+  late final Future<String?> Function(String text) _fallback;
 
   @override
   void initState() {
     super.initState();
     _channel = ref.read(petOverlayChannelProvider);
-    _channel.voiceFallback = (text) async {
+    _fallback = (text) async {
       if (!mounted || _voiceOpen) return text;
       _voiceOpen = true;
       try {
         return await showAppDialog<String>(
               context: context,
               barrierDismissible: false,
-              builder: (_) => PetVoiceDialog(text: text),
+              builder: (_) => PetVoiceDialog(
+                text: text,
+                onConfigureVoice: widget.onConfigureVoice == null ? null : () => widget.onConfigureVoice!(context),
+              ),
             ) ??
             text;
       } finally {
         _voiceOpen = false;
       }
     };
+    _channel.voiceFallback = _fallback;
   }
 
   @override
   void dispose() {
-    _channel.voiceFallback = null;
+    if (identical(_channel.voiceFallback, _fallback)) _channel.voiceFallback = null;
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen<void>(petOverlayBridgeProvider, (_, _) {});
-    return const SizedBox.shrink();
+    return widget.child ?? const SizedBox.shrink();
   }
 }

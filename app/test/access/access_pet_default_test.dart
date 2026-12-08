@@ -10,7 +10,6 @@ import 'package:dsh_app/pets/pet_state.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/access_state.dart';
-import 'package:dsh_app/state/phone_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +17,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../performance/support.dart';
 import '../pets/overlay/fake_overlay_native.dart';
-import '../phone/support.dart';
 import '../shell/golden_harness.dart';
 import 'support.dart';
 
@@ -29,13 +27,14 @@ void main() {
 
   Future<ProviderContainer> container({Map<String, Object> prefs = const {}, DeviceTier tier = DeviceTier.low}) async {
     SharedPreferences.setMockInitialValues(prefs);
-    FakePhoneNative(status: phoneStatus()).install();
     pet = FakeOverlayNative(permission: 'granted')..install();
     final c = ProviderContainer(
       overrides: [
         settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
         localRuntimeProvider.overrideWith(
-          () => FakeRuntime(const LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: RuntimePhase.notInstalled))),
+          () => FakeRuntime(
+            const LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: RuntimePhase.notInstalled)),
+          ),
         ),
         accessDriverProvider.overrideWithValue(FakeAccessDriver(offPhone)),
         performanceChannelProvider.overrideWithValue(FakePerformanceChannel(Future.value(snapshot(tier)))),
@@ -46,7 +45,6 @@ void main() {
     c.read(petOverlayProvider);
     c.read(petPrefsProvider);
     await Future<void>.delayed(Duration.zero);
-    await c.read(phoneProvider.notifier).refreshStatus();
     return c;
   }
 

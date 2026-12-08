@@ -21,7 +21,7 @@ const baseFiles = {
   'runtime/ohos/process/index.mjs': 'fixture process',
   'runtime/ohos/process/sandbox.mjs': 'fixture sandbox',
   'runtime/ohos/lifecycle/index.mjs': 'fixture lifecycle',
-  'runtime/ohos/phone/index.mjs': 'fixture phone',
+  'runtime/ohos/net/fetch.mjs': 'fixture networking',
   'runtime/ohos/capabilities/index.mjs': 'fixture capabilities',
   'runtime/bridge/dsh-go-bridge/lib/index.js': 'fixture bridge',
   'runtime/ohos/process/child-process.mjs': 'fixture child-process',

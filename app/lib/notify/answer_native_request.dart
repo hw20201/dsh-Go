@@ -18,3 +18,21 @@ Future<bool> answerNativeRequest({
   }
   return true;
 }
+
+/// Answers a native approval only in the generation that displayed it.
+Future<bool> answerNativeApproval({
+  required DshClient client,
+  required MuxGeneration generation,
+  required ApprovalRequest request,
+  required ApprovalDecision decision,
+  required bool Function() current,
+}) async {
+  if (decision != ApprovalDecision.allowOnce && decision != ApprovalDecision.reject) return false;
+  return answerNativeRequest(
+    client: client,
+    generation: generation,
+    eventId: request.eventId,
+    outcome: {'kind': 'result', 'value': decision.wire},
+    current: current,
+  );
+}

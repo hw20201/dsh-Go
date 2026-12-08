@@ -30,7 +30,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../chat/support/harness.dart';
-import '../phone/support.dart' show FixedActiveHost;
+import '../settings/host_support.dart' show FixedActiveHost;
 import '../plugins/support/fake_plugin_host.dart';
 import '../shell/golden_harness.dart' show FakeRuntime, runningStatus;
 
@@ -561,6 +561,10 @@ void main() {
     group('goldens ($mode)', () {
       Future<void> golden(WidgetTester tester, String name, Widget page, {List<Override>? overrides}) async {
         await _pump(tester, page, brightness: brightness, overrides: overrides);
+        if (name == 'all_features') {
+          tester.view.physicalSize = const Size(780, 4800);
+          await pumpFrames(tester, 6);
+        }
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/${name}_$mode.png'));
       }
 

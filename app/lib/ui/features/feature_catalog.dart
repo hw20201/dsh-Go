@@ -10,15 +10,12 @@ import '../../l10n/l10n.dart';
 import '../../plugins/native/native_icons.dart';
 import '../../plugins/native/native_state.dart';
 import '../../plugins/seams/seams.dart';
-import '../../state/android_features.dart';
 import '../../state/plugins_state.dart';
 import '../common/feature_tile.dart';
 import '../agents/team_page.dart';
 import '../bots/bots_page.dart';
 import '../cordis/cordis_page.dart';
 import '../files/files_page.dart';
-import '../phone/phone_control_screen.dart';
-import '../phone/system_actions_page.dart';
 import '../plugins/plugin_detail_sheet.dart';
 import '../plugins/plugins_screen.dart';
 import '../plugins/seats/plugin_seat_page.dart';
@@ -88,6 +85,7 @@ class FeatureItem {
 
   /// [title] in [l10n]'s language (search matches both languages).
   String titleIn(L10n l10n) => _localizedTitle?.call(l10n) ?? _title;
+  String summaryIn(L10n l10n) => _localizedSummary?.call(l10n) ?? _summary;
   final IconData icon;
 
   /// The feature's own graphic ([FeatureTile]), for the nine headline features.
@@ -204,14 +202,6 @@ final featureSections = <FeatureSection>[
       native: (id) => SessionExportPage(sessionId: _session(id)),
     ),
     FeatureItem.localized(
-      id: 'jobs',
-      title: (l10n) => l10n.catalogJobs,
-      summary: (l10n) => l10n.catalogJobsSummary,
-      icon: AppIcons.jobs,
-      needsSession: true,
-      native: (id) => JobsPage(sessionId: _session(id)),
-    ),
-    FeatureItem.localized(
       id: 'plan-goal',
       title: (l10n) => l10n.catalogPlanGoal,
       summary: (l10n) => l10n.catalogPlanGoalSummary,
@@ -243,7 +233,43 @@ final featureSections = <FeatureSection>[
       icon: AppIcons.mention,
       action: _backToChat,
     ),
-  ]),
+    FeatureItem.localized(
+      id: 'voice-input',
+      title: (l10n) => l10n.catalogVoiceInput,
+      summary: (l10n) => l10n.catalogVoiceInputSummary,
+      icon: AppIcons.voice,
+      action: _backToChat,
+    ),
+    FeatureItem.localized(
+      id: 'search',
+      title: (l10n) => l10n.catalogSearch,
+      summary: (l10n) => l10n.catalogSearchSummary,
+      icon: AppIcons.search,
+      action: (context, ref, _) async {
+        final id = await showSessionSearch(context);
+        if (id != null && context.mounted) {
+          openSessionInChat(context, ref, id);
+        }
+      },
+    ),
+  ], id: 'work-session'),
+  FeatureSection.localized((l10n) => l10n.catalogHostsWorkspaces, [
+    FeatureItem.localized(
+      id: 'remote',
+      title: (l10n) => l10n.commonRemoteHost,
+      summary: (l10n) => l10n.catalogRemoteSummary,
+      icon: AppIcons.remoteHosts,
+      native: (_) => const RemoteScreen(),
+    ),
+    FeatureItem.localized(
+      id: 'workspaces',
+      title: (l10n) => l10n.catalogWorkspaces,
+      summary: (l10n) => l10n.catalogWorkspacesSummary,
+      icon: AppIcons.workspace,
+      tile: FeatureKind.workspace,
+      native: (_) => const WorkspacesPage(),
+    ),
+  ], id: 'hosts-workspaces'),
   FeatureSection.localized((l10n) => l10n.catalogAutomationSection, [
     FeatureItem.localized(
       id: 'schedules',
@@ -253,8 +279,30 @@ final featureSections = <FeatureSection>[
       tile: FeatureKind.automation,
       native: (_) => const SchedulesPage(),
     ),
-  ]),
-  FeatureSection.localized((l10n) => l10n.catalogPlugins, [
+    FeatureItem.localized(
+      id: 'jobs',
+      title: (l10n) => l10n.catalogJobs,
+      summary: (l10n) => l10n.catalogJobsSummary,
+      icon: AppIcons.jobs,
+      needsSession: true,
+      native: (id) => JobsPage(sessionId: _session(id)),
+    ),
+    FeatureItem.localized(
+      id: 'agent-team',
+      title: (l10n) => l10n.catalogAgentTeam,
+      summary: (l10n) => l10n.catalogAgentTeamSummary,
+      icon: AppIcons.team,
+      native: (id) => TeamPage(sessionId: id),
+    ),
+    FeatureItem.localized(
+      id: 'ds-bot',
+      title: (_) => 'DS Bot',
+      summary: (l10n) => l10n.catalogBotSummary,
+      icon: AppIcons.bot,
+      native: (_) => const BotsPage(),
+    ),
+  ], id: 'automation-team'),
+  FeatureSection.localized((l10n) => l10n.catalogExtensionsSection, [
     FeatureItem.localized(
       id: 'plugins',
       title: (l10n) => l10n.catalogPlugins,
@@ -271,34 +319,11 @@ final featureSections = <FeatureSection>[
       native: (id) => CordisPage(sessionId: id),
     ),
     FeatureItem.localized(
-      id: 'agent-team',
-      title: (l10n) => l10n.catalogAgentTeam,
-      summary: (l10n) => l10n.catalogAgentTeamSummary,
-      icon: AppIcons.team,
-      native: (id) => TeamPage(sessionId: id),
-    ),
-    FeatureItem.localized(
       id: 'cot-translation',
       title: (l10n) => l10n.catalogCotTranslation,
       summary: (l10n) => l10n.catalogCotTranslationSummary,
       icon: AppIcons.translate,
       action: (context, ref, _) => _bundleSheet(context, ref, cotTranslationBundle),
-    ),
-    FeatureItem.localized(
-      id: 'voice-input',
-      title: (l10n) => l10n.catalogVoiceInput,
-      summary: (l10n) => l10n.catalogVoiceInputSummary,
-      icon: AppIcons.voice,
-      action: _backToChat,
-    ),
-  ]),
-  FeatureSection.localized((l10n) => l10n.catalogCommunitySharingSection, [
-    FeatureItem.localized(
-      id: 'ds-bot',
-      title: (_) => 'DS Bot',
-      summary: (l10n) => l10n.catalogBotSummary,
-      icon: AppIcons.bot,
-      native: (_) => const BotsPage(),
     ),
     FeatureItem.localized(
       id: 'share-profile',
@@ -307,31 +332,7 @@ final featureSections = <FeatureSection>[
       icon: AppIcons.shareConfig,
       action: (context, ref, _) => showShareProfileSheet(context),
     ),
-  ]),
-  FeatureSection.localized((l10n) => l10n.catalogToolsSection, [
-    FeatureItem.localized(
-      id: 'search',
-      title: (l10n) => l10n.catalogSearch,
-      summary: (l10n) => l10n.catalogSearchSummary,
-      icon: AppIcons.search,
-      action: (context, ref, _) async {
-        final id = await showSessionSearch(context);
-        if (id != null && context.mounted) {
-          openSessionInChat(context, ref, id);
-        }
-      },
-    ),
-    FeatureItem.localized(
-      id: 'workspaces',
-      title: (l10n) => l10n.catalogWorkspaces,
-      summary: (l10n) => l10n.catalogWorkspacesSummary,
-      icon: AppIcons.workspace,
-      tile: FeatureKind.workspace,
-      native: (_) => const WorkspacesPage(),
-    ),
-  ]),
-  // The same pages as in 设置 (one home, one name), for people who look
-  // here first; 全部设置 follows them (AllFeaturesPage).
+  ], id: 'extensions'),
   FeatureSection.localized((l10n) => l10n.commonSettings, [
     FeatureItem.localized(
       id: 'models',
@@ -348,58 +349,16 @@ final featureSections = <FeatureSection>[
       icon: AppIcons.permissions,
       native: (id) => PermissionPage(sessionId: id),
     ),
-    FeatureItem.localized(
-      id: 'phone',
-      title: (l10n) => l10n.catalogPhoneControl,
-      summary: (l10n) => l10n.catalogPhoneControlSummary,
-      icon: AppIcons.phoneControl,
-      tile: FeatureKind.phone,
-      native: (_) => const PhoneControlScreen(),
-    ),
-    FeatureItem.localized(
-      id: 'remote',
-      title: (l10n) => l10n.commonRemoteHost,
-      summary: (l10n) => l10n.catalogRemoteSummary,
-      icon: AppIcons.remoteHosts,
-      native: (_) => const RemoteScreen(),
-    ),
   ], id: settingsFeatureSection),
 ];
 
-/// [featureSections] with HarmonyOS's own page where 手机操控 isn't there
-/// (androidSystemFeaturesProvider).
-final _sectionsWithoutAndroid = <FeatureSection>[
-  for (final section in featureSections)
-    section.items.any((item) => item.id == 'phone')
-        ? FeatureSection.localized(
-            section.titleIn,
-            [
-              for (final item in section.items)
-                if (item.id != 'phone')
-                  item
-                else
-                  FeatureItem.localized(
-                    id: 'system-actions',
-                    title: (l10n) => l10n.catalogSystemActions,
-                    summary: (l10n) => l10n.catalogSystemActionsSummary,
-                    icon: AppIcons.phoneControl,
-                    tile: FeatureKind.phone,
-                    native: (_) => const SystemActionsPage(),
-                  ),
-            ],
-            note: section.note,
-            id: section.id,
-          )
-        : section,
-];
-
 /// The section the host's plugin panels join.
-String get pluginFeatureSection => appL10n.catalogPlugins;
+String get pluginFeatureSection => appL10n.catalogExtensionsSection;
 
-/// 全部功能's sections, with an entry per plugin panel the host has (`main`)
-/// at the end of 插件. Exactly [featureSections] without one (on Android).
+/// 全部功能's sections, with the host's `main` plugin panels appended to
+/// the extensions section. Exactly [featureSections] when no panels are visible.
 final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref) {
-  final sections = ref.watch(androidSystemFeaturesProvider) ? featureSections : _sectionsWithoutAndroid;
+  final sections = featureSections;
   final plan = ref.watch(seatPlanProvider(const SeatRequest(slot: Slots.main, placement: SeatPlacement.page)));
   final items = plan.visible;
   if (items.isEmpty) return sections;
@@ -418,12 +377,7 @@ final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref)
   return [
     for (final section in sections)
       section.items.any((item) => item.id == 'plugins')
-          ? FeatureSection.localized(
-              (l10n) => l10n.catalogPlugins,
-              [...section.items, ...panels],
-              note: section.note,
-              id: section.id,
-            )
+          ? FeatureSection.localized(section.titleIn, [...section.items, ...panels], note: section.note, id: section.id)
           : section,
   ];
 });

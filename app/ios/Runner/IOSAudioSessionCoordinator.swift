@@ -6,11 +6,9 @@ struct IOSAudioSessionConfiguration: Equatable {
   let mode: AVAudioSession.Mode
   let options: AVAudioSession.CategoryOptions
 
-  // One configuration for both output clients, including a late PiP join.
-  // Joining or leaving must not reconfigure/deactivate already accepted speech.
+  // Shared output configuration for PiP and silent launch video.
   static let sharedOutput = Self(category: .playback, mode: .default, options: .mixWithOthers)
   static let recording = Self(category: .record, mode: .measurement, options: [])
-  static let call = Self(category: .playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker])
   static let media = Self(category: .playback, mode: .spokenAudio, options: [.duckOthers, .mixWithOthers])
   static let silentVideo = Self(category: .ambient, mode: .default, options: [])
 
@@ -35,27 +33,26 @@ protocol IOSAudioSessionBackend: AnyObject {
 }
 
 enum IOSAudioSessionRole: Equatable {
-  case pictureInPicture, companion, recording, call, nativeMedia, silentVideo
+  case pictureInPicture, recording, nativeMedia, silentVideo
 
   /// Only these roles produce audible output or own microphone input. Losing
   /// an old output route does not itself invalidate silent PiP/video members.
   fileprivate var stopsForRouteLoss: Bool {
     switch self {
-    case .companion, .recording, .call, .nativeMedia: return true
+    case .recording, .nativeMedia: return true
     case .pictureInPicture, .silentVideo: return false
     }
   }
   fileprivate var shared: Bool {
     switch self {
-    case .pictureInPicture, .companion, .silentVideo: return true
-    case .recording, .call, .nativeMedia: return false
+    case .pictureInPicture, .silentVideo: return true
+    case .recording, .nativeMedia: return false
     }
   }
   fileprivate var configuration: IOSAudioSessionConfiguration {
     switch self {
-    case .pictureInPicture, .companion: return .sharedOutput
+    case .pictureInPicture: return .sharedOutput
     case .recording: return .recording
-    case .call: return .call
     case .nativeMedia: return .media
     case .silentVideo: return .silentVideo
     }
@@ -68,15 +65,6 @@ enum IOSAudioSessionFailure: Error, Equatable {
 
 enum IOSAudioSessionRevocation: Equatable {
   case preempted, interrupted, mediaReset, routeLost, replaced
-
-  var companionCode: String {
-    switch self {
-    case .preempted, .replaced: return "audio-replaced"
-    case .interrupted: return "interrupted"
-    case .mediaReset: return "media-reset"
-    case .routeLost: return "route-lost"
-    }
-  }
 }
 
 /// A local cooperation protocol for every explicit App audio-session setter.
@@ -194,7 +182,7 @@ final class IOSAudioSessionCoordinator: NSObject, @unchecked Sendable {
     precondition(Thread.isMainThread)
     // A transition blocks new acquisitions, not a surviving member's use of
     // the still-owned tuple. In particular, route-loss callbacks must not make
-    // PiP appear briefly invalid while only companion speech is being retired.
+    // PiP appear briefly invalid while audible media is being retired.
     guard recovery.blocker == nil, let group,
       token.generation == group.generation, let member = group.members[token.member],
       group.installed == session.configuration else { return false }
@@ -346,7 +334,7 @@ final class IOSAudioSessionCoordinator: NSObject, @unchecked Sendable {
   /// A valid foreground Voice start/NativeMedia play entry, or native PiP
   /// confirmation, may pass true after its relevant guards. Voice's existing
   /// Dart automatic fallback also uses startRecorder: this flag is an entry
-  /// policy, not proof of a new physical tap. Companion speech, capabilities,
+  /// policy, not proof of a new physical tap. Capabilities,
   /// foreground return and notifications never pass true.
   func retry(userInitiated: Bool) {
     precondition(Thread.isMainThread)

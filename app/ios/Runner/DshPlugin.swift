@@ -8,8 +8,7 @@ import UserNotifications
 // The app's own platform channels on iOS. The Android side of each is under
 // android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/. A channel nobody
 // registers reaches Dart as MissingPluginException, which already means "not on
-// this platform": `dsh/runtime` (no local engine), `dsh/update`, `dsh/phone`,
-// `dsh/pet_overlay` and the rest stay that way until there is something to say.
+// this platform". The optional local engine and pet PiP register independently.
 
 final class DshPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
   private static var instance: DshPlugin?
@@ -40,8 +39,6 @@ final class DshPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
       MediaChannel(messenger: messenger),
       NotifyChannel(messenger: messenger),
       VoiceChannel(messenger: messenger),
-      IOSSpeechChannel(messenger: messenger),
-      IOSCompanionWidget(messenger: messenger),
       LauncherIconChannel(messenger: messenger),
       PerformanceChannel(messenger: messenger),
       FeelChannel(messenger: messenger),

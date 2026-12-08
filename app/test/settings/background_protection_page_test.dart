@@ -45,7 +45,7 @@ void main() {
     readFails = false;
     opens = true;
     update = (call) => actual;
-    messenger.setMockMethodCallHandler(channel, (call) async {
+    Future<Object?> handle(MethodCall call) async {
       calls.add(call);
       switch (call.method) {
         case 'backgroundProtection':
@@ -60,10 +60,16 @@ void main() {
         default:
           return null;
       }
-    });
+    }
+
+    messenger.setMockMethodCallHandler(channel, handle);
+    messenger.setMockMethodCallHandler(const MethodChannel('dsh/background'), handle);
   });
 
-  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  tearDown(() {
+    messenger.setMockMethodCallHandler(channel, null);
+    messenger.setMockMethodCallHandler(const MethodChannel('dsh/background'), null);
+  });
 
   Future<void> pump(WidgetTester tester, {String os = 'ios'}) async {
     usePhoneSurface(tester);
@@ -73,7 +79,9 @@ void main() {
         brightness: Brightness.light,
         overrides: [
           operatingSystemProvider.overrideWithValue(os),
-          runtimeBridgeProvider.overrideWithValue(RuntimeBridge()),
+          runtimeBridgeProvider.overrideWithValue(
+            RuntimeBridge(backgroundMethods: os == 'android' ? const MethodChannel('dsh/background') : channel),
+          ),
           localRuntimeProvider.overrideWith(() => runtime),
         ],
       ),
@@ -103,7 +111,7 @@ void main() {
       await pump(tester);
       expect(find.byType(SettingsSwitchTile), findsNothing);
       expect(find.byKey(status), findsNothing);
-      expect(find.text(l10n.harmonyBackgroundSubtitle), findsOneWidget);
+      expect(find.text(l10n.pluginsRemoteAlertsRequirement), findsOneWidget);
     });
   }
 
@@ -286,114 +294,20 @@ void main() {
       expect(find.byKey(status), findsNothing);
       expect(find.text(l10n.pluginsBackgroundDescription), findsOneWidget);
       expect(find.text(l10n.pluginsAllowHighPower), findsOneWidget);
-      expect(calls.where((call) => call.method == 'backgroundProtection'), hasLength(1));
+      expect(calls.where((call) => call.method == 'setBackgroundProtection'), isEmpty);
     });
 
-    testWidgets('supported hosts show separate off switches for local and remote protection', (tester) async {
-      actual = {'supported': true, 'locationAuthorization': 'notDetermined'};
+    testWidgets('legacy local settings cannot add local engine switches to remote protection', (tester) async {
+      actual = {'supported': true, 'audioEnabled': true, 'locationEnabled': true, 'locationActive': true};
       await pump(tester, os: 'android');
       expect(find.text(l10n.pluginsAllowHighPower), findsOneWidget);
-      expect(find.byType(SettingsSwitchTile), findsNWidgets(4));
-      expect(toggle(tester, remoteAudio).value, isFalse);
-      expect(toggle(tester, remoteLocation).value, isFalse);
-      expect(toggle(tester, audio).value, isFalse);
-      expect(toggle(tester, location).value, isFalse);
-      expect(find.text(l10n.backgroundProtectionOff), findsOneWidget);
-      expect(tester.widget<SettingsTile>(find.byKey(status)).onTap, isNull);
-
-      update = (call) => actual = {...actual!, 'audioEnabled': true};
-      await tester.tap(find.byKey(audio));
-      await tester.pumpAndSettle();
-      expect(calls.singleWhere((call) => call.method == 'setBackgroundProtection').arguments, {'audioEnabled': true});
-      expect(toggle(tester, audio).value, isTrue);
-      expect(toggle(tester, location).value, isFalse);
-      expect(find.text(l10n.backgroundProtectionReady), findsOneWidget);
-    });
-
-    testWidgets('denied location stays inactive and offers system settings without auto-opening', (tester) async {
-      actual = {'supported': true, 'locationAuthorization': 'notDetermined'};
-      final pending = Completer<Object?>();
-      update = (call) => pending.future;
-      await pump(tester, os: 'android');
-      await tester.tap(find.byKey(location));
-      await tester.pump();
-      expect(calls.singleWhere((call) => call.method == 'setBackgroundProtection').arguments, {
-        'locationEnabled': true,
-      });
-      expect(toggle(tester, location).value, isFalse);
-      expect(toggle(tester, location).onChanged, isNull);
-      actual = {...actual!, 'locationEnabled': true};
-      pending.complete(actual);
-      await tester.pumpAndSettle();
-      expect(toggle(tester, location).value, isTrue);
-      expect(find.text(l10n.androidBackgroundProtectionNeedsLocation), findsOneWidget);
-      expect(find.text(l10n.backgroundProtectionLocationActive), findsNothing);
-      expect(find.text(l10n.backgroundProtectionUpdateFailed), findsNothing);
-      expect(calls.where((call) => call.method == 'openBackgroundProtectionSettings'), isEmpty);
-
-      await tester.tap(find.text(l10n.backgroundProtectionStatus));
-      await tester.pumpAndSettle();
-      expect(calls.where((call) => call.method == 'openBackgroundProtectionSettings'), hasLength(1));
-      expect(find.text(l10n.androidBackgroundProtectionNeedsLocation), findsOneWidget);
-    });
-
-    testWidgets('reads Always access on resume and sends only the location preference when turned off', (tester) async {
-      actual = {
-        'supported': true,
-        'audioEnabled': true,
-        'audioActive': true,
-        'locationEnabled': true,
-        'locationAuthorization': 'authorizedWhenInUse',
-      };
-      await pump(tester, os: 'android');
-      expect(
-        find.text('${l10n.backgroundProtectionAudioActive} · ${l10n.androidBackgroundProtectionNeedsAlways}'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text(l10n.backgroundProtectionStatus));
-      await tester.pumpAndSettle();
-      expect(calls.where((call) => call.method == 'openBackgroundProtectionSettings'), hasLength(1));
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      actual = {...actual!, 'locationAuthorization': 'authorizedAlways', 'locationActive': true};
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpAndSettle();
-      expect(find.text(l10n.backgroundProtectionBothActive), findsOneWidget);
-      expect(tester.widget<SettingsTile>(find.byKey(status)).onTap, isNull);
-
-      update = (call) => actual = {...actual!, 'locationEnabled': false, 'locationActive': false};
-      await tester.tap(find.byKey(location));
-      await tester.pumpAndSettle();
-      expect(calls.singleWhere((call) => call.method == 'setBackgroundProtection').arguments, {
-        'locationEnabled': false,
-      });
-      expect(toggle(tester, audio).value, isTrue);
-      expect(toggle(tester, location).value, isFalse);
-      expect(find.text(l10n.backgroundProtectionAudioActive), findsOneWidget);
-    });
-
-    testWidgets('distinguishes disabled system location from other start errors', (tester) async {
-      actual = {
-        'supported': true,
-        'locationEnabled': true,
-        'locationAuthorization': 'authorizedWhenInUse',
-        'error': 'android_background_location_services_disabled',
-      };
-      await pump(tester, os: 'android');
-      expect(find.text(l10n.backgroundProtectionLocationServicesOff), findsOneWidget);
-      await tester.tap(find.text(l10n.backgroundProtectionStatus));
-      await tester.pumpAndSettle();
-      expect(calls.where((call) => call.method == 'openBackgroundProtectionSettings'), hasLength(1));
-
-      actual = {
-        ...actual!,
-        'locationAuthorization': 'authorizedAlways',
-        'error': 'android_background_location_unavailable',
-      };
-      runtime.changed();
-      await tester.pumpAndSettle();
-      expect(find.text(l10n.backgroundProtectionUnavailable), findsOneWidget);
-      expect(tester.widget<SettingsTile>(find.byKey(status)).onTap, isNull);
-      expect(find.text(l10n.backgroundProtectionLocationActive), findsNothing);
+      expect(find.byType(SettingsSwitchTile), findsNWidgets(2));
+      expect(find.byKey(remoteAudio), findsOneWidget);
+      expect(find.byKey(remoteLocation), findsOneWidget);
+      for (final key in [audio, location, task, status]) {
+        expect(find.byKey(key), findsNothing, reason: '$key');
+      }
+      expect(calls.where((call) => call.method == 'setBackgroundProtection'), isEmpty);
     });
   });
 

@@ -40,8 +40,8 @@ Uri? workshopPreviewUri(WidgetRef ref, WorkshopEntry entry) {
   };
 }
 
-/// The picture itself. Pixel pets are drawn with hard edges; a companion's
-/// cover is smoothed. While it loads, and if it cannot be had, [fallback]
+/// The picture itself. Pixel pets are drawn with hard edges; other
+/// covers are smoothed. While it loads, and if it cannot be had, [fallback]
 /// stays: a missing picture says nothing about the package.
 class WorkshopPreviewImage extends StatelessWidget {
   const WorkshopPreviewImage({

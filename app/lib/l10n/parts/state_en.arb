@@ -39,7 +39,6 @@
   "stateSizeCustom": "Custom",
   "statePetDone": "Done",
   "statePetFailed": "Something went wrong",
-  "statePhoneNotReady": "Phone control isn’t ready",
   "stateBackgroundRestricted": "Background network access is restricted",
   "stateBackgroundFinish": "Let chats finish in the background",
   "stateDeepSeekAccount": "DeepSeek account",

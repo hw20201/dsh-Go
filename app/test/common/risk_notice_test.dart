@@ -124,12 +124,12 @@ void main() {
   group('high: every time', () {
     testWidgets('no 不再提示; × and back say no, the main key yes, and it asks again', (tester) async {
       final store = MemoryRiskStore();
-      final bench = await _pump(tester, () => RiskNotices.phoneConfirmAlways, store: store);
+      final bench = await _pump(tester, () => RiskNotices.fullAccess, store: store);
 
       await bench.open();
-      expect(find.text('始终免确认？'), findsOneWidget);
-      expect(find.text('打开 App、点按、发送、删除都直接做，不再问你。'), findsOneWidget);
-      expect(find.descendant(of: _confirm, matching: find.text('始终免确认')), findsOneWidget);
+      expect(find.text('开启完全权限？'), findsOneWidget);
+      expect(find.text('AI 执行命令、改动文件前不再问你。'), findsOneWidget);
+      expect(find.descendant(of: _confirm, matching: find.text('开启完全权限')), findsOneWidget);
       expect(find.byType(Checkbox), findsNothing);
       // The danger colour, with its own text colour.
       final style = tester.widget<FilledButton>(_confirm).style!;
@@ -246,7 +246,7 @@ void main() {
       expect(find.byType(AskAiLink), findsNothing);
     });
 
-    testWidgets('never in 网页模式', (tester) async {
+    testWidgets('no help when unavailable', (tester) async {
       final bench = await _pump(
         tester,
         () => RiskNotices.fullAccess,
@@ -259,38 +259,23 @@ void main() {
     });
 
     testWidgets('every notice with a question has one', (tester) async {
-      final notices = [
-        RiskNotices.phoneConfirmAlways,
-        RiskNotices.appRule('支付宝', fromDeny: true),
-        RiskNotices.appRule('微信', fromDeny: false),
-        RiskNotices.fullAccess,
-        RiskNotices.phoneFiles,
-        RiskNotices.allowForChat,
-      ];
+      final notices = [RiskNotices.fullAccess, RiskNotices.allowForChat];
       for (final n in notices) {
         expect(n.ask, isNotNull, reason: n.id);
         expect(n.ask!.question, isNotEmpty);
       }
       expect(RiskNotices.autoReview.ask, isNull);
       expect(RiskNotices.petOverlay.ask, isNull);
-      expect(RiskNotices.rootChannel.ask, isNull);
       // High where a whole class of checks goes; medium where it is bounded.
       expect(
         {
-          for (final n in [...notices, RiskNotices.autoReview, RiskNotices.petOverlay, RiskNotices.rootChannel])
-            n.id: n.level,
+          for (final n in [...notices, RiskNotices.autoReview, RiskNotices.petOverlay]) n.id: n.level,
         },
         {
-          'phone.confirm-always': RiskLevel.high,
-          'phone.app-rule.allow': RiskLevel.high,
-          'phone.app-rule.skip-steps': RiskLevel.high,
           'permission.full-access': RiskLevel.high,
-          'settings.phone-files': RiskLevel.high,
           'chat.allow-for-chat': RiskLevel.medium,
           'permission.auto-review': RiskLevel.medium,
           'pets.overlay-permission': RiskLevel.medium,
-          // Only the root manager's own prompt comes next: said once.
-          'phone.root': RiskLevel.medium,
         },
       );
     });
@@ -304,7 +289,7 @@ void main() {
           testWidgets('$tier at $width wide, ${scale}x text: symmetric, nothing cut', (tester) async {
             final bench = await _pump(
               tester,
-              () => medium ? RiskNotices.allowForChat : RiskNotices.appRule('支付宝', fromDeny: true),
+              () => medium ? RiskNotices.allowForChat : RiskNotices.fullAccess,
               width: width,
               scale: scale,
             );
@@ -379,7 +364,7 @@ void main() {
           await tester.runAsync(loadTestFonts);
           final bench = await _pump(
             tester,
-            () => medium ? RiskNotices.allowForChat : RiskNotices.phoneConfirmAlways,
+            () => medium ? RiskNotices.allowForChat : RiskNotices.fullAccess,
             brightness: brightness,
           );
           await bench.open();
@@ -390,7 +375,7 @@ void main() {
 
     testWidgets('320 wide, 2x text (light)', (tester) async {
       await tester.runAsync(loadTestFonts);
-      final bench = await _pump(tester, () => RiskNotices.appRule('支付宝', fromDeny: true), width: 320, scale: 2);
+      final bench = await _pump(tester, () => RiskNotices.fullAccess, width: 320, scale: 2);
       await bench.open();
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/risk_notice_large_text_light.png'));
     });
@@ -400,9 +385,8 @@ void main() {
     AppLocale.use(AppLocale.en);
     addTearDown(() => AppLocale.use(AppLocale.zhCN));
     for (final notice in [
-      RiskNotices.phoneConfirmAlways,
-      RiskNotices.appRule('Alipay', fromDeny: false),
-      RiskNotices.phoneFiles,
+      RiskNotices.fullAccess,
+      RiskNotices.autoReview,
       RiskNotices.allowForChat,
       RiskNotices.petOverlay,
     ]) {

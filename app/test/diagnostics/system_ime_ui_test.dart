@@ -24,23 +24,29 @@ class _Channel extends DiagnosticsChannel {
   }
 
   @override
-  Future<void> cancelSystemIme() async { cancellations++; }
+  Future<void> cancelSystemIme() async {
+    cancellations++;
+  }
 }
 
 Future<void> _pump(WidgetTester tester, SystemImeDiagnostics diagnostics, {String os = 'android'}) async {
-  await tester.pumpWidget(goldenApp(
-    home: const Scaffold(body: SingleChildScrollView(child: SystemImeDiagnosticsSection())),
-    brightness: Brightness.light,
-    overrides: [
-      systemImeDiagnosticsProvider.overrideWithValue(diagnostics),
-      operatingSystemProvider.overrideWithValue(os),
-    ],
-  ));
+  await tester.pumpWidget(
+    goldenApp(
+      home: const Scaffold(body: SingleChildScrollView(child: SystemImeDiagnosticsSection())),
+      brightness: Brightness.light,
+      overrides: [
+        systemImeDiagnosticsProvider.overrideWithValue(diagnostics),
+        operatingSystemProvider.overrideWithValue(os),
+      ],
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('visiting never captures; explicit capture shows state/count and clear rejects late replies', (tester) async {
+  testWidgets('visiting never captures; explicit capture shows state/count and clear rejects late replies', (
+    tester,
+  ) async {
     final channel = _Channel();
     final diagnostics = SystemImeDiagnostics(channel);
     addTearDown(diagnostics.dispose);
@@ -123,7 +129,12 @@ void main() {
       await _pump(tester, diagnostics);
       await tester.tap(find.text(appL10n.systemImeCollect));
       await tester.pump();
-      for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused, AppLifecycleState.detached]) {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.detached,
+      ]) {
         tester.binding.handleAppLifecycleStateChanged(state);
         if (state == target) break;
       }
@@ -131,25 +142,25 @@ void main() {
       expect(channel.cancellations, greaterThanOrEqualTo(1));
       channel.requests.single.complete(systemImeEvidence());
       if (target == AppLifecycleState.paused) tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-      if (target != AppLifecycleState.detached) tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      if (target != AppLifecycleState.detached)
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(diagnostics.evidence, isNull);
     });
   }
 
-  testWidgets('unavailable gives an optional settings entry without opening or requesting permissions', (tester) async {
+  testWidgets('unavailable reports evidence without retired phone settings or permission requests', (tester) async {
     final channel = _Channel();
     final diagnostics = SystemImeDiagnostics(channel);
     addTearDown(diagnostics.dispose);
     await _pump(tester, diagnostics);
-    expect(find.text(appL10n.systemImePermissions), findsNothing);
+    expect(find.text('手机操控权限设置（可选）'), findsNothing);
     await tester.tap(find.text(appL10n.systemImeCollect));
     channel.requests.single.complete(systemImeEvidence(code: 'unavailable', count: 0));
     await tester.pump();
     expect(find.text(appL10n.systemImeUnavailable), findsOneWidget);
-    expect(find.text(appL10n.systemImePermissions), findsOneWidget);
-    expect(find.text(appL10n.systemImePermissionsHint), findsOneWidget);
+    expect(find.text('手机操控权限设置（可选）'), findsNothing);
     expect(find.text(appL10n.systemImeEvidenceLimits), findsOneWidget);
     expect(channel.requests, hasLength(1));
     expect(tester.takeException(), isNull);
@@ -167,7 +178,7 @@ void main() {
     channel.requests.single.complete(systemImeEvidence(code: 'unavailable', count: 0));
     await tester.pump();
     expect(find.text(appL10n.systemImeOhosUnavailable), findsOneWidget);
-    expect(find.text(appL10n.systemImePermissions), findsNothing);
+    expect(find.text('手机操控权限设置（可选）'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

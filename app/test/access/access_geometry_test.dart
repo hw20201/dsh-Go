@@ -6,7 +6,6 @@
 // in both languages, has nothing overflowing or cut short.
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/phone/phone_channel.dart';
 import 'package:dsh_app/state/access_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/onboarding_state.dart';
@@ -92,8 +91,6 @@ void _expectNothingCut(WidgetTester tester, String where) {
 
 Widget _walk(List<AccessItem> items) => AccessWalk(items: items, onDone: () {});
 
-final _restricted = readingsWith(offPhone, notifications: true, restricted: RestrictedSettingsState.guarded);
-
 void main() {
   setUpAll(loadTestFonts);
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -103,7 +100,7 @@ void main() {
       testWidgets('icon and checkbox 16 in from either edge, both centred on the row (×$scale)', (tester) async {
         await _pump(
           tester,
-          AccessPickPage(onPicked: (_, _) {}, onSkip: () {}),
+          AccessPickPage(onPicked: (_) {}, onSkip: () {}),
           FakeAccessDriver(offPhone),
           scale: scale,
         );
@@ -114,7 +111,11 @@ void main() {
           final icon = tester.getRect(find.descendant(of: row, matching: find.byType(SettingsLineIcon)));
           final check = tester.getRect(find.byKey(ValueKey('access-check-${feature.name}')));
           expect(icon.left - card.left, moreOrLessEquals(SettingsMetrics.inset, epsilon: 0.01), reason: feature.name);
-          expect(card.right - check.right, moreOrLessEquals(SettingsMetrics.inset, epsilon: 0.01), reason: feature.name);
+          expect(
+            card.right - check.right,
+            moreOrLessEquals(SettingsMetrics.inset, epsilon: 0.01),
+            reason: feature.name,
+          );
           expect(icon.center.dy, moreOrLessEquals(rowRect.center.dy, epsilon: 0.01), reason: feature.name);
           expect(check.center.dy, moreOrLessEquals(rowRect.center.dy, epsilon: 0.01), reason: feature.name);
         }
@@ -147,7 +148,9 @@ void main() {
     });
 
     testWidgets('two quiet ways on: equal halves, mirrored under the main key', (tester) async {
-      await _pump(tester, _walk([AccessItem.accessibility]), FakeAccessDriver(_restricted));
+      await _pump(tester, _walk([AccessItem.overlay]), FakeAccessDriver(offPhone));
+      await tester.tap(find.byKey(const ValueKey('access-primary')));
+      await awayAndBack(tester);
       final primary = tester.getRect(find.byKey(const ValueKey('access-primary')));
       final a = tester.getRect(find.byKey(const ValueKey('access-secondary-0')));
       final b = tester.getRect(find.byKey(const ValueKey('access-secondary-1')));
@@ -159,26 +162,8 @@ void main() {
       expect(a.left, moreOrLessEquals(390 - b.right, epsilon: 0.01));
     });
 
-    testWidgets('the restricted steps: marks in one column, the card centred', (tester) async {
-      await _pump(tester, _walk([AccessItem.accessibility]), FakeAccessDriver(_restricted));
-      final card = tester.getRect(find.byKey(const ValueKey('access-restricted')));
-      expect(card.left, moreOrLessEquals(390 - card.right, epsilon: 0.01));
-      for (var i = 1; i <= 3; i++) {
-        final mark = tester.getRect(
-          find.descendant(of: find.byKey(ValueKey('access-step-mark-$i')), matching: find.byType(DecoratedBox)).first,
-        );
-        expect(mark.left - card.left, moreOrLessEquals(16, epsilon: 0.01), reason: '$i');
-        expect(mark.width, moreOrLessEquals(22, epsilon: 0.01), reason: '$i');
-        expect(mark.height, moreOrLessEquals(22, epsilon: 0.01), reason: '$i');
-      }
-    });
-
     testWidgets('the status line keeps its room: the keys don\'t move when it appears', (tester) async {
-      await _pump(
-        tester,
-        _walk([AccessItem.battery]),
-        FakeAccessDriver(offPhone, answer: (_, r) => r),
-      );
+      await _pump(tester, _walk([AccessItem.battery]), FakeAccessDriver(offPhone, answer: (_, r) => r));
       final before = tester.getRect(find.byKey(const ValueKey('access-primary')));
       await tester.tap(find.byKey(const ValueKey('access-primary')));
       for (var i = 0; i < 6; i++) {
@@ -196,12 +181,12 @@ void main() {
   group('320 dp, large text: nothing overflows or is cut', () {
     final screens = <String, (Widget Function(), AccessReadings, Future<void> Function(WidgetTester)?)>{
       'pick, on mobile data': (
-        () => AccessPickPage(onPicked: (_, _) {}, onSkip: () {}),
+        () => AccessPickPage(onPicked: (_) {}, onSkip: () {}),
         readingsWith(offPhone, metered: true),
         null,
       ),
       'a maker\'s switch, back from it': (
-        () => _walk([AccessItem.vendorBackground, AccessItem.autostart, AccessItem.popup]),
+        () => _walk([AccessItem.vendorBackground, AccessItem.autostart]),
         offPhone,
         (tester) async {
           await tester.ensureVisible(find.byKey(const ValueKey('access-primary')));
@@ -209,7 +194,7 @@ void main() {
           await awayAndBack(tester);
         },
       ),
-      'restricted': (() => _walk([AccessItem.accessibility]), _restricted, null),
+      'overlay': (() => _walk([AccessItem.overlay]), offPhone, null),
       'summary': (
         () => AccessSummaryPage(items: accessWalk(AccessFeature.values, 'vivo'), onDone: () {}),
         readingsWith(offPhone, mic: true, notifications: true),

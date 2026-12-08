@@ -1,39 +1,25 @@
 // The ＋ panel (settings-ia §4.4, media-generation §4.2): tiles equal and 8
 // apart, 16 from the sides, the 本对话 card lined up with them; 权限 goes
-// through `/permission`, 计划模式 through `/plan` and `/plan off`, 确认方式
-// through `setPolicies`; and the permission pill on the composer's edge.
+// through `/permission`, 计划模式 through `/plan` and `/plan off`,
+// and the permission pill on the composer's edge.
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/features_state.dart';
 import 'package:dsh_app/state/risk_notice_store.dart';
 import 'package:dsh_app/state/session_modes.dart';
-import 'package:dsh_app/state/system_actions_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/widgets/permission_pill.dart';
 import 'package:dsh_app/ui/chat/widgets/plus_panel.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
-import 'package:dsh_app/ui/phone/system_actions_page.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
-import '../phone/support.dart';
 import 'support/harness.dart';
-
-final _zh = lookupL10n(AppLocale.zhCN);
-
-class _Actions extends SystemActionsController {
-  _Actions(this.enabled);
-  final bool enabled;
-
-  @override
-  SystemActionsState build() => SystemActionsState(loaded: true, enabled: enabled);
-}
 
 class _NoRiskStore implements RiskNoticeStore {
   @override
@@ -239,57 +225,6 @@ void main() {
     });
   });
 
-  group('系统操作', () {
-    List<Override> on(String os, {required bool enabled}) => [
-      operatingSystemProvider.overrideWithValue(os),
-      systemActionsProvider.overrideWith(() => _Actions(enabled)),
-    ];
-
-    testWidgets('on HarmonyOS while it is on: follows the permissions, and the row opens its page', (tester) async {
-      await _openPanel(tester, more: on('ohos', enabled: true));
-      expect(find.text(_zh.systemActionsTitle), findsOneWidget);
-      expect(find.text(_zh.systemActionsConfirmValue), findsOneWidget);
-      await tester.tap(find.text(_zh.systemActionsConfirmTitle));
-      await pumpFrames(tester);
-      expect(find.byType(SystemActionsPage), findsOneWidget);
-    });
-
-    testWidgets('hidden while it is off', (tester) async {
-      await _openPanel(tester, more: on('ohos', enabled: false));
-      expect(find.text(_zh.systemActionsTitle), findsNothing);
-    });
-
-    testWidgets('never on Android', (tester) async {
-      await _openPanel(tester, more: on('android', enabled: true));
-      expect(find.text(_zh.systemActionsTitle), findsNothing);
-    });
-  });
-
-  group('手机操控', () {
-    testWidgets('hidden while phone control is off', (tester) async {
-      FakePhoneNative(status: phoneStatus(enabled: false)).install();
-      await _openPanel(tester);
-      expect(find.text('确认方式'), findsNothing);
-    });
-
-    testWidgets('确认方式 picks a mode through setPolicies', (tester) async {
-      final native = FakePhoneNative(status: phoneStatus(enabled: true))..install();
-      await _openPanel(tester);
-      await tester.pumpAndSettle();
-      expect(find.text('确认方式'), findsOneWidget);
-      expect(find.text('每次都询问'), findsOneWidget);
-      // The two cards line up with each other.
-      expect(_card(tester, index: 1).left, _card(tester).left);
-      expect(_card(tester, index: 1).right, _card(tester).right);
-      await tester.tap(find.text('确认方式'));
-      await pumpFrames(tester);
-      await tester.tap(find.text('本任务免确认'));
-      await pumpFrames(tester);
-      final call = native.callsOf('setPolicies').single;
-      expect((call.arguments as Map)['confirmMode'], 'task');
-    });
-  });
-
   group('permission pill', () {
     Future<ChatHarness> pumpChat(WidgetTester tester, SessionModes modes, {double scale = 1}) async {
       usePhoneView(tester);
@@ -349,7 +284,11 @@ void main() {
 
     testWidgets('自动允许中 wins while this client allows everything', (tester) async {
       usePhoneView(tester);
-      final harness = ChatHarness(newChatCatalogs: true, session: 's1', states: {'s1': const ChatState(loading: false, autoApprove: true)});
+      final harness = ChatHarness(
+        newChatCatalogs: true,
+        session: 's1',
+        states: {'s1': const ChatState(loading: false, autoApprove: true)},
+      );
       await tester.pumpWidget(
         testApp(
           const ChatScreen(),
@@ -373,15 +312,13 @@ void goldens() {
   group('goldens', () {
     for (final brightness in Brightness.values) {
       final suffix = brightness.name;
-      testWidgets('panel with 生成, 本对话 and 手机操控 ($suffix)', (tester) async {
-        FakePhoneNative(status: phoneStatus(enabled: true)).install();
+      testWidgets('panel with 生成 and 本对话 ($suffix)', (tester) async {
         await _openPanel(tester, generate: true, brightness: brightness);
         await tester.pumpAndSettle();
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/plus_panel_$suffix.png'));
       });
 
       testWidgets('panel at 320 ×1.3 ($suffix)', (tester) async {
-        FakePhoneNative(status: phoneStatus(enabled: false)).install();
         await _openPanel(tester, generate: true, width: 320, scale: 1.3, brightness: brightness);
         await tester.pumpAndSettle();
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/plus_panel_320_$suffix.png'));

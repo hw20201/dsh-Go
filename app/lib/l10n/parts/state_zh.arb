@@ -39,7 +39,6 @@
   "stateSizeCustom": "自定义",
   "statePetDone": "做完了",
   "statePetFailed": "出错了",
-  "statePhoneNotReady": "手机操控模块未就绪",
   "stateBackgroundRestricted": "后台联网被系统限制",
   "stateBackgroundFinish": "让对话在后台也能跑完",
   "stateDeepSeekAccount": "DeepSeek 账号",

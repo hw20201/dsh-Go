@@ -1,5 +1,5 @@
 {
-  "voiceSettingsTitle": "语音",
+  "voiceSettingsTitle": "语音输入",
   "voiceModeAuto": "自动",
   "voiceModeSystem": "系统",
   "voiceModeEngine": "语音模型",
@@ -145,5 +145,43 @@
   "voiceCloudSection": "云端识别服务",
   "voiceCloudFooter": "录音会发给这个服务识别。Key 只存在这台手机上。",
   "voiceCloudBaseHelper": "填到 /v1 为止，App 会请求 …/audio/transcriptions",
-  "voiceCloudModelHelper": "例如 whisper-1、FunAudioLLM/SenseVoiceSmall"
+  "voiceCloudModelHelper": "例如 whisper-1、FunAudioLLM/SenseVoiceSmall",
+  "voiceCloudBaseLabel": "接口地址",
+  "voiceCloudModelLabel": "识别模型",
+  "voiceLiveSection": "输入实时预览",
+  "voiceLiveName": "流式识别模型",
+  "voiceLiveSystemName": "系统流式识别",
+  "voiceLiveSystemReadyNote": "由系统提供，语音输入时显示识别中的文字，无需下载模型",
+  "voiceLiveSystemBusy": "使用中",
+  "voiceLiveSystemBusyNote": "语音输入或另一项识别正在使用，用完后点重试",
+  "voiceLiveSystemFailedNote": "这台设备暂时无法使用系统识别：{reason}",
+  "voiceLiveSystemFooter": "输入预览由系统在本机识别。最终转写仍使用上方所选方式，选择云端时会上传录音。",
+  "voiceLiveAbsentNote": "下载约 {mb}，在手机上边说边显示文字",
+  "voiceLiveReadyNote": "已占用 {mb}，语音输入时自动使用",
+  "voiceLiveBlocked": "已停用",
+  "voiceLiveBlockedNote": "流式识别运行异常，输入预览已停用，不影响最终转写。可删除后重新下载。",
+  "voiceLiveFooter": "输入预览在手机上运行。最终转写仍使用上方所选方式，选择云端时会上传录音。",
+  "voiceLiveDeleteTitle": "删除流式识别模型？",
+  "voiceLiveDeleteBody": "删除后语音输入不再显示实时预览，最终转写仍可使用，随时可以重新下载。",
+  "@voiceLiveSystemFailedNote": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@voiceLiveAbsentNote": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "@voiceLiveReadyNote": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  }
 }

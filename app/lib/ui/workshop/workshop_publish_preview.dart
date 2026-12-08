@@ -1,8 +1,7 @@
 // The picture a submission shows in the workshop, on the 投稿 form.
 //
 // A pixel pet's is cut by the workshop from the first frame of its idle
-// animation, so the form only asks whether to have one. A companion's is a
-// PNG the person picks. Either way the choice is handed to the state layer
+// animation, so the form only asks whether to have one. The choice is handed to the state layer
 // at once (setPreview): it drops the packed result and takes the rights tick
 // back, because the picture is part of what is sent. The form's text is not
 // touched by it.
@@ -11,16 +10,13 @@
 // copy just to draw the thumbnail ([WorkshopCover]); that copy is only shown
 // while it is the one the state layer has.
 
-import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
-import '../../state/attachments.dart' show formatBytes;
 import '../../state/workshop_auth_state.dart';
 import '../../state/workshop_publish_sources.dart';
 import '../../state/workshop_publish_state.dart';
@@ -36,25 +32,6 @@ import 'workshop_publish_text.dart';
 /// A cover the person picked: what the state layer was given, and the same
 /// bytes for the thumbnail.
 typedef WorkshopCover = ({WorkshopPreviewInput input, Uint8List bytes});
-
-/// Lets the person pick a PNG and reads it. Null when they closed the picker.
-/// A file over the workshop's limit is refused before it is read
-/// (`workshop_preview_size`), and reading stops as soon as it turns out to be
-/// over when the picker could not say how large it is.
-final workshopCoverPickerProvider = Provider<Future<Uint8List?> Function()>(
-  (ref) => () async {
-    final picked = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['png']);
-    if (picked == null) return null;
-    final length = await picked.length();
-    if (length != null && length > workshopPreviewBytes) throw const WorkshopException('workshop_preview_size');
-    final bytes = BytesBuilder(copy: false);
-    await for (final chunk in picked.readAsByteStream()) {
-      bytes.add(chunk);
-      if (bytes.length > workshopPreviewBytes) throw const WorkshopException('workshop_preview_size');
-    }
-    return bytes.takeBytes();
-  },
-);
 
 /// Whether this workshop takes a picture with a submission of [kind].
 bool workshopTakesPreview(WorkshopAccessState access, String kind) =>
@@ -115,7 +92,7 @@ class WorkshopCoverThumb extends StatelessWidget {
   }
 }
 
-/// The form's 「预览图」 (a pet) or 「封面」 (a companion) group. Absent when
+/// The form's 「预览图」 group for a pet. Absent when
 /// the workshop takes no picture for this kind — unless one is already set,
 /// which must stay removable.
 class WorkshopPublishPreviewGroup extends ConsumerStatefulWidget {
@@ -142,42 +119,6 @@ class WorkshopPublishPreviewGroup extends ConsumerStatefulWidget {
 }
 
 class _WorkshopPublishPreviewGroupState extends ConsumerState<WorkshopPublishPreviewGroup> {
-  /// Why the last picked file was not taken, as a stable code ('' when it
-  /// could not be read at all).
-  String? _problem;
-  bool _picking = false;
-
-  Future<void> _choose() async {
-    if (_picking) return;
-    _picking = true;
-    WorkshopCover? cover;
-    String? problem;
-    try {
-      final bytes = await ref.read(workshopCoverPickerProvider)();
-      if (bytes != null) cover = (input: WorkshopPreviewInput.companionPng(bytes), bytes: bytes);
-    } on WorkshopException catch (error) {
-      problem = error.code;
-    } on Object {
-      problem = '';
-    } finally {
-      _picking = false;
-    }
-    if (!mounted) return;
-    if (cover == null) {
-      // Closed without picking: what was said before still stands.
-      if (problem != null) setState(() => _problem = problem);
-      return;
-    }
-    setState(() => _problem = null);
-    if (workshopPublishSetPreview(context, ref, cover.input)) widget.onCover(cover);
-  }
-
-  void _remove() {
-    if (!workshopPublishSetPreview(context, ref, null)) return;
-    setState(() => _problem = null);
-    widget.onCover(null);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -188,7 +129,6 @@ class _WorkshopPublishPreviewGroupState extends ConsumerState<WorkshopPublishPre
     }
     return switch (source.kind) {
       'pet' => _pet(l10n, preview != null),
-      'companion' => _companion(l10n, preview),
       _ => const SizedBox.shrink(),
     };
   }
@@ -216,79 +156,6 @@ class _WorkshopPublishPreviewGroupState extends ConsumerState<WorkshopPublishPre
     );
   }
 
-  Widget _companion(L10n l10n, WorkshopPreviewInput? preview) {
-    final theme = Theme.of(context);
-    final colors = DshColors.of(context);
-    final problem = _problem == null ? null : workshopCoverProblemText(l10n, _problem!);
-    final line = problem ?? (preview == null ? l10n.workshopPublishCoverHelper : null);
-    final action = TextButton.styleFrom(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      minimumSize: const Size(44, 36),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
-    );
-    return SettingsSection(
-      title: l10n.workshopPublishSectionCover,
-      footer: line == null
-          ? null
-          : Semantics(
-              liveRegion: problem != null,
-              child: Text(line, style: problem == null ? null : TextStyle(color: colors.danger)),
-            ),
-      children: [
-        if (preview == null)
-          ListPageRow(
-            key: const ValueKey('workshop-publish-cover-pick'),
-            icon: AppIcons.addImage,
-            title: l10n.workshopPublishCoverPick,
-            titleMaxLines: 2,
-            onTap: widget.enabled ? () => unawaited(_choose()) : null,
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ListPageRow.horizontal, 10, 8, 10),
-            child: Row(
-              children: [
-                WorkshopCoverThumb(bytes: widget.cover?.bytes),
-                const SizedBox(width: ListPageRow.gap - 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          '${preview.width}×${preview.height} · ${formatBytes(preview.size ?? 0)}',
-                          style: AppType.tabular(
-                            theme.textTheme.bodyMedium!.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Wrap(
-                        children: [
-                          TextButton(
-                            style: action,
-                            onPressed: widget.enabled ? () => unawaited(_choose()) : null,
-                            child: Text(l10n.workshopPublishCoverReplace),
-                          ),
-                          TextButton(
-                            style: action,
-                            onPressed: widget.enabled ? _remove : null,
-                            child: Text(l10n.workshopPublishCoverRemove),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
 }
 
 /// The packed result's 「预览图」 row: what picture, if any, will be public

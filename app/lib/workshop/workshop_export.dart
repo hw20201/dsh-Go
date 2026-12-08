@@ -24,8 +24,8 @@ Future<File> workshopExportTarget(File destination) async {
 
 Future<void> _exportTail = Future<void>.value();
 
-/// Pet and companion export call this on the owning App isolate, before
-/// compute starts. One queue covers both kinds and all destinations, including
+/// Package exports call this on the owning App isolate, before compute
+/// starts. One queue covers all kinds and destinations, including
 /// different spellings that the filesystem treats as the same target. Distinct
 /// targets also wait; this is not a cross-isolate or cross-process lock.
 /// The writer must only produce its staging file, not await another export.

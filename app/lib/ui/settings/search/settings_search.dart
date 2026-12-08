@@ -168,7 +168,7 @@ class SettingsSearchIndex {
           item: item,
           section: section,
           langs: [
-            for (final l in [zh, en]) _Words(item.titleIn(l), const [], section.titleIn(l)),
+            for (final l in [zh, en]) _Words(item.titleIn(l), [item.summaryIn(l)], section.titleIn(l)),
           ],
         ));
       }

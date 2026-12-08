@@ -1,5 +1,5 @@
-// DeepSeek's speech API (api-docs.deepseek.com/zh-cn/guides/tts, …/asr):
-// text to 24 kHz PCM16 mono, and a recording (WAV, ≤120 s, ≤8 MiB) to text.
+// DeepSeek's recognizer (api-docs.deepseek.com/zh-cn/guides/asr):
+// a recording (WAV, ≤120 s, ≤8 MiB) to text.
 //
 // Who pays decides the way there. The signed-in DeepSeek account's token never
 // leaves the engine, so those requests go through the bridge
@@ -9,8 +9,6 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
-import 'dart:typed_data' show BytesBuilder;
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/foundation.dart';
@@ -20,14 +18,6 @@ import 'package:http/http.dart' as http;
 import '../state/account_state.dart';
 import '../state/connection_state.dart';
 import '../state/settings_state.dart';
-
-part 'ohos_deepseek_speech.dart';
-
-/// PCM from DeepSeek's TTS: 24 kHz, 16-bit little-endian, mono.
-const deepSeekTtsRate = 24000;
-
-/// The voices DeepSeek offers (海星 female, the default; 暗潮 male).
-const deepSeekVoices = ['stella', 'tide'];
 
 /// The longest recording the recognizer takes, less a margin.
 const deepSeekAsrMaxSeconds = 118;
@@ -84,10 +74,6 @@ enum DeepSeekSpeechRoute { account, apiKey, hostKey }
 abstract class DeepSeekSpeech {
   DeepSeekSpeechRoute get route;
 
-  /// [text] read aloud in [voice]: PCM as it is synthesized. A stream that
-  /// ends early (the service failed midway) throws [DeepSeekSpeechError].
-  Stream<Uint8List> synthesize(String text, {String voice = 'stella'});
-
   /// What was said in [wav].
   Future<String> transcribe(Uint8List wav);
 
@@ -127,23 +113,6 @@ DeepSeekSpeechFailure _bridgeFailure(int status, List<int> body, {required bool 
   return _failureOf(status, account: account);
 }
 
-// Failure diagnostics are bounded separately from the successful PCM stream.
-Future<Uint8List> _speechErrorBody(Stream<List<int>> body) async {
-  const limit = 4096;
-  final bytes = BytesBuilder(copy: false);
-  final reader = StreamIterator<List<int>>(body);
-  try {
-    while (bytes.length < limit && await reader.moveNext().timeout(const Duration(seconds: 20))) {
-      final chunk = reader.current;
-      final room = limit - bytes.length;
-      bytes.add(chunk.length <= room ? chunk : chunk.sublist(0, room));
-    }
-    return bytes.takeBytes();
-  } finally {
-    await reader.cancel();
-  }
-}
-
 /// The message in an error body (`{"error":{"message"}}` or plain text), short.
 String _detail(List<int> body) {
   final text = utf8.decode(body.take(400).toList(), allowMalformed: true).trim();
@@ -171,15 +140,6 @@ String _textOf(List<int> body) {
   throw const DeepSeekSpeechError(DeepSeekSpeechFailure.protocol, 'no text');
 }
 
-String _ttsBody(String text, String voice) => jsonEncode({
-  'text': text,
-  'voice_id': deepSeekVoices.contains(voice) ? voice : deepSeekVoices.first,
-  'format': 'pcm',
-  'filter_markdown': true,
-});
-
-/// Straight to api.deepseek.com with the key from 设置. TTS audio streams in
-/// as it is made.
 class DirectDeepSeekSpeech implements DeepSeekSpeech {
   DirectDeepSeekSpeech(this._key, {http.Client Function()? client, this.base = _api})
     : _client = (client ?? http.Client.new)();
@@ -187,43 +147,8 @@ class DirectDeepSeekSpeech implements DeepSeekSpeech {
   final String _key;
   final http.Client _client;
   final String base;
-  bool _closed = false;
-
   @override
   DeepSeekSpeechRoute get route => DeepSeekSpeechRoute.apiKey;
-
-  @override
-  Stream<Uint8List> synthesize(String text, {String voice = 'stella'}) async* {
-    final request = http.Request('POST', Uri.parse('$base/v1/tools/tts'))
-      ..headers['authorization'] = 'Bearer $_key'
-      ..headers['content-type'] = 'application/json'
-      ..body = _ttsBody(text, voice);
-    final http.StreamedResponse response;
-    try {
-      response = await _client.send(request).timeout(const Duration(seconds: 20));
-    } on TimeoutException {
-      throw const DeepSeekSpeechError(DeepSeekSpeechFailure.busy, 'timeout');
-    } on Object catch (error) {
-      if (_closed) return;
-      throw DeepSeekSpeechError(DeepSeekSpeechFailure.network, error.toString().split('\n').first);
-    }
-    if (response.statusCode != 200) {
-      final body = await _speechErrorBody(response.stream).catchError((Object _) => Uint8List(0));
-      throw DeepSeekSpeechError(_failureOf(response.statusCode, account: false), _detail(body));
-    }
-    try {
-      await for (final chunk in response.stream.timeout(const Duration(seconds: 20))) {
-        if (_closed) return;
-        yield chunk is Uint8List ? chunk : Uint8List.fromList(chunk);
-      }
-    } on TimeoutException {
-      throw const DeepSeekSpeechError(DeepSeekSpeechFailure.busy, 'stalled');
-    } on Object catch (error) {
-      if (_closed) return;
-      // Cut off midway: the docs say to treat it as failed.
-      throw DeepSeekSpeechError(DeepSeekSpeechFailure.busy, error.toString().split('\n').first);
-    }
-  }
 
   @override
   Future<String> transcribe(Uint8List wav) async {
@@ -247,47 +172,18 @@ class DirectDeepSeekSpeech implements DeepSeekSpeech {
   }
 
   @override
-  void close() {
-    _closed = true;
-    _client.close();
-  }
+  void close() => _client.close();
 }
 
-/// Through the engine's bridge, which pays with the signed-in account (or the
-/// host's own key). Each TTS request comes back whole, so callers keep them
-/// short (a sentence or two) and ask for the next while one plays.
+/// Through the engine's bridge, which pays with the signed-in account or the
+/// host's own key.
 class BridgeDeepSeekSpeech implements DeepSeekSpeech {
   BridgeDeepSeekSpeech(this._connection, this.route);
 
   final DshConnection _connection;
   @override
   final DeepSeekSpeechRoute route;
-  bool _closed = false;
-
   bool get _account => route == DeepSeekSpeechRoute.account;
-
-  @override
-  Stream<Uint8List> synthesize(String text, {String voice = 'stella'}) async* {
-    final DshHttpResponse response;
-    try {
-      response = await _connection.postJson('$_bridge/tts', {
-        'text': text,
-        'voice': deepSeekVoices.contains(voice) ? voice : deepSeekVoices.first,
-      }, timeout: const Duration(seconds: 60));
-    } on DshTransportException catch (error) {
-      if (_closed) return;
-      throw DeepSeekSpeechError(DeepSeekSpeechFailure.network, error.message);
-    }
-    if (_closed) return;
-    if (response.statusCode != 200) {
-      throw DeepSeekSpeechError(
-        _bridgeFailure(response.statusCode, response.body, account: _account),
-        _detail(response.body),
-      );
-    }
-    // The body is this request's own buffer: no copy.
-    if (response.body.isNotEmpty) yield response.body;
-  }
 
   @override
   Future<String> transcribe(Uint8List wav) async {
@@ -314,7 +210,7 @@ class BridgeDeepSeekSpeech implements DeepSeekSpeech {
   }
 
   @override
-  void close() => _closed = true;
+  void close() {}
 }
 
 /// What the bridge says it can pay with, read once per engine connection
@@ -375,8 +271,8 @@ bool _accountRefused = false;
 @visibleForTesting
 void resetDeepSeekAccountRefusal() => _accountRefused = false;
 
-/// The signed-in account first; if it is turned away (401) before any audio
-/// came, the API key in 设置 for this request and every later one.
+/// The signed-in account first; if it is turned away (401), use the API key
+/// in 设置 for this recording and every later one.
 class AccountThenKeySpeech implements DeepSeekSpeech {
   AccountThenKeySpeech(this._account, this._key);
 
@@ -396,25 +292,6 @@ class AccountThenKeySpeech implements DeepSeekSpeech {
     _accountRefused = true;
     if (_closed) return null;
     return _fallback ??= _key();
-  }
-
-  @override
-  Stream<Uint8List> synthesize(String text, {String voice = 'stella'}) async* {
-    if (_fallback case final key?) {
-      yield* key.synthesize(text, voice: voice);
-      return;
-    }
-    var heard = false;
-    try {
-      await for (final pcm in _account.synthesize(text, voice: voice)) {
-        heard = true;
-        yield pcm;
-      }
-    } on DeepSeekSpeechError catch (error) {
-      final key = heard || !_refused(error) ? null : _toKey();
-      if (key == null) rethrow;
-      yield* key.synthesize(text, voice: voice);
-    }
   }
 
   @override
@@ -446,9 +323,6 @@ final deepSeekSpeechProvider = Provider<DeepSeekSpeechResolver>((ref) {
     final carrier = client?.carrier;
     final key = ref.read(settingsProvider).apiKey.trim();
     DeepSeekSpeech direct() => DirectDeepSeekSpeech(key, client: ref.read(deepSeekSpeechHttpProvider));
-    if (Platform.operatingSystem == 'ohos') {
-      return _resolveOhosSpeech(bridge, carrier, key, ref.read(deepSeekSpeechHttpProvider));
-    }
     if (bridge == DeepSeekSpeechRoute.account && carrier is DshHttpCarrier && !(_accountRefused && key.isNotEmpty)) {
       final account = BridgeDeepSeekSpeech(carrier.connection, bridge!);
       return key.isEmpty ? account : AccountThenKeySpeech(account, direct);
@@ -469,30 +343,3 @@ final deepSeekSpeechGapProvider = Provider<DeepSeekSpeechFailure Function()>(
       ? DeepSeekSpeechFailure.accountUnusable
       : DeepSeekSpeechFailure.noCredential,
 );
-
-/// Adds a WAV header to DeepSeek's PCM, for players and tools that want a file.
-Uint8List deepSeekWav(Uint8List pcm, {int rate = deepSeekTtsRate}) {
-  final length = pcm.length & ~1;
-  final wav = Uint8List(44 + length);
-  final header = ByteData.sublistView(wav, 0, 44);
-  void ascii(int at, String s) {
-    for (var i = 0; i < s.length; i++) {
-      header.setUint8(at + i, s.codeUnitAt(i));
-    }
-  }
-
-  ascii(0, 'RIFF');
-  header.setUint32(4, 36 + length, Endian.little);
-  ascii(8, 'WAVE');
-  ascii(12, 'fmt ');
-  header.setUint32(16, 16, Endian.little);
-  header.setUint16(20, 1, Endian.little);
-  header.setUint16(22, 1, Endian.little);
-  header.setUint32(24, rate, Endian.little);
-  header.setUint32(28, rate * 2, Endian.little);
-  header.setUint16(32, 2, Endian.little);
-  header.setUint16(34, 16, Endian.little);
-  ascii(36, 'data');
-  header.setUint32(40, length, Endian.little);
-  return wav..setRange(44, 44 + length, pcm);
-}

@@ -122,7 +122,7 @@ final class PetOverlayPictureInPicture: NSObject,
         self.lastAudioMayPrepare = mayPrepare
         self.lastAudioAvailability = generation
         // This versions PiP blockers or a real PiP ownership loss, not shared
-        // companion member counts. A brief recording still recovers readiness
+        // shared member counts. A brief recording still recovers readiness
         // after coalescing; ordinary utterance completion cannot retry PiP.
         if recovered { self.onRecoveryPossible?() }
         else { self.onChange?() }
@@ -165,7 +165,7 @@ final class PetOverlayPictureInPicture: NSObject,
   }
 
   /// Called after an explicit foreground PiP button, never from a model/tool.
-  /// The normal phone path uses automatic PiP from its genuinely visible source.
+  /// Conversation activity uses automatic PiP from its visible pet source.
   func startFromUser() -> Bool {
     guard UIApplication.shared.applicationState == .active, requested, possible else { return false }
     picture?.startPictureInPicture()

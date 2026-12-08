@@ -1,7 +1,7 @@
 import Foundation
 
 // Consumes PetState.toMap(). Dart remains the only reducer of chat/approval
-// signals. Native phone-task ownership affects lifetime, never the pet's mood.
+// signals. The native overlay only mirrors display demand and PiP preferences.
 struct PetOverlayTarget: Equatable {
   let host: String
   let sessionID: String
@@ -92,22 +92,9 @@ struct PetOverlayState: Equatable {
   }
 }
 
-struct PetOverlayPhoneTask: Equatable {
-  let id: Int
-  let sessionID: String
-  var line: String?
-  var progress: Double?
-
-  init(id: Int, sessionID: String, line: String?) {
-    self.id = id
-    self.sessionID = sessionID
-    self.line = line.map { String($0.prefix(160)) }
-  }
-}
-
 /// A temporary environment failure must not become a permanent admission
 /// latch, or hide an asset/render failure that still needs attention. Recovery
-/// changes readiness only; task pause, snooze and approval belong to the policy.
+/// changes readiness only; display demand and snooze belong to the policy.
 struct PetOverlayFailureState {
   private(set) var code: String?
 
@@ -170,18 +157,11 @@ struct PetOverlayPolicy {
   var enabled = false
   var alwaysShow = false
   var snoozed = false
-  private(set) var task: PetOverlayPhoneTask?
-  private(set) var paused = false
-  private(set) var needsStopConfirmation = false
+  var active = false
   private(set) var wantsRestore = false
-  private var lastTaskID = -1
 
-  // ADDENDUM-01: task-only unless alwaysShow was separately chosen. End has
-  // no five-minute grace and a Dart `active` push cannot extend the lease.
-  var hasDemand: Bool { enabled && !snoozed && (task != nil || alwaysShow) }
-  // alwaysShow can use a real embedded source, but must not leave a temporary
-  // native preview over unrelated Flutter screens after the phone task ends.
-  var allowsTemporarySource: Bool { hasDemand && task != nil }
+  var hasDemand: Bool { enabled && !snoozed && (active || alwaysShow) }
+  var allowsTemporarySource: Bool { hasDemand }
 
   mutating func requestRestore() { wantsRestore = true }
 
@@ -190,59 +170,5 @@ struct PetOverlayPolicy {
     let requested = wantsRestore
     wantsRestore = false
     return requested
-  }
-
-  @discardableResult
-  mutating func begin(id: Int, sessionID: String, line: String?) -> Bool {
-    guard id >= 0, !sessionID.isEmpty else { return false }
-    if task?.id == id {
-      guard task?.sessionID == sessionID else { return false }
-      task?.line = line.map { String($0.prefix(160)) }
-      return true
-    }
-    guard id > lastTaskID else { return false }
-    lastTaskID = id
-    task = PetOverlayPhoneTask(id: id, sessionID: sessionID, line: line)
-    paused = false
-    needsStopConfirmation = false
-    wantsRestore = false
-    return true
-  }
-
-  mutating func update(id: Int, line: String?, progress: Double?) {
-    guard task?.id == id else { return }
-    task?.line = line.map { String($0.prefix(160)) }
-    task?.progress = progress.flatMap { $0.isFinite ? min(1, max(0, $0)) : nil }
-  }
-
-  @discardableResult
-  mutating func end(id: Int) -> Bool {
-    guard task?.id == id else { return false }
-    task = nil
-    paused = false
-    needsStopConfirmation = false
-    wantsRestore = false
-    return true
-  }
-
-  mutating func requestPause() -> Int? {
-    guard let task, !paused else { return nil }
-    paused = true
-    needsStopConfirmation = true
-    wantsRestore = true
-    return task.id
-  }
-
-  @discardableResult
-  mutating func confirmResume(id: Int) -> Bool {
-    guard task?.id == id, paused, needsStopConfirmation else { return false }
-    paused = false
-    needsStopConfirmation = false
-    wantsRestore = false
-    return true
-  }
-
-  func mayConfirmStop(id: Int) -> Bool {
-    task?.id == id && paused && needsStopConfirmation
   }
 }

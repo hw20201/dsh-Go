@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../diagnostics/automatic_diagnostics.dart';
 import '../../launch/launch_state.dart';
 import '../../launch/startup_trace.dart';
 import '../../state/hosts_state.dart';
@@ -15,7 +14,6 @@ import '../../usage/usage_stats.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../remote/remote_screen.dart';
 import '../theme/theme.dart';
-import '../modes/mode_switch.dart';
 import 'home_shell.dart';
 import 'brand_mark.dart';
 import 'usage_upgrade_notice.dart';
@@ -60,7 +58,6 @@ class _RootGateState extends ConsumerState<RootGate> {
     _setupUsage = ref.read(usageStatsProvider.notifier).beginOperation(kind);
   }
 
-
   /// The host list is open over the setup step.
   bool _pickingRemote = false;
 
@@ -95,10 +92,8 @@ class _RootGateState extends ConsumerState<RootGate> {
     _goTo(null);
   }
 
-
   @override
   Widget build(BuildContext context) {
-    ref.watch(automaticDiagnosticsProvider);
     final settings = ref.watch(settingsProvider);
     final prefs = ref.watch(onboardingPrefsProvider);
     final host = ref.watch(activeHostProvider);
@@ -121,7 +116,7 @@ class _RootGateState extends ConsumerState<RootGate> {
           },
         );
       } else {
-        child = UsageUpgradeNotice(child: widget.home ?? const ModeLaunch(child: HomeShell()));
+        child = UsageUpgradeNotice(child: widget.home ?? const HomeShell());
       }
     }
     if (child is! _Splash && !_launchReady) {
