@@ -152,7 +152,7 @@ void main() {
 
       // Where everything ended up, and what voice does next.
       expect(find.text('还有 1 项没开'), findsOneWidget);
-      expect(find.text('随时可在「设置 › 通用 › 系统权限」补开'), findsOneWidget);
+      expect(find.text('随时可在「设置 › 维护与帮助 › 系统权限」补开'), findsOneWidget);
       for (final (title, state) in [
         ('允许使用麦克风', '已开启'),
         ('允许通知', '已开启'),

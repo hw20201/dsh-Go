@@ -628,11 +628,11 @@ abstract final class Spots {
     link: 'permission-default',
   );
 
-  // 插件 (its 插件市场 tab; the page opens on its first tab).
+  // 插件 (its 发现 tab; the page opens on its first tab).
   static final pluginsMarket = SettingSpot(
     'plugins-market',
     page: SettingsPageId.plugins,
-    title: (l) => l.pluginsMarketTitle,
+    title: (l) => l.pluginsManagerDiscover,
     keywords: (l) => l.searchKwPluginsMarket,
   );
 

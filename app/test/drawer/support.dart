@@ -58,13 +58,13 @@ const sampleFolders = DrawerView(
 
 bool _emojiLoaded = false;
 
-/// Noto Color Emoji under the family [FolderMarkGlyph] names as a fallback,
-/// when the machine has it.
+/// Noto Color Emoji under the family [FolderMarkGlyph] names as a fallback.
+/// A missing font must fail rather than record placeholder boxes in a golden.
 Future<void> loadEmojiFont() async {
   if (_emojiLoaded) return;
   _emojiLoaded = true;
   final file = File('/usr/share/fonts/noto/NotoColorEmoji.ttf');
-  if (!file.existsSync()) return;
+  if (!file.existsSync()) throw StateError('Test emoji font missing: ${file.path}');
   final loader = FontLoader('Noto Color Emoji')..addFont(Future.value(ByteData.view(file.readAsBytesSync().buffer)));
   await loader.load();
 }
