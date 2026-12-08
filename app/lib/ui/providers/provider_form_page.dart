@@ -358,13 +358,13 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
       bool isCurrent() => mounted && identical(ref.read(providerBackendProvider), backend);
       final hadUserAgent = _editing?.headers.keys.any(isReservedProviderHeader) ?? false;
       final id = await ref.read(providerActionsProvider).save(draft, existing: _editing);
-      if (!isCurrent()) return;
+      if (!mounted || !isCurrent()) return;
       final headers = draft.headers ?? _editing?.headers ?? const <String, String>{};
       final userAgent = headers.entries.where((entry) => isReservedProviderHeader(entry.key)).firstOrNull;
       if (hadUserAgent || userAgent != null) {
         await confirmProviderUserAgent(context, backend, id, expected: userAgent?.value, isCurrent: isCurrent);
       }
-      if (isCurrent()) Navigator.of(context).pop(id);
+      if (mounted && isCurrent()) Navigator.of(context).pop(id);
     } on ProviderFailure catch (failure) {
       if (!mounted) return;
       setState(() {

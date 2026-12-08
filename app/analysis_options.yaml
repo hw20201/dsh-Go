@@ -1,6 +1,10 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  errors:
+    # Flutter 3.50 deprecates its Material/Cupertino forwarding libraries.
+    # Keep the current imports while the app migrates to the extracted UI packages.
+    deprecated_member_use: ignore
   exclude:
     - build/**
     - android/**

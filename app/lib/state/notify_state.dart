@@ -504,8 +504,9 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
 
   void _onReannounce(ChatAlert alert) {
     if (ref.read(operatingSystemProvider) != 'ohos' ||
-        ref.read(dsBotSessionFilterProvider)(alert.host, alert.sessionId))
+        ref.read(dsBotSessionFilterProvider)(alert.host, alert.sessionId)) {
       return;
+    }
     // HostReady invalidates old action tokens even when the same event is redelivered.
     // Refresh only a system notification; do not replay banners or pet activity.
     if (deliveryFor(

@@ -15,15 +15,24 @@ it('preserves current stage id lists, pose and horizontal touch zones', () => {
   })).toBe(true);
 });
 
-it('accepts exactly the semantic vocabularies already checked by the c76 App', () => {
-  const source = readFileSync(new URL('../../../app/lib/companion/companion_adapt_contract.dart', import.meta.url), 'utf8');
-  const block = (name: string) => source.split(`const ${name} = `)[1]!.split(';')[0]!;
-  const names = (name: string) => [...block(name).matchAll(name === 'companionAdaptParams' ? /'([^']+)'\s*:/g : /'([^']+)'/g)].map(m => m[1]!);
-  expect(['companionAdaptParams', 'companionAdaptEmotions', 'companionAdaptActions', 'companionAdaptZones'].map(name => names(name).length)).toEqual([18, 10, 12, 5]);
-  for (const name of names('companionAdaptParams')) expect(checked({ params: { [name]: { id: 'ModelId' } } })).toBe(true);
-  for (const name of names('companionAdaptEmotions')) expect(checked({ emotions: { [name]: { expression: 'ModelExpression' } } })).toBe(true);
-  for (const name of names('companionAdaptActions')) expect(checked({ actions: { [name]: { motion: 'ModelMotion' } } })).toBe(true);
-  for (const name of names('companionAdaptZones')) expect(checked({ zones: [{ id: name, from: 0, to: 1 }] })).toBe(true);
+it('preserves the published market-v1 semantic vocabularies for existing clients', () => {
+  // Protocol fixture from companion_adapt_contract.dart at a3fe57e5cc5ec83857fac124a466f1049c7c7029.
+  // Retiring that App UI does not change market-v1; keep expectations independent of server allowlists.
+  const vocabulary = {
+    params: [
+      'ParamAngleX', 'ParamAngleY', 'ParamAngleZ', 'ParamBodyAngleX', 'ParamBodyAngleY', 'ParamBodyAngleZ',
+      'ParamBreath', 'ParamEyeLOpen', 'ParamEyeROpen', 'ParamEyeBallX', 'ParamEyeBallY', 'ParamEyeSmile',
+      'ParamMouthOpenY', 'ParamMouthForm', 'ParamBrowLY', 'ParamBrowRY', 'ParamBrowLAngle', 'ParamBrowRAngle',
+    ],
+    emotions: ['calm', 'happy', 'shy', 'sad', 'angry', 'surprised', 'confused', 'smug', 'sleepy', 'worried'],
+    actions: ['nod', 'nodSmall', 'shake', 'tilt', 'tiltLeft', 'lookUp', 'recoil', 'duck', 'sway', 'stretch', 'yawn', 'wave'],
+    zones: ['head', 'face', 'body', 'tail', 'legs'],
+  };
+  expect(Object.values(vocabulary).map(names => names.length)).toEqual([18, 10, 12, 5]);
+  for (const name of vocabulary.params) expect(checked({ params: { [name]: { id: 'ModelId' } } })).toBe(true);
+  for (const name of vocabulary.emotions) expect(checked({ emotions: { [name]: { expression: 'ModelExpression' } } })).toBe(true);
+  for (const name of vocabulary.actions) expect(checked({ actions: { [name]: { motion: 'ModelMotion' } } })).toBe(true);
+  for (const name of vocabulary.zones) expect(checked({ zones: [{ id: name, from: 0, to: 1 }] })).toBe(true);
   for (const extra of [{ params: { unknown: { id: 'ModelId' } } }, { emotions: { joy: { expression: 'Smile' } } },
     { actions: { unknown: { motion: 'Wave' } } }, { zones: [{ id: 'ear', from: 0, to: 1 }] }, { toggles: { hide: ['Watermark'] } }])
     expect(checked(extra)).toBe(false);

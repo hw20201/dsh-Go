@@ -3,7 +3,6 @@
 //
 //   flutter test --update-goldens test/remote/remote_golden_test.dart
 
-import 'package:dsh_app/remote/link_status.dart';
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/remote/ssh/ssh_link.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';

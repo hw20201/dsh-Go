@@ -14,17 +14,25 @@ void main() {
   late ProviderContainer container;
   late Completer<Object?> first;
   late int reads;
+  late List<DshClient> clients;
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    clients = [];
+  });
 
   tearDown(() async {
+    // Retire observers before closing any Host, including a replacement Host.
     container.dispose();
-    await client.close();
+    for (final client in clients) {
+      await client.close();
+    }
   });
 
   Future<void> begin(WidgetTester tester) async {
     carrier = FakePluginCarrier();
     client = DshClient.withCarrier(carrier);
+    clients.add(client);
     await client.mux.ready();
     first = Completer<Object?>();
     reads = 0;
@@ -85,7 +93,7 @@ void main() {
     await changed(tester);
     final other = FakePluginCarrier();
     final otherClient = DshClient.withCarrier(other);
-    addTearDown(otherClient.close);
+    clients.add(otherClient);
     other.handlers['pluginManager/listBundles'] = (_) => [bundleJson('other-host-plugin')];
     container.updateOverrides(pluginOverrides(fakeHost(otherClient)));
     await tester.pump(Duration.zero);

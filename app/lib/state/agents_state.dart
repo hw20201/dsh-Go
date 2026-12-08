@@ -546,7 +546,7 @@ class _MemberInbox {
     if (sub != null) {
       // A gated async* can fail while cancellation unwinds. This inbox is
       // already retired, so its cleanup must not leak into the next Host.
-      unawaited(sub.cancel().catchError((Object _, StackTrace __) {}));
+      unawaited(sub.cancel().catchError((Object _, StackTrace _) {}));
     }
   }
 }
@@ -604,7 +604,7 @@ class _TeamInbox {
             )
             .listen(
               (event) => _onEvent(inbox, event),
-              onError: (Object _, StackTrace __) => _failed(inbox),
+              onError: (Object _, StackTrace _) => _failed(inbox),
               onDone: () {
                 if (inbox.pending) _failed(inbox);
               },
@@ -698,8 +698,8 @@ final teamMessagesProvider = StreamProvider.autoDispose.family<TeamMessagesSnaps
     inbox.reconcile(team == null ? const [] : teamMembers(team, ref.read(hostSessionsProvider), leadId: leadId));
   }
 
-  ref.listen(teamProvider(leadId), (_, __) => reconcile());
-  ref.listen(hostSessionsProvider, (_, __) => reconcile());
+  ref.listen(teamProvider(leadId), (_, _) => reconcile());
+  ref.listen(hostSessionsProvider, (_, _) => reconcile());
   reconcile();
   return inbox.stream;
 });

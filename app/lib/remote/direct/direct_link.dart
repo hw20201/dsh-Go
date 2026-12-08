@@ -49,6 +49,7 @@ Future<DshClient> _defaultConnector({
 /// Lists parse on a worker ([DshClient.backgroundLists]), so a reconnect
 /// after the app comes back does not parse JSON on the UI thread.
 class DirectHostLink implements HostLink {
+  // Preserve the public named arguments while keeping their backing fields private.
   DirectHostLink({
     required DirectHostConfig config,
     required Future<DirectSecrets> Function() loadSecrets,
@@ -58,9 +59,13 @@ class DirectHostLink implements HostLink {
     Stream<void>? kicks,
     Backoff? backoff,
     this.retryFirstOpen = true,
+    // ignore: prefer_initializing_formals
   }) : _config = config,
+       // ignore: prefer_initializing_formals
        _loadSecrets = loadSecrets,
+       // ignore: prefer_initializing_formals
        _refreshToken = refreshToken,
+       // ignore: prefer_initializing_formals
        _saveSessionCookie = saveSessionCookie,
        _connectClient = connectClient ?? _defaultConnector,
        _backoff = backoff ?? Backoff() {

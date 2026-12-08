@@ -1,7 +1,7 @@
 // Where alerts go (system notification, banner, nothing), what gets cleared,
 // and how a tap opens the conversation (lib/state/notify_state.dart).
 
-import 'dart:async';
+import 'dart:convert';
 
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -24,6 +24,7 @@ class _Local extends LocalConnectionController {
 }
 
 const _ssh = HostRef.ssh('lab');
+const _direct = DirectHostConfig(id: 'lab', name: 'Direct test server', baseUri: 'https://lab.example.test/dsh');
 
 class _MutableConnection extends Notifier<HostConnection> {
   _MutableConnection(this.initial);
@@ -309,12 +310,18 @@ void main() {
       expect(container.read(currentSessionProvider), 's1');
     });
 
-    for (final kind in [HostKind.ssh, HostKind.relay]) {
+    for (final kind in [HostKind.ssh, HostKind.direct]) {
       test('$kind current-chat requests become system reminders on background', () async {
-        final host = kind == HostKind.ssh ? _ssh : const HostRef.relay('lab');
+        final host = kind == HostKind.ssh ? _ssh : const HostRef.direct('lab');
+        if (kind == HostKind.direct) {
+          SharedPreferences.setMockInitialValues({
+            HostsController.directPrefsKey: jsonEncode([_direct.toJson()]),
+          });
+        }
         make(
           active: fakeHostConnection(local: false, kind: kind, hostId: 'lab'),
         );
+        if (kind == HostKind.direct) await container.read(hostsProvider.notifier).ready;
         container.read(activeHostProvider.notifier).select(host);
         container.read(currentSessionProvider.notifier).select('r1');
         await settle();

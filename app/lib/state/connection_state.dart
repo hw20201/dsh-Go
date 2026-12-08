@@ -23,6 +23,7 @@ import 'settings_state.dart';
 
 /// A connected DSH host: the on-device engine, an SSH host or a direct server.
 class HostConnection {
+  // Preserve the public `label` argument while keeping its backing field private.
   const HostConnection({
     required this.client,
     String? label,
@@ -31,6 +32,7 @@ class HostConnection {
     this.hostId,
     this.name,
     this.workingDirectory,
+    // ignore: prefer_initializing_formals
   }) : _label = label;
 
   final DshClient client;

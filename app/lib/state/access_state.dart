@@ -11,7 +11,6 @@ import '../pets/overlay_channel.dart';
 import '../pets/pet_prefs.dart';
 import '../runtime/background_net.dart' show backgroundSettingsProvider;
 import '../runtime/runtime_state.dart';
-import '../ui/chat/voice/voice_bridge.dart' show VoicePermission;
 import 'android_features.dart';
 import 'notify_state.dart';
 import 'voice_state.dart';

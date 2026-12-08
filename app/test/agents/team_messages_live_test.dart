@@ -128,7 +128,7 @@ ProviderContainer _open(_LiveClient client, {TeamSnapshot? team, Map<String, Ses
   );
   addTearDown(client.close);
   addTearDown(container.dispose);
-  container.listen(teamMessagesProvider(parentId), (_, __) {}, fireImmediately: true);
+  container.listen(teamMessagesProvider(parentId), (_, _) {}, fireImmediately: true);
   return container;
 }
 
@@ -187,7 +187,7 @@ void main() {
     client.seed();
     await _flushInbox(container);
     var emissions = 0;
-    container.listen(teamMessagesProvider(parentId), (_, __) => emissions++);
+    container.listen(teamMessagesProvider(parentId), (_, _) => emissions++);
     final rows = sampleCatalogTeamSessions();
     final lead = rows[parentId]!;
     rows[parentId] = lead.copyWith(

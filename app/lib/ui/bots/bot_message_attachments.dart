@@ -140,8 +140,9 @@ class _BotFileState extends ConsumerState<_BotFile> {
         (id == null && presented?.seq == null) ||
         widget.sessionId.isEmpty ||
         !scope.connected(context, ref) ||
-        scope.api != widget.api)
+        scope.api != widget.api) {
       return;
+    }
     setState(() => _busy = true);
     try {
       final file = presented == null

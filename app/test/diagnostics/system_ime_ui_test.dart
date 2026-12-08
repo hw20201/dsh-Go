@@ -142,8 +142,9 @@ void main() {
       expect(channel.cancellations, greaterThanOrEqualTo(1));
       channel.requests.single.complete(systemImeEvidence());
       if (target == AppLifecycleState.paused) tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-      if (target != AppLifecycleState.detached)
+      if (target != AppLifecycleState.detached) {
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      }
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(diagnostics.evidence, isNull);
