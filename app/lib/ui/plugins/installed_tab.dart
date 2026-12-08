@@ -9,6 +9,7 @@ import '../../l10n/l10n.dart';
 import '../../plugins/native/native_state.dart';
 import '../../state/plugins_state.dart';
 import '../common/feature_tile.dart';
+import '../common/app_sheet.dart' show groupTitleStyle;
 import '../common/list_page_row.dart';
 import '../common/read_list_status.dart';
 import '../common/search_capsule.dart';
@@ -19,13 +20,16 @@ import '../theme/theme.dart';
 import 'plugin_actions.dart';
 import 'plugin_detail_sheet.dart';
 import 'plugin_widgets.dart';
+import 'plugin_manager_overview.dart';
 import 'plugins_screen.dart';
 
 /// 「已安装」: third-party bundles of the profile, then DSH's own optional
 /// and on-demand bundles. Infrastructure bundles (dsh-base, web-app, ...)
 /// are not listed.
 class InstalledPluginsSliver extends ConsumerStatefulWidget {
-  const InstalledPluginsSliver({super.key, required this.onBrowse});
+  const InstalledPluginsSliver({super.key, required this.onBrowse, this.updatesOnly = false});
+
+  final bool updatesOnly;
 
   /// Switches to the market tab.
   final VoidCallback onBrowse;
@@ -36,6 +40,7 @@ class InstalledPluginsSliver extends ConsumerStatefulWidget {
 
 class _InstalledPluginsSliverState extends ConsumerState<InstalledPluginsSliver> {
   final _search = TextEditingController();
+  InstalledPluginFilter _filter = InstalledPluginFilter.all;
 
   @override
   void dispose() {
@@ -49,6 +54,7 @@ class _InstalledPluginsSliverState extends ConsumerState<InstalledPluginsSliver>
     final async = ref.watch(installedPluginsProvider);
     final view = ref.watch(pluginListViewProvider);
     final jobs = ref.watch(pluginInstallsProvider);
+    final catalog = ref.watch(officialMarketProvider);
     if (view.readOnly && !view.authoritative && view.value == null) {
       if (async.hasError) {
         final failure = describePluginError(async.error!);
@@ -87,15 +93,24 @@ class _InstalledPluginsSliverState extends ConsumerState<InstalledPluginsSliver>
           if (cached == null) ref.watch(nativePluginTitleProvider(bundle.name)),
         ]);
 
+    final visible = [
+      for (final b in bundles)
+        if (group(b) != BundleGroup.hidden) b,
+    ];
+    bool include(PluginBundle bundle) =>
+        matchesBundle(bundle) &&
+        (widget.updatesOnly
+            ? hasPluginUpdate(bundle, catalog.value)
+            : matchesPluginFilter(bundle, _filter, catalog.value));
     final installed = [
       for (final b in bundles)
-        if (group(b) == BundleGroup.installed && matchesBundle(b)) b,
+        if (group(b) == BundleGroup.installed && include(b)) b,
     ];
     final official = [
       for (final b in bundles)
-        if (group(b) == BundleGroup.official && matchesBundle(b)) b,
+        if (group(b) == BundleGroup.official && include(b)) b,
       for (final b in bundles)
-        if (group(b) == BundleGroup.onDemand && matchesBundle(b)) b,
+        if (group(b) == BundleGroup.onDemand && include(b)) b,
     ];
     final listed = {
       for (final b in bundles)
@@ -104,6 +119,8 @@ class _InstalledPluginsSliverState extends ConsumerState<InstalledPluginsSliver>
     final pending = [
       for (final job in jobs.values)
         if (!view.readOnly &&
+            !widget.updatesOnly &&
+            (_filter == InstalledPluginFilter.all || _filter == InstalledPluginFilter.problems) &&
             (job.isActive ||
                 (job.request.localArchive &&
                     job.phase == PluginInstallPhase.failed &&
@@ -114,9 +131,38 @@ class _InstalledPluginsSliverState extends ConsumerState<InstalledPluginsSliver>
     ];
 
     var index = 0;
-    Widget ease(String name, Widget child) => FadeSlideIn(key: ValueKey(name), index: index++, child: child);
+    Widget card(String name, Widget child) => FadeSlideIn(
+      key: ValueKey(name),
+      index: index++,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: ListPageCard(children: [child]),
+      ),
+    );
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 10),
+      child: Semantics(header: true, child: Text(readListHeading(text, view.status), style: groupTitleStyle(context))),
+    );
+    Widget tile(PluginBundle bundle) => card(
+      bundle.name,
+      BundleTile(
+        bundle: bundle,
+        readOnly: view.readOnly,
+        displaySnapshot: cached != null,
+        job: view.readOnly ? null : jobs[bundle.name],
+        showUpdateAction: widget.updatesOnly,
+      ),
+    );
+    final empty = installed.isEmpty && official.isEmpty && pending.isEmpty;
     return SliverList.list(
       children: [
+        if (!widget.updatesOnly)
+          PluginManagerOverview(
+            bundles: visible,
+            catalog: catalog.value,
+            filter: _filter,
+            onFilter: (value) => setState(() => _filter = value),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: SearchCapsule(
@@ -126,49 +172,39 @@ class _InstalledPluginsSliverState extends ConsumerState<InstalledPluginsSliver>
             onClear: () => setState(_search.clear),
           ),
         ),
-        if (terms.isNotEmpty && installed.isEmpty && official.isEmpty && pending.isEmpty)
-          FeatureMessage(icon: AppIcons.noResults, title: readListHeading(l10n.pluginsNoMatchingPlugins, view.status)),
-        if (terms.isEmpty && installed.isEmpty && pending.isEmpty)
-          Column(
-            children: [
-              if (view.readOnly) Text(readListStatusText(view.status), style: Theme.of(context).textTheme.bodySmall),
-              _EmptyInstalled(onBrowse: widget.onBrowse),
-            ],
-          )
-        else if (installed.isNotEmpty || pending.isNotEmpty)
-          ListPageCard(
-            title: readListHeading(l10n.commonInstalled, view.status),
-            children: [
-              for (final job in pending) ease(job.request.name, _PendingTile(job: job)),
-              for (final bundle in installed)
-                ease(
-                  bundle.name,
-                  BundleTile(
-                    bundle: bundle,
-                    readOnly: view.readOnly,
-                    displaySnapshot: cached != null,
-                    job: view.readOnly ? null : jobs[bundle.name],
-                  ),
-                ),
-            ],
-          ),
+        if (widget.updatesOnly) _Footnote(l10n.pluginsManagerUpdatesScope),
+        if (widget.updatesOnly && catalog.value == null)
+          catalog.hasError
+              ? PluginsErrorCard(
+                  title: l10n.pluginsMarketLoadFailed,
+                  message: l10n.marketSectionFailed,
+                  onRetry: () => ref.invalidate(officialMarketProvider),
+                )
+              : PluginsLoading(l10n.pluginsMarketLoading)
+        else if (empty)
+          if (terms.isNotEmpty || (!widget.updatesOnly && _filter != InstalledPluginFilter.all))
+            FeatureMessage(icon: AppIcons.noResults, title: readListHeading(l10n.pluginsNoMatchingPlugins, view.status))
+          else if (widget.updatesOnly)
+            EmptyView(
+              icon: view.readOnly ? AppIcons.disconnected : AppIcons.success,
+              title: view.readOnly ? readListStatusText(view.status) : l10n.pluginsManagerUpToDate,
+              message: view.readOnly ? l10n.pluginsConnectToManage : l10n.pluginsManagerUpdatesScope,
+            )
+          else
+            Column(
+              children: [
+                if (view.readOnly) Text(readListStatusText(view.status), style: Theme.of(context).textTheme.bodySmall),
+                _EmptyInstalled(onBrowse: widget.onBrowse),
+              ],
+            ),
+        if (installed.isNotEmpty || pending.isNotEmpty) ...[
+          heading(widget.updatesOnly ? l10n.pluginsManagerUpdates : l10n.commonInstalled),
+          for (final job in pending) card(job.request.name, _PendingTile(job: job)),
+          for (final bundle in installed) tile(bundle),
+        ],
         if (official.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          ListPageCard(
-            title: readListHeading(l10n.pluginsDshOfficial, view.status),
-            children: [
-              for (final bundle in official)
-                ease(
-                  bundle.name,
-                  BundleTile(
-                    bundle: bundle,
-                    readOnly: view.readOnly,
-                    displaySnapshot: cached != null,
-                    job: view.readOnly ? null : jobs[bundle.name],
-                  ),
-                ),
-            ],
-          ),
+          heading(l10n.pluginsDshOfficial),
+          for (final bundle in official) tile(bundle),
           _Footnote(l10n.pluginsOfficialToggleOnly),
         ],
       ],
@@ -178,7 +214,16 @@ class _InstalledPluginsSliverState extends ConsumerState<InstalledPluginsSliver>
 
 /// One bundle: icon · title (+ 官方) · version / summary / problem · switch.
 class BundleTile extends ConsumerWidget {
-  const BundleTile({super.key, required this.bundle, this.job, this.readOnly = false, this.displaySnapshot = false});
+  const BundleTile({
+    super.key,
+    required this.bundle,
+    this.job,
+    this.readOnly = false,
+    this.displaySnapshot = false,
+    this.showUpdateAction = false,
+  });
+
+  final bool showUpdateAction;
 
   final PluginBundle bundle;
   final PluginInstallJob? job;
@@ -247,22 +292,52 @@ class BundleTile extends ConsumerWidget {
         : ref.watch(nativePluginTitleProvider(bundle.name));
     return Semantics(
       button: !readOnly,
-      child: ListPageRow(
-        leading: PluginAvatar(name: bundle.name, title: title, icon: bundle.meta?.icon),
-        leadingWidth: 40,
-        title: title,
-        titleStyle: pluginRowTitle(context),
-        badge: badges.isEmpty ? null : Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: badges),
-        subtitle: subtitle.isEmpty ? null : subtitle,
-        subtitleColor: error.isNotEmpty && !running ? colors.danger : null,
-        trailing: trailing,
-        trailingSemanticLabel: trailing is Switch && !readOnly ? title : null,
-        chevron: false,
-        onTap: readOnly
-            ? null
-            : () {
-                if (currentBundle()) unawaited(showBundleSheet(context, bundle));
-              },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListPageRow(
+            leading: PluginAvatar(name: bundle.name, title: title, icon: bundle.meta?.icon),
+            leadingWidth: 40,
+            title: title,
+            titleStyle: pluginRowTitle(context),
+            titleMaxLines: 2,
+            subtitleMaxLines: 2,
+            subtitle: subtitle.isEmpty ? null : subtitle,
+            subtitleColor: error.isNotEmpty && !running ? colors.danger : null,
+            trailing: trailing,
+            trailingSemanticLabel: trailing is Switch && !readOnly ? title : null,
+            chevron: false,
+            onTap: readOnly
+                ? null
+                : () {
+                    if (currentBundle()) unawaited(showBundleSheet(context, bundle));
+                  },
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (error.isEmpty && !running)
+                  PluginBadge(bundle.enabled ? l10n.pluginsEnabled : l10n.pluginsManagerDisabled),
+                ...badges,
+                if (showUpdateAction && update && !blocked)
+                  TextButton.icon(
+                    icon: const Icon(AppIcons.checkUpdate, size: 16),
+                    label: Text(l10n.pluginsManagerUpdateVersion(listed.plugin.latest.version)),
+                    onPressed: readOnly || running
+                        ? null
+                        : () {
+                            if (currentBundle()) unawaited(showMarketPluginSheet(context, listed));
+                          },
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

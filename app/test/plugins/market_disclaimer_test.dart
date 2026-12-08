@@ -54,7 +54,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.containsKey(marketDisclaimerAcceptedKey), isFalse);
 
-    await tester.tap(find.text('插件市场'));
+    await tester.tap(find.text('发现'));
     await tester.pumpAndSettle();
     expect(_notice, findsOneWidget);
     expect(_market, findsNothing);
@@ -70,7 +70,7 @@ void main() {
     expect(_notice, findsNothing);
     expect(find.byType(InstalledPluginsSliver), findsOneWidget);
 
-    await tester.tap(find.text('插件市场'));
+    await tester.tap(find.text('发现'));
     await tester.pump();
     expect(_market, findsNothing);
     await tester.pumpAndSettle();

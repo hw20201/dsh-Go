@@ -203,7 +203,7 @@ void main() {
   testWidgets('installed query is separate from market search and disposes on tab exit', (tester) async {
     await pump(tester);
     await _query(tester, 'memo');
-    await tester.tap(find.text(appL10n.pluginsMarketTitle));
+    await tester.tap(find.text(appL10n.pluginsManagerDiscover));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     await _query(tester, 'novel');

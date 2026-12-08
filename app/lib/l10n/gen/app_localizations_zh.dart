@@ -10663,6 +10663,29 @@ class L10nZh extends L10n {
   String get seamsDetailPage => '插件详情扩展';
 
   @override
+  String get pluginsManagerDiscover => '发现';
+
+  @override
+  String get pluginsManagerUpdates => '更新';
+
+  @override
+  String get pluginsManagerDisabled => '已停用';
+
+  @override
+  String get pluginsManagerProblems => '需处理';
+
+  @override
+  String get pluginsManagerUpToDate => '目录内暂无可用更新';
+
+  @override
+  String get pluginsManagerUpdatesScope => '根据 DSH Go 目录检查已安装的版本；未收录的插件可在详情中查看来源。';
+
+  @override
+  String pluginsManagerUpdateVersion(String version) {
+    return '查看更新 $version';
+  }
+
+  @override
   String get pluginsOperationHostChanged => '主机已切换，未执行';
 
   @override

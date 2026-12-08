@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../chat/support/harness.dart';
 import 'support/fake_plugin_host.dart';
+import 'support/reveal_plugin.dart';
 
 void main() {
   late FakePluginCarrier carrier;
@@ -182,7 +183,8 @@ void main() {
   Finder cardButton(String title) => find.descendant(of: card(title), matching: find.byType(PluginInstallButton));
 
   Future<void> openSheet(WidgetTester tester, String title) async {
-    await tester.tap(cardButton(title));
+    await revealPluginWidget(tester, cardButton(title));
+    await tester.tap(cardButton(title).hitTestable().first);
     await tester.pumpAndSettle();
   }
 
@@ -219,7 +221,7 @@ void main() {
     final installed = tester.getRect(find.byType(PluginAvatar).first);
     expect(installed.left, closeTo(32, 0.01));
     expect(tester.getRect(find.text('已安装').last).left, closeTo(24, 0.01));
-    await tester.tap(find.text('插件市场'));
+    await tester.tap(find.text('发现'));
     await tester.pumpAndSettle();
     expect(tester.getRect(find.byType(PluginAvatar).first).left, closeTo(installed.left, 0.01));
     expect(tester.getRect(find.textContaining('个插件 · 来自 dshfind')).left, closeTo(24, 0.01));
@@ -309,7 +311,9 @@ void main() {
       await pumpScreen(tester, tab: PluginsTab.market);
       expect(card('novel-writer'), findsOneWidget);
       expect(card('Approval Gate'), findsOneWidget);
+      await revealPluginWidget(tester, card('Memory Lite'));
       expect(card('Memory Lite'), findsOneWidget);
+      await revealPluginWidget(tester, find.byType(TextField));
       expect(card('Pink Skin'), findsNothing);
       expect(find.text('3 个插件 · 来自 dshfind'), findsOneWidget);
       expect(find.descendant(of: cardButton('Approval Gate'), matching: find.text('更新')), findsOneWidget);
@@ -332,6 +336,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('显示 1 个网页版插件'));
       await tester.pumpAndSettle();
+      await revealPluginWidget(tester, card('Pink Skin'));
       expect(card('Pink Skin'), findsOneWidget);
     });
 

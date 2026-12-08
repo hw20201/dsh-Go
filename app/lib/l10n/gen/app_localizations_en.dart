@@ -11254,6 +11254,30 @@ class L10nEn extends L10n {
   String get seamsDetailPage => 'Plugin detail extension';
 
   @override
+  String get pluginsManagerDiscover => 'Discover';
+
+  @override
+  String get pluginsManagerUpdates => 'Updates';
+
+  @override
+  String get pluginsManagerDisabled => 'Disabled';
+
+  @override
+  String get pluginsManagerProblems => 'Needs attention';
+
+  @override
+  String get pluginsManagerUpToDate => 'No updates in this catalogue';
+
+  @override
+  String get pluginsManagerUpdatesScope =>
+      'Checks installed versions against the DSH Go catalogue. For unlisted plugins, open their details to view the source.';
+
+  @override
+  String pluginsManagerUpdateVersion(String version) {
+    return 'Review update $version';
+  }
+
+  @override
   String get pluginsOperationHostChanged => 'Host changed — nothing was done';
 
   @override

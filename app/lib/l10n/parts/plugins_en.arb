@@ -1,4 +1,12 @@
 {
+  "pluginsManagerDiscover": "Discover",
+  "pluginsManagerUpdates": "Updates",
+  "pluginsManagerDisabled": "Disabled",
+  "pluginsManagerProblems": "Needs attention",
+  "pluginsManagerUpToDate": "No updates in this catalogue",
+  "pluginsManagerUpdatesScope": "Checks installed versions against the DSH Go catalogue. For unlisted plugins, open their details to view the source.",
+  "pluginsManagerUpdateVersion": "Review update {version}",
+  "@pluginsManagerUpdateVersion": {"placeholders": {"version": {"type": "String"}}},
   "pluginsOperationHostChanged": "Host changed — nothing was done",
   "pluginsReloadLocal": "Restart engine to reload",
   "pluginsReloadInterrupts": "Interrupts running tasks",

@@ -24,6 +24,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../chat/support/harness.dart';
 import 'support/fake_plugin_host.dart';
+import 'support/reveal_plugin.dart';
 
 Map<String, Object?> _listing({
   String version = '1.0.0',
@@ -198,28 +199,41 @@ void main() {
         return (text: body as String, etag: null);
       };
 
-      final full = await fetchOfficialMarket(get: serve(indexOf: index, sidecarOf: sidecar), refresh: true);
+      final full = await fetchOfficialMarket(
+        get: serve(indexOf: index, sidecarOf: sidecar),
+        refresh: true,
+      );
       expect(full.byName['@dsh-go/media']!.section, MarketSection.official);
       SharedPreferences.setMockInitialValues({});
 
-      final unpublished = await fetchOfficialMarket(get: serve(indexOf: () => http(404), sidecarOf: () => http(404)));
+      final unpublished = await fetchOfficialMarket(
+        get: serve(indexOf: () => http(404), sidecarOf: () => http(404)),
+      );
       expect(unpublished.entries, isEmpty);
 
       await expectLater(
-        fetchOfficialMarket(get: serve(indexOf: () => http(503), sidecarOf: sidecar)),
+        fetchOfficialMarket(
+          get: serve(indexOf: () => http(503), sidecarOf: sidecar),
+        ),
         throwsA(isA<MarketFetchException>().having((e) => e.statusCode, 'status', 503)),
       );
       await expectLater(
-        fetchOfficialMarket(get: serve(indexOf: () => throw const MarketFetchException('offline'), sidecarOf: sidecar)),
+        fetchOfficialMarket(
+          get: serve(indexOf: () => throw const MarketFetchException('offline'), sidecarOf: sidecar),
+        ),
         throwsA(isA<MarketFetchException>()),
       );
       // The sidecar unreachable: an error, not 暂无.
       await expectLater(
-        fetchOfficialMarket(get: serve(indexOf: index, sidecarOf: () => throw const MarketFetchException('offline'))),
+        fetchOfficialMarket(
+          get: serve(indexOf: index, sidecarOf: () => throw const MarketFetchException('offline')),
+        ),
         throwsA(isA<MarketFetchException>()),
       );
       for (final missing in <Object>[() => http(404), '{"schema": 2}']) {
-        final bare = await fetchOfficialMarket(get: serve(indexOf: index, sidecarOf: missing));
+        final bare = await fetchOfficialMarket(
+          get: serve(indexOf: index, sidecarOf: missing),
+        );
         expect(bare.entries, hasLength(5));
         expect(bare.entries.every((e) => e.listing == null && e.section == null), isTrue);
       }
@@ -297,13 +311,9 @@ void main() {
     Finder inCard(String title, String text) => find.descendant(of: card(title), matching: find.text(text));
 
     Future<void> openSheet(WidgetTester tester, String title) async {
-      final target = find.widgetWithText(MarketCard, title).hitTestable();
-      final scroll = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
-      for (var i = 0; i < 15 && target.evaluate().isEmpty; i++) {
-        await tester.drag(scroll, const Offset(0, -180));
-        await tester.pumpAndSettle();
-      }
-      await tester.tap(target.first);
+      final target = find.widgetWithText(MarketCard, title);
+      await revealPluginWidget(tester, target);
+      await tester.tap(target.hitTestable().first);
       await tester.pumpAndSettle();
     }
 
@@ -318,12 +328,23 @@ void main() {
     testWidgets('three sections; cards carry the section and the risk', (tester) async {
       await pumpScreen(tester);
       for (final title in ['官方', '适配 DSH Go', '全部']) {
-        expect(find.widgetWithText(Semantics, title), findsWidgets, reason: title);
+        final heading = find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.header == true &&
+              widget.child is Text &&
+              (widget.child! as Text).data == title,
+        );
+        await revealPluginWidget(tester, heading);
+        expect(heading, findsOneWidget, reason: title);
       }
+      await revealPluginWidget(tester, find.widgetWithText(MarketCard, '生图生视频'));
       expect(inCard('生图生视频', '官方'), findsOneWidget);
       expect(inCard('生图生视频', '中风险'), findsNothing, reason: 'low risk shows no tag');
+      await revealPluginWidget(tester, find.widgetWithText(MarketCard, '天气'));
       expect(inCard('天气', '适配 DSH Go'), findsOneWidget);
       expect(inCard('天气', '中风险'), findsOneWidget);
+      await revealPluginWidget(tester, find.widgetWithText(MarketCard, '原生助手'));
       expect(inCard('原生助手', '高风险'), findsOneWidget);
       // The tags' colours: amber for medium, red for high.
       final colors = DshColors.of(tester.element(card('天气')));

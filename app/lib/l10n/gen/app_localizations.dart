@@ -19748,6 +19748,48 @@ abstract class L10n {
   /// **'插件详情扩展'**
   String get seamsDetailPage;
 
+  /// No description provided for @pluginsManagerDiscover.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现'**
+  String get pluginsManagerDiscover;
+
+  /// No description provided for @pluginsManagerUpdates.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get pluginsManagerUpdates;
+
+  /// No description provided for @pluginsManagerDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get pluginsManagerDisabled;
+
+  /// No description provided for @pluginsManagerProblems.
+  ///
+  /// In zh, this message translates to:
+  /// **'需处理'**
+  String get pluginsManagerProblems;
+
+  /// No description provided for @pluginsManagerUpToDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录内暂无可用更新'**
+  String get pluginsManagerUpToDate;
+
+  /// No description provided for @pluginsManagerUpdatesScope.
+  ///
+  /// In zh, this message translates to:
+  /// **'根据 DSH Go 目录检查已安装的版本；未收录的插件可在详情中查看来源。'**
+  String get pluginsManagerUpdatesScope;
+
+  /// No description provided for @pluginsManagerUpdateVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看更新 {version}'**
+  String pluginsManagerUpdateVersion(String version);
+
   /// No description provided for @pluginsOperationHostChanged.
   ///
   /// In zh, this message translates to:

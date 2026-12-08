@@ -25,7 +25,7 @@ import 'market_disclaimer.dart';
 import 'market_tab.dart';
 import 'plugin_actions.dart';
 
-enum PluginsTab { installed, market }
+enum PluginsTab { installed, market, updates }
 
 /// 插件: what is installed on the active host (switch, remove) and the
 /// market (dshfind's format-1 index) to install from.
@@ -50,6 +50,7 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialTab == PluginsTab.updates) _tab = PluginsTab.updates;
     if (widget.initialTab == PluginsTab.market) {
       if (ref.read(marketDisclaimerProvider).value == true) {
         _tab = PluginsTab.market;
@@ -84,7 +85,7 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
     try {
       // Installed entries use this catalogue for update and withdrawal notices.
       ref.invalidate(officialMarketProvider);
-      if (_tab == PluginsTab.installed) {
+      if (_tab != PluginsTab.market) {
         rereadNativeContributions(ref);
         await ref.read(installedPluginsProvider.notifier).refresh();
       } else {
@@ -227,7 +228,8 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
             child: SegmentedPill<PluginsTab>(
               segments: [
                 PillSegment(PluginsTab.installed, l10n.commonInstalled),
-                PillSegment(PluginsTab.market, l10n.pluginsMarketTitle),
+                PillSegment(PluginsTab.market, l10n.pluginsManagerDiscover),
+                PillSegment(PluginsTab.updates, l10n.pluginsManagerUpdates),
               ],
               selected: _tab,
               onChanged: (t) => unawaited(_selectTab(t)),
@@ -249,9 +251,14 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
             ),
           ),
         switch (_tab) {
-          PluginsTab.installed when host == null && ref.watch(pluginListViewProvider).value == null =>
+          (PluginsTab.installed || PluginsTab.updates)
+              when host == null && ref.watch(pluginListViewProvider).value == null =>
             const SliverToBoxAdapter(child: _NotConnected()),
-          PluginsTab.installed => InstalledPluginsSliver(onBrowse: () => unawaited(_selectTab(PluginsTab.market))),
+          PluginsTab.installed || PluginsTab.updates => InstalledPluginsSliver(
+            key: ValueKey(_tab),
+            updatesOnly: _tab == PluginsTab.updates,
+            onBrowse: () => unawaited(_selectTab(PluginsTab.market)),
+          ),
           PluginsTab.market => const MarketSliver(),
         },
       ],

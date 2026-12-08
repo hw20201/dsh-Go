@@ -194,33 +194,16 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
     );
   }
 
-  /// One card in segments, so rows stay lazily built.
+  /// Separate cards keep each plugin's actions and metadata together.
   static Widget _cards(List<MarketEntry> entries) => SliverList.builder(
     itemCount: entries.length,
-    itemBuilder: (context, i) {
-      final first = i == 0;
-      final last = i == entries.length - 1;
-      return FadeSlideIn(
-        index: i,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Material(
-            color: DshSurfaces.of(context).card.fill,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.vertical(
-                top: first ? AppShape.radiusLg.topLeft : Radius.zero,
-                bottom: last ? AppShape.radiusLg.bottomLeft : Radius.zero,
-              ),
-            ),
-            child: Padding(
-              padding: EdgeInsets.only(top: first ? 4 : 0, bottom: last ? 4 : 0),
-              child: MarketCard(key: ValueKey(entries[i].name), entry: entries[i]),
-            ),
-          ),
-        ),
-      );
-    },
+    itemBuilder: (context, i) => FadeSlideIn(
+      index: i,
+      child: ListPageCard(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        children: [MarketCard(key: ValueKey(entries[i].name), entry: entries[i])],
+      ),
+    ),
   );
 }
 
@@ -352,58 +335,57 @@ class MarketCard extends ConsumerWidget {
     ];
     void open() => unawaited(showMarketPluginSheet(context, entry));
 
-    // Official cards carry two labels, which need their own wrapping line
-    // so translated labels never squeeze out the plugin's name.
-    if (entry.listing != null) {
-      return InkWell(
-        onTap: open,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PluginAvatar(name: plugin.name, title: title, icon: plugin.icon),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: pluginRowTitle(context)),
-                    if (line.isNotEmpty) ...[
+    return InkWell(
+      onTap: open,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PluginAvatar(name: plugin.name, title: title, icon: plugin.icon),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: pluginRowTitle(context)),
                       const SizedBox(height: 2),
                       Text(
-                        line,
-                        maxLines: 2,
+                        [?plugin.author, plugin.latest.version].join(' · '),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: failed != null ? colors.danger : colors.textTertiary),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.textTertiary),
                       ),
                     ],
-                    if (badges.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Wrap(spacing: 4, runSpacing: 4, children: badges),
-                    ],
-                  ],
+                  ),
                 ),
+              ],
+            ),
+            if (line.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                failed != null ? line : description ?? '',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: failed != null ? colors.danger : Theme.of(context).colorScheme.onSurfaceVariant),
               ),
-              const SizedBox(width: 12),
-              PluginInstallButton(status: status, job: job, onPressed: open),
             ],
-          ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: Wrap(spacing: 5, runSpacing: 5, children: badges)),
+                const SizedBox(width: 8),
+                PluginInstallButton(status: status, job: job, onPressed: open),
+              ],
+            ),
+          ],
         ),
-      );
-    }
-
-    return ListPageRow(
-      leading: PluginAvatar(name: plugin.name, title: title, icon: plugin.icon),
-      leadingWidth: 40,
-      title: title,
-      titleStyle: pluginRowTitle(context),
-      badge: badges.isEmpty ? null : Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: badges),
-      subtitle: line.isEmpty ? null : line,
-      subtitleColor: failed != null ? colors.danger : null,
-      trailing: PluginInstallButton(status: status, job: job, onPressed: open),
-      onTap: open,
+      ),
     );
   }
 }

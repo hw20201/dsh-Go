@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../chat/support/harness.dart';
 import '../state/read_list_refresh_test.dart' show FixedHost, SwitchConnection, switchConnectionProvider;
 import 'support/fake_plugin_host.dart';
+import 'support/reveal_plugin.dart';
 import 'support/notice_on_top.dart';
 
 void main() {
@@ -67,6 +68,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       final c = ProviderScope.containerOf(tester.element(find.byType(PluginsScreen)));
+      await revealPluginWidget(
+        tester,
+        find.descendant(
+          of: find.widgetWithText(MarketCard, 'Approval Gate'),
+          matching: find.byType(PluginInstallButton),
+        ),
+      );
       await tester.tap(
         find.descendant(
           of: find.widgetWithText(MarketCard, 'Approval Gate'),

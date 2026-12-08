@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../chat/support/harness.dart';
 import 'support/fake_plugin_host.dart';
+import 'support/reveal_plugin.dart';
 
 void main() {
   setUpAll(loadTestFonts);
@@ -79,7 +80,8 @@ void main() {
 
     testWidgets('official detail ${brightness.name}', (tester) async {
       await pump(tester, brightness);
-      await tester.tap(find.widgetWithText(MarketCard, '天气').first);
+      await revealPluginWidget(tester, find.widgetWithText(MarketCard, '天气'));
+      await tester.tap(find.widgetWithText(MarketCard, '天气').hitTestable().first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await expectLater(
