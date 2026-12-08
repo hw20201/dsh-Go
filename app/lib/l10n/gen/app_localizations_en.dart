@@ -203,14 +203,14 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get accessSummaryMessage => 'Turn on the rest anytime in Settings › General › System permissions';
+  String get accessSummaryMessage => 'Turn on the rest anytime in Settings › Maintenance and help › System permissions';
 
   @override
   String get accessFinishFailed => 'Couldn’t finish setup';
 
   @override
   String accessVoiceDownload(int size) {
-    return 'The voice model (about $size MB) starts downloading once the engine is ready. Follow it in Settings › General › Voice input.';
+    return 'The voice model (about $size MB) starts downloading once the engine is ready. Follow it in Settings › Interface and preferences › Voice input.';
   }
 
   @override

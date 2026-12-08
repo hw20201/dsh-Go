@@ -23,6 +23,13 @@ import 'package:flutter_test/flutter_test.dart';
 import '../chat/support/harness.dart';
 import '../plugins/support/fake_plugin_host.dart';
 
+class _Bridge extends RuntimeBridge {
+  _Bridge({this.supported = true});
+  final bool supported;
+  @override
+  bool get supportsLocalRuntime => supported;
+}
+
 class _Settings extends SettingsController {
   _Settings(this.approve);
   final bool approve;
@@ -69,9 +76,22 @@ const _permission = PermissionState(
   defaultRevision: 2,
 );
 
-Future<void> _pump(WidgetTester tester, Widget page, List<Override> overrides) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Widget page,
+  List<Override> overrides, {
+  bool supportsLocalRuntime = true,
+}) async {
   usePhoneView(tester);
-  await tester.pumpWidget(testApp(page, overrides: overrides));
+  await tester.pumpWidget(
+    testApp(
+      page,
+      overrides: [
+        runtimeBridgeProvider.overrideWithValue(_Bridge(supported: supportsLocalRuntime)),
+        ...overrides,
+      ],
+    ),
+  );
   await pumpFrames(tester, 6);
 }
 
@@ -192,6 +212,41 @@ void main() {
     final container = ProviderScope.containerOf(tester.element(find.byType(PermissionPage)));
     expect(container.read(settingsProvider).autoApproveCommands, isTrue);
     expect(carrier.argsOf('settings/mutate'), isEmpty);
+  });
+
+  testWidgets('without a local runtime, full access stays a Host default', (tester) async {
+    final carrier = FakePluginCarrier();
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    carrier.handlers['settings/mutate'] = (_) => {
+      'ns': 'permission',
+      'value': {'defaultPreset': 'danger-full-access'},
+      'revision': 3,
+    };
+    await _pump(tester, const PermissionPage(), [
+      activeConnectionProvider.overrideWithValue(AsyncData(HostConnection(client: client, isLocal: true))),
+      settingsProvider.overrideWith(() => _Settings(false)),
+      localRuntimeProvider.overrideWith(() => throw StateError('unsupported local runtime must not be read')),
+      permissionStateProvider.overrideWith((ref, id) async => _permission),
+    ], supportsLocalRuntime: false);
+    await tester.tap(find.text('完全权限'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '开启完全权限'));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.byType(PermissionPage)));
+    expect(container.read(settingsProvider).autoApproveCommands, isFalse);
+    expect(carrier.argsOf('settings/mutate').single, {
+      'ns': 'permission',
+      'ops': [
+        {
+          'op': 'set',
+          'path': ['defaultPreset'],
+          'value': 'danger-full-access',
+        },
+      ],
+      'expectedRevision': 2,
+    });
+    expect(tester.takeException(), isNull);
   });
 
   const host = HostRef.ssh('computer');

@@ -9,10 +9,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../runtime/runtime_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/engine_settings_state.dart' show describeSettingsError;
 import '../../state/features_state.dart';
 import '../../state/hosts_state.dart';
+import '../../state/settings_state.dart';
 import '../common/ask_ai.dart';
 import '../common/list_page_row.dart';
 import '../common/risk_notice.dart';
@@ -24,10 +26,22 @@ import 'feature_format.dart';
 import 'feature_widgets.dart';
 
 /// Writes [value] as the preset new conversations start with (the risk
-/// notice, if any, was shown already). Null when it worked, else the toast to show.
+/// notice, if any, was shown already). Supported local runtimes keep their
+/// explicit app override; remote defaults are written to the Host.
+/// Null when it worked, else the toast to show.
 Future<String?> writePermissionDefault(WidgetRef ref, DshClient client, String value, int revision) async {
+  final localNormal =
+      ref.read(activeConnectionProvider).value?.isLocal == true &&
+      ref.read(runtimeBridgeProvider).supportsLocalRuntime &&
+      !ref.read(localRuntimeProvider).status.inSafeMode;
+  final settings = localNormal ? ref.read(settingsProvider.notifier) : null;
   try {
-    await client.setSetting('permission', ['defaultPreset'], value, expectedRevision: revision);
+    if (settings != null && value == 'danger-full-access') {
+      await settings.setAutoApproveCommands(true);
+    } else {
+      await client.setSetting('permission', ['defaultPreset'], value, expectedRevision: revision);
+      if (settings != null) await settings.setAutoApproveCommands(false);
+    }
     return null;
   } catch (e) {
     debugPrint('Permission default failed: $e');
@@ -118,7 +132,13 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final connected = ref.watch(activeConnectionProvider).value != null;
+    final connection = ref.watch(activeConnectionProvider).value;
+    final connected = connection != null;
+    final forced =
+        connection?.isLocal == true &&
+        ref.watch(runtimeBridgeProvider).supportsLocalRuntime &&
+        ref.watch(settingsProvider.select((s) => s.autoApproveCommands)) &&
+        !ref.watch(localRuntimeProvider.select((s) => s.status.inSafeMode));
     final state = ref.watch(permissionStateProvider(widget.sessionId));
     final value = state.value;
 
@@ -172,7 +192,7 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
               spot: Spots.permissionDefault,
               children: options(
                 value.defaultOptions ?? value.options.where((o) => o.value != 'auto').toList(),
-                value.hostDefault,
+                forced ? 'danger-full-access' : value.hostDefault,
                 value.defaultRevision == null ? null : (v) => unawaited(_setDefault(v, value.defaultRevision)),
               ),
             ),

@@ -1,5 +1,6 @@
 import 'package:dsh_app/pets/pet_overlay_actions.dart';
 import 'package:dsh_app/pets/pet_state.dart';
+import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -17,6 +18,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../chat/support/harness.dart';
 import '../plugins/support/fake_plugin_host.dart';
 import '../shell/golden_harness.dart' show FakeRuntime, runningStatus;
+
+class _Bridge extends RuntimeBridge {
+  @override
+  bool get supportsLocalRuntime => true;
+}
 
 class _RestoreSettings extends SettingsController {
   @override
@@ -75,6 +81,7 @@ void main() {
                 ? const PermissionPage()
                 : const Scaffold(body: SessionPermissionPage(sessionId: 's1')),
             overrides: [
+              runtimeBridgeProvider.overrideWithValue(_Bridge()),
               if (restoreLocal) settingsProvider.overrideWith(_RestoreSettings.new),
               sessionModesProvider.overrideWith((ref, id) => SessionModes(preset: preset)),
               activeConnectionProvider.overrideWith((ref) {
