@@ -9,6 +9,7 @@ import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
 import '../features/feature_format.dart' show permissionName, permissionHint;
 import '../features/permission_page.dart' show confirmPermission;
+import '../theme/app_icons.dart';
 import 'bot_action_scope.dart';
 
 Future<void> showBotPermissionSheet(BuildContext context, WidgetRef ref, {String? botId, String? roomId}) {
@@ -99,7 +100,7 @@ class _BotPermissionSheetState extends ConsumerState<BotPermissionSheet> {
                 ListTile(
                   key: const ValueKey('bot-permission-inherit'),
                   title: Text(l10n.botsPermissionInherit),
-                  trailing: selected == null ? const Icon(Icons.check) : null,
+                  trailing: selected == null ? const Icon(AppIcons.selected) : null,
                   enabled: enabled,
                   onTap: enabled ? () => _pick(null) : null,
                 ),
@@ -109,7 +110,7 @@ class _BotPermissionSheetState extends ConsumerState<BotPermissionSheet> {
                   title: Text(permissionName(option.value, option.name)),
                   subtitle: Text(permissionHint(option.value, option.description) ?? option.description),
                   trailing: (selected ?? (room == null ? catalog.defaultPreset : null)) == option.value
-                      ? const Icon(Icons.check)
+                      ? const Icon(AppIcons.selected)
                       : null,
                   enabled: enabled,
                   onTap: enabled ? () => _pick(option.value) : null,

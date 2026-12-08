@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../chat/support/harness.dart';
 import 'support/fake_plugin_host.dart';
+import 'support/reveal_plugin.dart';
 
 enum RestartOutcome { success, stopError, startError, stopping, delayedStopError }
 
@@ -28,6 +29,8 @@ class RestartBridge extends RuntimeBridge {
   final stopResult = Completer<void>();
   RuntimeStatus current = const RuntimeStatus(phase: RuntimePhase.running);
 
+  @override
+  bool get supportsLocalRuntime => true;
   @override
   Stream<RuntimeEvent> get events => stream.stream;
   @override
@@ -104,7 +107,9 @@ Future<RestartBridge> installAndOfferRestart(
   final container = ProviderScope.containerOf(tester.element(find.byType(PluginsScreen)));
   expect(container.read(localRuntimeProvider).status.phase, RuntimePhase.running);
   final card = find.widgetWithText(MarketCard, 'novel-writer');
-  await tester.tap(find.descendant(of: card, matching: find.byType(PluginInstallButton)));
+  final cardButton = find.descendant(of: card, matching: find.byType(PluginInstallButton));
+  await revealPluginWidget(tester, cardButton);
+  await tester.tap(cardButton);
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(FilledButton, '安装到本机').last);
   await tester.pumpAndSettle();

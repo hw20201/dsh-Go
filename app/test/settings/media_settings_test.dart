@@ -1,4 +1,4 @@
-// 设置 › 能力 › 图像与视频 (media-generation §5.8, M6 first version): indexed
+// 设置 › 主机与工作能力 › 图像与视频 (media-generation §5.8, M6 first version): indexed
 // with its synonyms, a hub row, the plugin's own form when the host has it,
 // 「在此主机上安装」 when it doesn't.
 
@@ -19,12 +19,12 @@ final _zh = lookupL10n(AppLocale.zhCN);
 final _en = lookupL10n(AppLocale.en);
 
 void main() {
-  test('it sits in 能力, after 联网搜索, and opens from dshgo://open/media', () {
+  test('it sits in 主机与工作能力, after 联网搜索, and opens from dshgo://open/media', () {
     final page = SettingsIndex.page(SettingsPageId.media);
     expect(page.title(_zh), '图像与视频');
-    expect(page.group!(_zh), '能力');
+    expect(page.group!(_zh), '主机与工作能力');
     expect(SettingsIndex.pageForLink('media')?.id, SettingsPageId.media);
-    final hub = SettingsIndex.on(SettingsPageId.hub).where((s) => s.group?.call(_zh) == '能力').map((s) => s.id).toList();
+    final hub = SettingsIndex.on(SettingsPageId.hub).where((s) => s.group?.call(_zh) == '主机与工作能力').map((s) => s.id).toList();
     expect(hub.indexOf('page:media'), hub.indexOf('page:webSearch') + 1);
   });
 

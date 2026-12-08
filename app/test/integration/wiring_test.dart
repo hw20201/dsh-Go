@@ -256,25 +256,31 @@ void main() {
       expect(width - terminal.right, back.left);
     });
 
-    testWidgets('six tabs: the last one keeps the same inset as the first', (tester) async {
+    testWidgets('eight work tabs: the last one keeps the same inset as the first', (tester) async {
       usePhoneView(tester);
       await tester.pumpWidget(
         testApp(
-          const SessionDetailPage(sessionId: parentId, initialTab: SessionTab.subagents),
+          const SessionDetailPage(sessionId: parentId, initialTab: SessionTab.trajectory),
           overrides: [..._chatOverrides(parentId), sessionPanelsProvider.overrideWith2(_Panels.new)],
         ),
       );
       await pumpFrames(tester, 6);
       final tabs = find.byType(GlassSegments);
+      final segments = tester.widget<GlassSegments>(tabs);
+      expect(segments.labels, ['信息', '文件', '改动', '进度', '上下文', '子代理', '后台', '轨迹']);
+      expect(segments.labels[segments.controller.index], '轨迹');
       final track = tester.getRect(tabs);
       final thumb = tester.getRect(find.descendant(of: tabs, matching: find.byType(Positioned)).first);
       expect(find.descendant(of: tabs, matching: find.text('子代理')), findsOneWidget);
       expect(track.right - thumb.right, moreOrLessEquals(SegmentedPill.inset));
       expect(thumb.top - track.top, moreOrLessEquals(SegmentedPill.inset));
       // The label sits in the middle of its thumb, with room on both sides.
-      final label = tester.getRect(find.descendant(of: tabs, matching: find.text('子代理')));
+      final label = tester.getRect(find.descendant(of: tabs, matching: find.text('轨迹')));
       expect(label.left - thumb.left, moreOrLessEquals(thumb.right - label.right, epsilon: 0.5));
       expect(label.left - thumb.left, greaterThanOrEqualTo(6));
+      await tester.tap(find.descendant(of: tabs, matching: find.text('子代理')));
+      await pumpFrames(tester, 6);
+      expect(segments.labels[segments.controller.index], '子代理');
     });
   });
 

@@ -1,4 +1,6 @@
 import 'package:dsh_app/runtime/continued_run.dart';
+import 'package:dsh_app/runtime/runtime_bridge.dart';
+import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -10,6 +12,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'read_list_refresh_test.dart' show ListHost, listOverrides, switchConnectionProvider, switchIdentityProvider;
+
+class _Bridge extends RuntimeBridge {
+  @override
+  bool get supportsLocalRuntime => true;
+}
 
 Future<void> _flush(ProviderContainer container) async {
   for (var i = 0; i < 5; i++) {
@@ -40,7 +47,11 @@ void main() {
           return null;
         });
         final container = ProviderContainer(
-          overrides: [...listOverrides(previous), operatingSystemProvider.overrideWithValue('ios')],
+          overrides: [
+            ...listOverrides(previous),
+            operatingSystemProvider.overrideWithValue('ios'),
+            runtimeBridgeProvider.overrideWithValue(_Bridge()),
+          ],
         );
         addTearDown(() async {
           container.dispose();
@@ -115,7 +126,11 @@ void main() {
         return null;
       });
       final container = ProviderContainer(
-        overrides: [...listOverrides(local), operatingSystemProvider.overrideWithValue('ios')],
+        overrides: [
+          ...listOverrides(local),
+          operatingSystemProvider.overrideWithValue('ios'),
+          runtimeBridgeProvider.overrideWithValue(_Bridge()),
+        ],
       );
       addTearDown(() async {
         container.dispose();

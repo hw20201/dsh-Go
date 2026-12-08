@@ -73,8 +73,8 @@ void main() {
     await openMenu(tester);
     final groups = tester.widgetList<SheetGroup>(find.byType(SheetGroup)).toList();
     expect(groups.map((g) => g.title), [null, '快捷指令', '朗读助手']);
-    // The app's own 朗读 and each plugin's.
-    expect(find.text('朗读'), findsNWidgets(3));
+    // Each plugin keeps its own 朗读 action; the retired built-in TTS row is absent.
+    expect(find.text('朗读'), findsNWidgets(2));
     expect(find.text('要点'), findsOneWidget);
     // The plugin groups come after 复制.
     expect(tester.getTopLeft(find.text('要点')).dy, greaterThan(tester.getTopLeft(find.text('复制')).dy));
@@ -113,7 +113,7 @@ void main() {
     );
     await pumpReply(tester, bridge);
     await openMenu(tester);
-    // The plugin's, under its name (after the app's own 朗读).
+    // The plugin's 朗读 action stays under its own group name.
     await tester.tap(find.text('朗读').last);
     await tester.pumpAndSettle();
     expect(find.text('「朗读助手」要读取这条回复'), findsOneWidget);
@@ -122,7 +122,7 @@ void main() {
     expect(bridge.invocations.single.message, '这是**回复**正文。');
 
     await openMenu(tester);
-    // The plugin's, under its name (after the app's own 朗读).
+    // The plugin's 朗读 action stays under its own group name.
     await tester.tap(find.text('朗读').last);
     await tester.pumpAndSettle();
     expect(find.text('「朗读助手」要读取这条回复'), findsNothing);

@@ -90,7 +90,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('update-authorize-shizuku')));
     await tester.pump();
     expect(update.calls, ['status', 'permission']);
-    expect(find.textContaining('授权 Shizuku 不等于直接安装'), findsOneWidget);
+    expect(find.text(appL10n.selfUpdateNativeConfirm), findsOneWidget);
   });
 
   for (final phase in [UpdateTaskPhase.ready, UpdateTaskPhase.needsPermission, UpdateTaskPhase.failed]) {

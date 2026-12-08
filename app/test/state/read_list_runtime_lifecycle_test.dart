@@ -11,6 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Bridge extends RuntimeBridge {
+  @override
+  bool get supportsLocalRuntime => true;
+
   final statusResult = Completer<RuntimeStatus>();
   final logsResult = Completer<RuntimeLogSnapshot>();
   final calls = <String>[];

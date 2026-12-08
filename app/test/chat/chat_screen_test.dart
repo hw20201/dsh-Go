@@ -49,7 +49,7 @@ ScrollPosition listPosition(WidgetTester tester) =>
     tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!.position;
 
 class _RemoteHost extends ActiveHostController {
-  static const host = HostRef.relay('workstation');
+  static const host = HostRef.direct('workstation');
 
   @override
   HostRef build() => host;
@@ -201,7 +201,8 @@ void main() {
 
     changes.add(const HostLinkStatus(HostLinkPhase.connected, path: RelayPath.p2p));
     await pumpFrames(tester);
-    expectLinkLabel(RelayPath.p2p.label);
+    expectLinkLabel(appL10n.remoteConnected);
+    expect(find.text(RelayPath.p2p.label), findsNothing);
 
     changes.add(const HostLinkStatus(HostLinkPhase.reconnecting, path: RelayPath.p2p));
     await pumpFrames(tester);

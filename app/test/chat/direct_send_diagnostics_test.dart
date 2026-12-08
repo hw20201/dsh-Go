@@ -25,7 +25,12 @@ import '../diagnostics/support/zip_reader.dart';
 const _session = 'SYNTHETIC_SESSION_PRIVATE';
 const _text = 'SYNTHETIC_PROMPT_PRIVATE';
 const _ssh = HostRef.ssh('SYNTHETIC_HOST_SSH_PRIVATE');
-const _relay = HostRef.relay('SYNTHETIC_HOST_RELAY_PRIVATE', name: 'SYNTHETIC_RELAY_NAME_PRIVATE');
+const _direct = HostRef.direct('SYNTHETIC_HOST_DIRECT_PRIVATE');
+const _directConfig = DirectHostConfig(
+  id: 'SYNTHETIC_HOST_DIRECT_PRIVATE',
+  name: 'SYNTHETIC_DIRECT_NAME_PRIVATE',
+  baseUri: 'https://synthetic-direct.example.test/dsh',
+);
 const _writerHeld = DshRemoteException(
   'session/writer-held',
   'SYNTHETIC_MESSAGE_PRIVATE token=SYNTHETIC_TOKEN_PRIVATE',
@@ -266,7 +271,7 @@ class _Harness {
 
   static Future<_Harness> start(WidgetTester tester, {HostRef selected = _ssh, bool initialSnapshot = true}) async {
     final peers = {
-      for (final host in [HostRef.local, _ssh, _relay]) host: _Peer(host),
+      for (final host in [HostRef.local, _ssh, _direct]) host: _Peer(host),
     };
     for (final peer in peers.values) {
       peer.carrier.autoSnapshot = initialSnapshot;
@@ -293,6 +298,7 @@ class _Harness {
         usageStatsProvider.overrideWith(_Usage.new),
       ],
     );
+    await container.read(hostsProvider.notifier).ready;
     final h = _Harness(container, peers, reads);
     container.read(activeHostProvider.notifier).select(selected);
     container.listen(chatProvider(_session), (_, _) {});
@@ -372,9 +378,11 @@ class _PrivateError implements Exception {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() => SharedPreferences.setMockInitialValues({
+    HostsController.directPrefsKey: jsonEncode([_directConfig.toJson()]),
+  }));
 
-  for (final host in [HostRef.local, _ssh, _relay]) {
+  for (final host in [HostRef.local, _ssh, _direct]) {
     testWidgets('current ${host.kind.name} writer-held records a safe failure without a watch error', (tester) async {
       final h = await _Harness.start(tester, selected: host);
       h.peer.carrier.promptError = _writerHeld;
@@ -630,12 +638,12 @@ void main() {
       expect(old.carrier.prompts, hasLength(1));
       switch (change) {
         case 'host':
-          h.container.read(activeHostProvider.notifier).select(_relay);
+          h.container.read(activeHostProvider.notifier).select(_direct);
           await h.flush(tester);
           expect(h.state.controlReady, isTrue);
         case 'host_aba_no_frame':
           final selected = h.container.read(activeHostProvider.notifier);
-          selected.select(_relay);
+          selected.select(_direct);
           selected.select(_ssh);
         // No intervening read, pump, or microtask drain before resolving A.
         case 'replacement_client':

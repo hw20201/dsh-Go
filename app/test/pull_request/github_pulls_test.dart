@@ -147,16 +147,15 @@ void main() {
   });
 
   test('a draft, and a review still asked for', () async {
-    final routes = _openRoutes(
-      pulls: [
-        _pull(
-          draft: true,
-          reviewers: [
-            {'login': 'b'},
-          ],
-        ),
+    final draft = _pull(
+      draft: true,
+      reviewers: [
+        {'login': 'b'},
       ],
-    )..['/pulls/12/reviews'] = (_) => <Object?>[];
+    );
+    final routes = _openRoutes(pulls: [draft]);
+    routes['/pulls/12'] = (_) => draft;
+    routes['/pulls/12/reviews'] = (_) => <Object?>[];
     final pull = (await GitHubPulls(_github(routes)).find(_git))!;
     expect(pull.state, PullState.draft);
     expect(pull.review, ReviewDecision.required);
@@ -313,6 +312,7 @@ void main() {
           'parent': {'full_name': 'up/app'},
         },
         '/repos/up/app/pulls' => [_pull(number: 42)],
+        '/repos/up/app/pulls/42' => _pull(number: 42),
         _ => null,
       };
       if (body != null) return http.Response(jsonEncode(body), 200);

@@ -283,9 +283,8 @@ void main() {
       final all = tester.getRect(find.ancestor(of: find.text('全部设置'), matching: find.byType(GlassSurface)).first);
       expect(all.left, card('模型').left);
       expect(all.right, card('权限').right);
-      expect(all.left, card('手机操控').left);
-      expect(all.right, card('远程主机').right);
-      expect(all.top - card('远程主机').bottom, 12, reason: 'the grid\'s own gap');
+      expect(card('模型').top, card('权限').top);
+      expect(all.top - card('权限').bottom, 12, reason: 'the grid\'s own gap');
       final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
       expect(all.left, 16);
       expect(width - all.right, 16);
@@ -330,7 +329,7 @@ void main() {
       expect(find.text('还没打开对话'), findsOneWidget);
       expect(find.text('先打开一个对话'), findsWidgets);
       Future<void> tapItem(String title) async {
-        await tester.ensureVisible(find.text(title));
+        await _reveal(tester, find.text(title));
         await pumpFrames(tester);
         await tester.tap(find.text(title));
       }

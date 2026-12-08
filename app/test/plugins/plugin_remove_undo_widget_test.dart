@@ -18,6 +18,7 @@ import '../chat/support/harness.dart';
 import '../state/read_list_refresh_test.dart' show FixedHost, SwitchConnection, switchConnectionProvider;
 import 'support/fake_plugin_host.dart';
 import 'support/notice_on_top.dart';
+import 'support/reveal_plugin.dart';
 
 void main() {
   for (final outcome in ['undo', 'success', 'failure']) {
@@ -43,12 +44,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       final container = ProviderScope.containerOf(tester.element(find.byType(PluginsScreen)));
-      await tester.tap(
-        find.descendant(
-          of: find.widgetWithText(MarketCard, 'Approval Gate'),
-          matching: find.byType(PluginInstallButton),
-        ),
+      final cardButton = find.descendant(
+        of: find.widgetWithText(MarketCard, 'Approval Gate'),
+        matching: find.byType(PluginInstallButton),
       );
+      await revealPluginWidget(tester, cardButton);
+      await tester.tap(cardButton);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, '管理'));
       await tester.pumpAndSettle();

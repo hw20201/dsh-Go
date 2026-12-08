@@ -100,7 +100,7 @@ void main() {
       expect(1280 - collapse.right, _near(12));
       expect(collapse.center.dy, _near(pill.center.dy));
       // The label starts where the figures under it do.
-      final label = tester.getRect(find.text('对话详情'));
+      final label = tester.getRect(find.text('会话信息'));
       expect(label.left, _near(896 + 24));
       expect(label.center.dy, _near(collapse.center.dy));
       final segments = tester.getRect(find.byType(GlassSegments));
@@ -115,20 +115,21 @@ void main() {
       expect(find.byKey(const ValueKey('chat-panel-key')), findsNothing);
     });
 
-    testWidgets('fold and unfold: the key stays on one spot', (tester) async {
+    testWidgets('fold and unfold through the title: corner actions keep their alignment', (tester) async {
       await _pumpHome(tester);
       final open = _key(tester, 'panel-collapse');
       await tester.tap(find.byKey(const ValueKey('panel-collapse')));
       await pumpFrames(tester, 8);
       expect(find.byType(SessionDetailPage), findsNothing);
-      final folded = _key(tester, 'chat-panel-key');
+      expect(find.byKey(const ValueKey('chat-panel-key')), findsNothing);
+      final folded = _key(tester, 'chat-new-chat');
       expect(folded, open);
       // The sidebar fits again; the header's ≡ folds it.
       expect(find.byType(SessionsDrawer), findsOneWidget);
       expect(tester.getRect(find.byType(SessionsDrawer)).width, _near(320));
       expect(_key(tester, 'chat-menu').left, _near(320 + 12));
 
-      await tester.tap(find.byKey(const ValueKey('chat-panel-key')));
+      await tester.tap(find.byKey(const ValueKey('chat-title-pill')));
       await pumpFrames(tester, 8);
       expect(find.byType(SessionDetailPage), findsOneWidget);
       expect(_key(tester, 'panel-collapse'), open);
@@ -153,13 +154,15 @@ void main() {
     testWidgets('swiping the panel turns its tabs, never pulls the drawer', (tester) async {
       await _pumpHome(tester);
       final view = find.descendant(of: find.byType(SessionDetailPage), matching: find.byType(TabBarView));
+      final initial = tester.widget<GlassSegments>(find.byType(GlassSegments));
+      expect(initial.labels[initial.controller.index], '信息');
       await tester.fling(view, const Offset(-300, 0), 1200);
       await pumpFrames(tester, 8);
       GlassSegments tabs() => tester.widget<GlassSegments>(find.byType(GlassSegments));
-      expect(tabs().labels[tabs().controller.index], '改动');
+      expect(tabs().labels[tabs().controller.index], '文件');
       await tester.fling(view, const Offset(300, 0), 1200);
       await pumpFrames(tester, 8);
-      expect(tabs().labels[tabs().controller.index], '轨迹');
+      expect(tabs().labels[tabs().controller.index], '信息');
       expect(find.byType(SessionsDrawer), findsNothing);
     });
 
@@ -202,7 +205,7 @@ void main() {
       await _openSheet(tester);
       final sheet = _key(tester, 'detail-sheet');
       expect(sheet, const Rect.fromLTWH(0, 450, 720, 450));
-      final title = tester.getRect(find.text('对话详情'));
+      final title = tester.getRect(find.text('会话信息'));
       expect(title.left - sheet.left, _near(20));
       final segments = tester.getRect(find.byType(GlassSegments));
       expect(segments.left - sheet.left, _near(20));

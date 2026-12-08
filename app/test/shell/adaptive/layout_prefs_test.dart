@@ -64,7 +64,7 @@ void main() {
   test('one 对话详情 tab, whichever form shows it', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    expect(container.read(sessionDetailTabProvider), SessionTab.trajectory);
+    expect(container.read(sessionDetailTabProvider), SessionTab.overview);
     var changes = 0;
     container.listen(sessionDetailTabProvider, (_, _) => changes++);
     container.read(sessionDetailTabProvider.notifier).select(SessionTab.progress);

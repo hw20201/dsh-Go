@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:ui' show loadFontFromList;
 
 import 'package:flutter/material.dart';
+import 'package:val_latex_flutter/val_latex_flutter.dart' show MathFont, MathPainter;
 
 /// Noto Sans CJK as the tests' CJK fallback. It is also the last entry of
 /// `AppType.monoFallback`, so Chinese inside code picks it up too.
@@ -38,6 +39,10 @@ Future<void> loadTestFonts() async {
       await loadFontFromList(bytes, fontFamily: family);
     }
   }
+
+  // Math otherwise registers its font during the first formula's asynchronous paint.
+  // Finish before any test builds text, including the engine's system-font update.
+  await MathPainter.preloadFont(MathFont.latinModern);
 
   await face('$material/MaterialIcons-Regular.otf', const ['MaterialIcons']);
   await face('assets/fonts/DshIcons.ttf', const ['DshIcons']);

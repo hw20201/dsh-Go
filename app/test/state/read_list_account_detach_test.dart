@@ -115,6 +115,9 @@ class _Link extends FakeMuxLink {
 }
 
 class _PlatformBridge extends RuntimeBridge {
+  @override
+  bool get supportsLocalRuntime => true;
+
   final stream = StreamController<RuntimeEvent>.broadcast(sync: true);
   RuntimeStatus current = const RuntimeStatus(
     phase: RuntimePhase.running,

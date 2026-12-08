@@ -11,6 +11,7 @@ import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/common/overview_card.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,14 @@ const _bundled = 'r5-dsh0.2.1-rc.2-node24.22.1-ubuntu24.04.5-b3f6c96ee2f2';
 const _missing = RuntimeStatus(phase: RuntimePhase.notInstalled, bundledVersion: _bundled, abi: 'arm64-v8a');
 const _lab = HostRef.ssh('lab');
 
+class _Hosts extends FixedHosts {
+  @override
+  HostsState build() => const HostsState(
+    loaded: true,
+    ssh: [SshHostConfig(id: 'lab', name: '实验室服务器', host: 'lab.example.test', user: 'tester')],
+  );
+}
+
 List<Override> _overrides({
   RuntimeStatus runtime = _missing,
   HostRef host = _lab,
@@ -35,7 +44,7 @@ List<Override> _overrides({
   settingsProvider.overrideWith(() => FakeSettings(settings)),
   accountProvider.overrideWith(() => FixedAccount(const AccountState(phase: AccountPhase.signedOut))),
   activeHostProvider.overrideWith(() => FixedActiveHost(host)),
-  hostsProvider.overrideWith(FixedHosts.new),
+  hostsProvider.overrideWith(_Hosts.new),
   hostLinkStatusProvider.overrideWith((ref, host) => Stream.value(HostLinkStatus(link))),
   // The whole hub opens the host's connection: no network, no keystore.
   networkKicksProvider.overrideWithValue(const Stream.empty()),
@@ -86,7 +95,8 @@ void main() {
   testWidgets('no selected remote host offers connection', (tester) async {
     await _pump(tester, _overrides(host: HostRef.local));
     expect(find.text('登录 DeepSeek 账号'), findsNothing);
-    expect(find.text('连接电脑'), findsOneWidget);
+    expect(find.byType(OverviewCard), findsOneWidget);
+    expect((tester.widget<OverviewCard>(find.byType(OverviewCard)).title as Text).data, '连接电脑或服务器');
   });
 
   testWidgets('legacy installed-runtime state cannot replace the remote host card', (tester) async {

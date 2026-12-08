@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:dsh_app/state/connection_state.dart' show hostNameProvider;
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -5,11 +8,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _remote = HostRef.relay('mac', name: 'Mac');
+const _remote = HostRef.direct('mac');
+const _remoteConfig = DirectHostConfig(id: 'mac', name: 'Mac', baseUri: 'https://mac.example.test/dsh');
 
 Future<SharedPreferences> _seed({HostRef host = HostRef.local, bool autoConnect = true, String? legacyId}) async {
   SharedPreferences.setMockInitialValues({
     ActiveHostController.prefsKey: host.encode(),
+    HostsController.directPrefsKey: jsonEncode([_remoteConfig.toJson()]),
     RemoteAutoConnectController.prefsKey: autoConnect,
     'last_session_id': ?legacyId,
   });
@@ -19,6 +24,7 @@ Future<SharedPreferences> _seed({HostRef host = HostRef.local, bool autoConnect 
 }
 
 Future<void> _settle(ProviderContainer container) async {
+  await container.read(hostsProvider.notifier).ready;
   for (var i = 0; i < 16; i++) {
     await Future<void>.value();
     await container.pump();
@@ -172,20 +178,22 @@ void main() {
     expect(next.read(currentSessionProvider), isNull);
   });
 
-  test('a relay display-name change does not change the saved conversation owner', () async {
+  test('a direct display-name change does not change the saved conversation owner', () async {
     await _seed();
     final current = _open();
     await _settle(current);
     current.read(activeHostProvider.notifier).select(_remote);
     current.read(currentSessionProvider.notifier).select('remote-session');
-    const renamed = HostRef.relay('mac', name: 'Renamed Mac');
-    current.read(activeHostProvider.notifier).select(renamed);
+    expect(
+      await current.read(hostsProvider.notifier).saveDirect(_remoteConfig.copyWith(name: 'Renamed Mac')),
+      isTrue,
+    );
     await _settle(current);
 
     final next = _open();
     await _settle(next);
-    expect(next.read(activeHostProvider).name, 'Renamed Mac');
-    expect(next.read(viewedChatProvider), (host: renamed, sessionId: 'remote-session'));
+    expect(next.read(hostNameProvider(_remote)), 'Renamed Mac');
+    expect(next.read(viewedChatProvider), (host: _remote, sessionId: 'remote-session'));
   });
 
   test('disposing a startup before preferences continuations does not publish a target', () async {

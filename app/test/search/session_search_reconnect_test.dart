@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dsh_app/remote/link_status.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
@@ -70,7 +71,12 @@ class _Client extends DshClient {
   }
 }
 
-const _remoteHost = HostRef.relay('metadata-fixture');
+const _remoteHost = HostRef.direct('metadata-fixture');
+const _remoteConfig = DirectHostConfig(
+  id: 'metadata-fixture',
+  name: 'Metadata test host',
+  baseUri: 'https://metadata.example.test/dsh',
+);
 
 class _RemoteHost extends ActiveHostController {
   @override
@@ -129,7 +135,9 @@ class _RetryLink extends HostLink {
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      HostsController.directPrefsKey: jsonEncode([_remoteConfig.toJson()]),
+    });
     FlutterSecureStorage.setMockInitialValues({});
   });
 
@@ -258,6 +266,7 @@ void main() {
       hostNameProvider(_remoteHost).overrideWithValue(name),
     ];
     final c = ProviderContainer(overrides: overrides('first'));
+    await c.read(hostsProvider.notifier).ready;
     addTearDown(() async {
       if (!client.response.isCompleted) client.response.complete((items: <ContentHit>[], hasMore: false));
       c.dispose();
@@ -289,6 +298,7 @@ void main() {
       hostNameProvider(_remoteHost).overrideWithValue(name),
     ];
     final c = ProviderContainer(overrides: overrides('first'));
+    await c.read(hostsProvider.notifier).ready;
     addTearDown(() async {
       if (!opening.isCompleted) opening.complete(client);
       c.dispose();
@@ -329,6 +339,7 @@ void main() {
       ];
       // Keep Riverpod's normal automatic retry enabled.
       final c = ProviderContainer(overrides: overrides);
+      await c.read(hostsProvider.notifier).ready;
       addTearDown(() async {
         c.dispose();
         if (!retryLink.firstOpen.isCompleted) retryLink.firstOpen.complete(next);

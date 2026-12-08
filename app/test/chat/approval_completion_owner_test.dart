@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/state/chat_state.dart';
@@ -13,7 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../packages/dsh_client/test/support/fake_dsh.dart';
 import 'support/session_sync_host.dart';
 
-const _remote = HostRef.relay('controlled-B');
+const _remote = HostRef.direct('controlled-B');
+const _remoteConfig = DirectHostConfig(id: 'controlled-B', name: 'B', baseUri: 'https://controlled-b.example.test/dsh');
 final _peers = Provider<Map<HostRef, _Peer?>>((ref) => const {});
 final _routing = activeConnectionProvider.overrideWith((ref) {
   final host = ref.watch(activeHostProvider);
@@ -25,6 +27,8 @@ final _routing = activeConnectionProvider.overrideWith((ref) {
             client: peer.client,
             label: peer.label,
             isLocal: host.isLocal,
+            kind: host.kind,
+            hostId: host.id,
           ),
   );
 });
@@ -111,6 +115,7 @@ class _Harness {
         _routing,
       ],
     );
+    await c.read(hostsProvider.notifier).ready;
     final h = _Harness(a, b, c);
     c.read(activeHostProvider.notifier).select(HostRef.local);
     c.read(currentSessionProvider.notifier).select('S');
@@ -186,7 +191,9 @@ Future<void> _releaseAnswer(Completer<void> release) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() => SharedPreferences.setMockInitialValues({
+    HostsController.directPrefsKey: jsonEncode([_remoteConfig.toJson()]),
+  }));
   Future<void> scenario(Future<void> Function(_Harness) body) =>
       HttpOverrides.runWithHttpOverrides(() async {
         final h = await _Harness.start();
@@ -336,17 +343,19 @@ void main() {
   );
 
   test(
-    'relay display-name change keeps the current failed approval recoverable',
+    'direct display-name change keeps the current failed approval recoverable',
     () => scenario((h) async {
       await h.select(_remote, h.b);
-      final release = await _holdAnswer(h, h.b, 'relay-failure', fail: true);
-      h.container
-          .read(activeHostProvider.notifier)
-          .select(const HostRef.relay('controlled-B', name: 'Renamed'));
+      final release = await _holdAnswer(h, h.b, 'direct-failure', fail: true);
+      expect(
+        await h.container.read(hostsProvider.notifier).saveDirect(_remoteConfig.copyWith(name: 'Renamed')),
+        isTrue,
+      );
+      expect(h.container.read(hostNameProvider(_remote)), 'Renamed');
       await h.container.pump();
       expect(h.container.read(currentSessionProvider), 'S');
       await _releaseAnswer(release);
-      expect(h.state.openApproval?.eventId, 'relay-failure');
+      expect(h.state.openApproval?.eventId, 'direct-failure');
       expect(h.state.autoAnswered, isEmpty);
       expect(h.state.error, isNotNull);
     }),

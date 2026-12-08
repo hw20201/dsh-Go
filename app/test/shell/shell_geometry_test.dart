@@ -79,14 +79,14 @@ void main() {
       await expectBrandLockup(tester, find.byType(BrandLockup));
     });
 
-    testWidgets('identity bar: avatar on the 20 line, 全部功能 and 设置 equal, ending on the 10 line', (tester) async {
+    testWidgets('identity bar: avatar on the 20 line, 远程工作 and 设置 equal, ending on the 10 line', (tester) async {
       await _pumpDrawer(tester);
       final drawer = tester.getRect(find.byType(SessionsDrawer));
       final bar = find.byType(IdentityBar);
       final avatar = tester.getRect(
         find.ancestor(of: find.byIcon(AppIcons.thisPhone), matching: find.byType(DecoratedBox)).first,
       );
-      final features = tester.getRect(find.descendant(of: bar, matching: find.byTooltip('全部功能')));
+      final features = tester.getRect(find.descendant(of: bar, matching: find.byTooltip('远程工作')));
       final settings = tester.getRect(find.descendant(of: bar, matching: find.byTooltip('设置')));
 
       expect(avatar.left - drawer.left, _near(20));

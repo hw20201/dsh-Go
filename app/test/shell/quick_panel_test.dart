@@ -403,14 +403,26 @@ void main() {
     });
   });
 
-  testWidgets('a figure that opens 对话详情 beside the chat moves the panel out of its way', (tester) async {
+  testWidgets('a quick-panel figure selects its shared work tab and keeps the docked detail in sync', (tester) async {
     await _pump(tester, size: _wide, prefs: const LayoutPrefs(loaded: true, sidebarOpen: false));
     await _swipe(tester, const Offset(500, 420), const Offset(-6, 0));
     expect(_panel, findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('overview-files')));
+    final figure = find.descendant(of: _panel, matching: find.byKey(const ValueKey('overview-files')));
+    expect(figure, findsOneWidget);
+    await tester.tap(figure);
     await pumpFrames(tester, 10);
-    expect(_panel, findsNothing);
-    expect(find.byType(ChangesTab), findsOneWidget);
+    expect(_panel, findsOneWidget);
+    expect(_container(tester).read(sessionDetailTabProvider), SessionTab.changes);
+    final quickDetail = find.descendant(of: _panel, matching: find.byType(SessionDetailPage));
+    final dockedDetail = find.byWidgetPredicate(
+      (widget) => widget is SessionDetailPage && widget.mode == SessionDetailMode.panel,
+    );
+    for (final detail in [quickDetail, dockedDetail]) {
+      expect(detail, findsOneWidget);
+      expect(find.descendant(of: detail, matching: find.byType(ChangesTab)), findsOneWidget);
+      final tabs = tester.widget<GlassSegments>(find.descendant(of: detail, matching: find.byType(GlassSegments)));
+      expect(tabs.labels[tabs.controller.index], SessionTab.changes.label);
+    }
   });
 
   group('back and the window', () {

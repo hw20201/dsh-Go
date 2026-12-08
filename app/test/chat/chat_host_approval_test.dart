@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/state/chat_state.dart';
@@ -12,13 +13,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../packages/dsh_client/test/support/fake_dsh.dart';
 import 'support/session_sync_host.dart';
 
-const _remote = HostRef.relay('controlled-B');
+const _remote = HostRef.direct('controlled-B');
+const _remoteConfig = DirectHostConfig(id: 'controlled-B', name: 'B', baseUri: 'https://controlled-b.example.test/dsh');
 final _peers = Provider<Map<HostRef, _Peer?>>((ref) => const {});
 final _routing = activeConnectionProvider.overrideWith((ref) {
   final host = ref.watch(activeHostProvider);
   final peer = ref.watch(_peers)[host];
   return AsyncData<HostConnection?>(
-    peer == null ? null : HostConnection(client: peer.client, label: peer.label, isLocal: host.isLocal),
+    peer == null
+        ? null
+        : HostConnection(client: peer.client, label: peer.label, isLocal: host.isLocal, kind: host.kind, hostId: host.id),
   );
 });
 
@@ -86,6 +90,7 @@ class _Harness {
       _peers.overrideWithValue({HostRef.local: a, _remote: b}),
       _routing,
     ]);
+    await c.read(hostsProvider.notifier).ready;
     final h = _Harness(a, b, c);
     c.read(activeHostProvider.notifier).select(HostRef.local);
     c.read(currentSessionProvider.notifier).select('S');
@@ -131,7 +136,9 @@ class _Harness {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() => SharedPreferences.setMockInitialValues({
+    HostsController.directPrefsKey: jsonEncode([_remoteConfig.toJson()]),
+  }));
   Future<void> scenario(Future<void> Function(_Harness) body) => HttpOverrides.runWithHttpOverrides(() async {
     final h = await _Harness.start();
     try {
@@ -283,18 +290,22 @@ void main() {
     expect(h.state.autoAnswered, isEmpty);
   }));
 
-  test('renaming a relay display name preserves the same host consent', () => scenario((h) async {
+  test('renaming a direct display name preserves the same host consent', () => scenario((h) async {
     await h.select(_remote, h.b);
     h.b.ask('ask-B-initial');
     await waitSync(() => h.state.openApproval?.eventId == 'ask-B-initial', 'initial B request');
     await h.chat.allowAll(h.state.openApproval!);
     await waitSync(() => h.b.answers.length == 1, 'initial B approval');
-    h.container.read(activeHostProvider.notifier).select(const HostRef.relay('controlled-B', name: 'Renamed'));
+    expect(
+      await h.container.read(hostsProvider.notifier).saveDirect(_remoteConfig.copyWith(name: 'Renamed')),
+      isTrue,
+    );
+    expect(h.container.read(hostNameProvider(_remote)), 'Renamed');
     await h.container.pump();
     await h.ready(h.b);
     expect(h.container.read(currentSessionProvider), 'S');
     h.b.ask('ask-B-renamed');
-    await waitSync(() => h.b.answers.length == 2, 'same relay identity approval');
+    await waitSync(() => h.b.answers.length == 2, 'same direct identity approval');
     expect(h.state.autoApprove, isTrue);
   }));
 

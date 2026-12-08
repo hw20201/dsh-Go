@@ -9,6 +9,7 @@
 import 'package:dsh_app/plugins/seams/seams.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
+import 'package:dsh_app/state/session_detail_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/chat/empty_state.dart' show chatClock;
 import 'package:dsh_app/ui/chat/widgets/live_clock.dart' show runClock;
@@ -97,7 +98,11 @@ Future<void> _pumpDetail(
     chat.testApp(
       SessionDetailPage(sessionId: 's1', initialTab: tab),
       brightness: brightness,
-      overrides: [...harness.overrides, ...seats],
+      overrides: [
+        ...harness.overrides,
+        sessionPanelsProvider.overrideWith2(EmptySessionPanels.new),
+        ...seats,
+      ],
     ),
   );
   await chat.pumpFrames(tester, 6);
@@ -396,6 +401,8 @@ void main() {
       expect(find.text('插件'), findsOneWidget);
       // Still on 改动.
       expect(find.byType(ChangesTab), findsOneWidget);
+      await tester.ensureVisible(find.text('插件'));
+      await tester.pump();
       await tester.tap(find.text('插件'));
       await chat.pumpFrames(tester, 6);
       expect(find.byType(FakeIsland), findsOneWidget);

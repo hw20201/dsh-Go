@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../chat/support/harness.dart';
 import 'support/fake_plugin_host.dart';
+import 'support/reveal_plugin.dart';
 
 void main() {
   for (final update in [false, true]) {
@@ -23,12 +24,12 @@ void main() {
         testApp(const PluginsScreen(initialTab: PluginsTab.market), overrides: pluginOverrides(fakeHost(client))),
       );
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.descendant(
-          of: find.widgetWithText(MarketCard, 'Approval Gate'),
-          matching: find.byType(PluginInstallButton),
-        ),
+      final cardButton = find.descendant(
+        of: find.widgetWithText(MarketCard, 'Approval Gate'),
+        matching: find.byType(PluginInstallButton),
       );
+      await revealPluginWidget(tester, cardButton);
+      await tester.tap(cardButton);
       await tester.pumpAndSettle();
       final manage = find.widgetWithText(OutlinedButton, '管理');
       expect(tester.widget<OutlinedButton>(manage).onPressed, isNotNull);

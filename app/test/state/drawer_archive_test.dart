@@ -127,7 +127,7 @@ void main() {
     for (final finder in [
       find.byType(NewChatButton),
       find.widgetWithText(SessionTile, '归档测试'),
-      find.bySemanticsLabel('全部功能'),
+      find.bySemanticsLabel(appL10n.hubSettingsAllFeatures),
       find.bySemanticsLabel('设置'),
       find.bySemanticsLabel(RegExp('当前主机：.*')),
     ]) {

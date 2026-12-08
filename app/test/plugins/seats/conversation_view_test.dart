@@ -10,6 +10,7 @@ import 'dart:io';
 
 import 'package:dsh_app/plugins/seams/seams.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/session_detail_state.dart';
 import 'package:dsh_app/ui/plugins/islands/islands.dart';
 import 'package:dsh_app/ui/plugins/seats/plugin_seat_page.dart';
 import 'package:dsh_app/ui/plugins/seats/session_plugins_tab.dart';
@@ -54,7 +55,11 @@ Future<void> _pumpDetail(WidgetTester tester, {required List<Override> seats}) a
   await tester.pumpWidget(
     chat.testApp(
       const SessionDetailPage(sessionId: 's1', initialTab: SessionTab.plugins),
-      overrides: [...harness.overrides, ...seats],
+      overrides: [
+        ...harness.overrides,
+        sessionPanelsProvider.overrideWith2(EmptySessionPanels.new),
+        ...seats,
+      ],
     ),
   );
   await chat.pumpFrames(tester, 6);

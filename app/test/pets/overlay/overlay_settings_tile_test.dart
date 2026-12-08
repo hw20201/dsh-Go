@@ -207,6 +207,7 @@ void main() {
     final native = FakeOverlayNative()..install();
     await pumpOverlayGuide(tester, const RestrictedSettingsGuidePage(target: RestrictedTarget.overlay));
     expect(find.text('悬浮窗已开好，可以返回了'), findsNothing);
+    await tester.scrollUntilVisible(find.text('去开悬浮窗'), 300, scrollable: find.byType(Scrollable).last);
     await tester.ensureVisible(find.text('去开悬浮窗'));
     await tester.tap(find.text('去开悬浮窗'));
     await settleOverlay(tester);
@@ -214,6 +215,7 @@ void main() {
     expect(native.methods, contains('requestPermission'));
     native.permission = 'granted';
     await leaveAndResumeOverlay(tester);
+    await tester.scrollUntilVisible(find.text('悬浮窗已开好，可以返回了'), -300, scrollable: find.byType(Scrollable).last);
     expect(find.text('悬浮窗已开好，可以返回了'), findsOneWidget);
     expect(native.enabled, isTrue);
   });

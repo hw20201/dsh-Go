@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/connection_state.dart';
@@ -184,7 +185,15 @@ void main() {
     testWidgets('real Host selection cannot revive a new-draft attachment at $stage', (tester) async {
       usePhoneView(tester);
       mockClipboard(tester);
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({
+        HostsController.directPrefsKey: jsonEncode([
+          const DirectHostConfig(
+            id: 'synthetic-unused-host',
+            name: 'Other test host',
+            baseUri: 'https://other.example.test/dsh',
+          ).toJson(),
+        ]),
+      });
       final picker = _PendingPicker();
       final ui = ChatHarness(picker: picker);
       final connection = HostConnection(client: DshClient.withCarrier(FakeRpcCarrier({})), isLocal: true);
@@ -206,6 +215,7 @@ void main() {
       );
       await pumpFrames(tester);
       final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
+      await container.read(hostsProvider.notifier).ready;
       expect(container.read(currentSessionProvider), isNull);
       expect(container.read(activeHostProvider), HostRef.local);
       expect(identical(container.read(activeConnectionProvider).value!.client, connection.client), isTrue);
@@ -217,7 +227,7 @@ void main() {
         expect(picker.calls, ['files']);
       }
       final host = container.read(activeHostProvider.notifier);
-      if (stage != 'same-host') host.select(const HostRef.relay('synthetic-unused-host'));
+      if (stage != 'same-host') host.select(const HostRef.direct('synthetic-unused-host'));
       host.select(HostRef.local);
       expect(container.read(currentSessionProvider), isNull);
       if (stage == 'menu') {

@@ -148,8 +148,10 @@ void main() {
       expect(link.inspections, 0);
       expect(link.opens, 0);
       link.emit(const HostLinkStatus(HostLinkPhase.reconnecting));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text(appL10n.remoteReconnecting), findsOneWidget);
+      expect(link.inspections, 0);
+      expect(link.opens, 0);
     });
   }
 }

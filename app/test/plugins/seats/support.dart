@@ -6,6 +6,7 @@ import 'package:dsh_app/plugins/seams/seams.dart';
 import 'package:dsh_app/state/engine_settings_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
+import 'package:dsh_app/state/session_detail_state.dart';
 import 'package:dsh_app/ui/plugins/seats/seat_links.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -89,6 +90,14 @@ class FixedInstalled extends InstalledPluginsController {
 class NoEngineSettings extends EngineSettingsController {
   @override
   Future<EngineSettings?> build() async => null;
+}
+
+/// The overview fallback reads fixed projections instead of opening a Host mux.
+class EmptySessionPanels extends SessionPanelsController {
+  EmptySessionPanels(super.sessionId);
+
+  @override
+  SessionPanels build() => SessionPanels.empty;
 }
 
 /// The real web entries; [island] stands in for the IslandView.

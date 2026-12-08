@@ -13,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../shell/golden_harness.dart';
 
-const _host = HostRef.relay('workstation');
+const _host = HostRef.direct('workstation');
 const _name = 'Workstation';
 const _detailsKey = ValueKey('identity-host-details');
 const _switcherKey = ValueKey('identity-host-switcher');
@@ -49,6 +49,9 @@ Future<ProviderContainer> _pump(
       brightness: Brightness.light,
       overrides: [
         activeHostProvider.overrideWith(() => _ActiveHost(host)),
+        hostLinkProvider.overrideWith((ref, host) {
+          throw StateError('identity details must observe status without opening or probing a link');
+        }),
         hostNameProvider.overrideWith((ref, host) => host.isLocal ? '本机' : _name),
         hostLinkStatusProvider.overrideWith((ref, host) async* {
           onWatchLink?.call();
@@ -87,7 +90,7 @@ void main() {
   setUp(() => AppLocale.use(AppLocale.zhCN));
 
   for (final path in RelayPath.values) {
-    testWidgets('host icon opens confirmed ${path.name} details; name still switches hosts', (tester) async {
+    testWidgets('direct details ignore legacy ${path.name} metadata; name still switches hosts', (tester) async {
       var switches = 0;
       await _pump(
         tester,
@@ -104,7 +107,8 @@ void main() {
         onHost: () => switches++,
       );
       final footer = find.byType(IdentityBar);
-      expect(find.descendant(of: footer, matching: find.text(path.label)), findsOneWidget);
+      expect(find.descendant(of: footer, matching: find.text('已连接')), findsOneWidget);
+      expect(find.descendant(of: footer, matching: find.text(path.label)), findsNothing);
       await tester.tap(find.byKey(_switcherKey));
       await _frames(tester);
       expect(switches, 1);
@@ -119,28 +123,32 @@ void main() {
       final sheet = find.byType(RemoteNetworkDetailsSheet);
       expect(tester.widget<RemoteNetworkDetailsSheet>(sheet).host, _host);
       expect(find.descendant(of: sheet, matching: find.text(_name)), findsOneWidget);
-      expect(find.descendant(of: sheet, matching: find.text('DSH Remote')), findsOneWidget);
-      expect(find.descendant(of: sheet, matching: find.text(path.label)), findsOneWidget);
-      expect(find.text('315 毫秒'), findsOneWidget);
-      expect(find.text('47 毫秒'), findsOneWidget);
-      if (path == RelayPath.relay) expect(find.text('TURN 连接超时，已使用 Relay 中继'), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.text(appL10n.stateDirect)), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.text('已连接')), findsOneWidget);
+      expect(find.text('DSH Remote'), findsNothing);
+      if (path != RelayPath.direct) expect(find.descendant(of: sheet, matching: find.text(path.label)), findsNothing);
+      expect(find.text('315 毫秒'), findsNothing);
+      expect(find.text('47 毫秒'), findsNothing);
+      if (path == RelayPath.relay) expect(find.text('TURN 连接超时，已使用 Relay 中继'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('a connected but unconfirmed route is never called P2P', (tester) async {
+  testWidgets('a connected direct host does not invent a measured P2P route', (tester) async {
     await _pump(tester);
     final footer = find.byType(IdentityBar);
     expect(find.descendant(of: footer, matching: find.text('已连接')), findsOneWidget);
     expect(find.descendant(of: footer, matching: find.text(RelayPath.p2p.label)), findsNothing);
     await tester.tap(find.byKey(_detailsKey));
     await _frames(tester);
-    expect(find.text('尚未确认'), findsOneWidget);
+    final sheet = find.byType(RemoteNetworkDetailsSheet);
+    expect(find.descendant(of: sheet, matching: find.text(appL10n.stateDirect)), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('已连接')), findsOneWidget);
     expect(find.text(RelayPath.p2p.label), findsNothing);
-    expect(find.text('未测量'), findsNWidgets(2));
+    expect(find.text('47 毫秒'), findsNothing);
   });
 
-  testWidgets('reconnecting retires the old route and measured timings', (tester) async {
+  testWidgets('reconnecting details report live host status without legacy route measurements', (tester) async {
     final changes = StreamController<HostLinkStatus>.broadcast(sync: true);
     addTearDown(changes.close);
     await _pump(
@@ -161,9 +169,12 @@ void main() {
     expect(find.descendant(of: footer, matching: find.text(RelayPath.p2p.label)), findsNothing);
     await tester.tap(find.byKey(_detailsKey));
     await _frames(tester);
-    expect(find.text('尚未确认'), findsOneWidget);
+    final sheet = find.byType(RemoteNetworkDetailsSheet);
+    expect(find.descendant(of: sheet, matching: find.text('重新连接中')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text(appL10n.stateDirect)), findsOneWidget);
+    expect(find.text(RelayPath.p2p.label), findsNothing);
     expect(find.text('47 毫秒'), findsNothing);
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    expect(find.byType(FilledButton), findsNothing);
   });
 
   testWidgets('an unselected remote host opens the host chooser, not engine details', (tester) async {
@@ -200,8 +211,9 @@ void main() {
     await _frames(tester);
     final sheet = find.byType(RemoteNetworkDetailsSheet);
     expect(find.descendant(of: sheet, matching: find.text(_name)), findsOneWidget);
-    expect(find.descendant(of: sheet, matching: find.text('SSH')), findsNWidgets(2));
-    expect(find.text(appL10n.hostDetailsSshNetworkHint), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('SSH')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text(appL10n.hostDetailsConnectionType)), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('已连接')), findsOneWidget);
     expect(find.text(appL10n.remoteNetworkAutomatic), findsNothing);
     expect(find.text(RelayPath.p2p.label), findsNothing);
     expect(find.text('47 毫秒'), findsNothing);
@@ -214,8 +226,13 @@ void main() {
     await _frames(tester);
     (container.read(activeHostProvider.notifier) as _ActiveHost).emit(HostRef.local);
     await _frames(tester);
-    expect(tester.widget<RemoteNetworkDetailsSheet>(find.byType(RemoteNetworkDetailsSheet)).host, _host);
-    expect(find.text(RelayPath.lan.label), findsOneWidget);
+    final sheet = find.byType(RemoteNetworkDetailsSheet);
+    expect(container.read(activeHostProvider), HostRef.local);
+    expect(tester.widget<RemoteNetworkDetailsSheet>(sheet).host, _host);
+    expect(find.descendant(of: sheet, matching: find.text(_name)), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text(appL10n.stateDirect)), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('已连接')), findsOneWidget);
+    expect(find.text(RelayPath.lan.label), findsNothing);
   });
 
   for (final scale in [1.0, 1.5, 2.0]) {
