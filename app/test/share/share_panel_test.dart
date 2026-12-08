@@ -239,10 +239,15 @@ Future<_Panel> _open(
 /// Lets real async work (pictures shrunk, files written, PNGs encoded) run,
 /// pumping frames in between until nothing is busy.
 Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 40; i++) {
+  // PNG encoding and file writes must finish before settling fake-clock animations.
+  final elapsed = Stopwatch()..start();
+  for (var i = 0; ; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await tester.pump(const Duration(milliseconds: 16));
     if (i > 4 && find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    if (elapsed.elapsed >= const Duration(seconds: 10)) {
+      fail('Share operation stayed busy for 10 seconds of real I/O time.');
+    }
   }
   await tester.pumpAndSettle();
 }
