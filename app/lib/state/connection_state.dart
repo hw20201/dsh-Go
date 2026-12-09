@@ -243,8 +243,15 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
       final link = DirectHostLink(
         config: config,
         loadSecrets: () => ref.read(hostsProvider.notifier).loadDirectSecrets(config.id),
-        saveSessionCookie: (cookie) =>
-            ref.read(hostsProvider.notifier).updateDirectSessionCookie(config.id, cookie, expected: config),
+        saveSessionCookie: (cookie) async {
+          if (!ref.mounted) return;
+          // A rename keeps this link's connection identity and cookie ownership.
+          await ref.read(hostsProvider.notifier).updateDirectSessionCookie(
+            config.id,
+            cookie,
+            isCurrent: () => ref.mounted && ref.read(hostsProvider).directById(config.id)?.connectionKey == key,
+          );
+        },
         connectClient: ref.read(directClientConnectorProvider),
         kicks: ref.read(networkKicksProvider),
       );
@@ -395,7 +402,10 @@ class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
 }
 
 final remoteConnectionProvider = AsyncNotifierProvider.autoDispose
-    .family<RemoteConnectionController, HostConnection?, HostRef>(RemoteConnectionController.new);
+    .family<RemoteConnectionController, HostConnection?, HostRef>(
+      RemoteConnectionController.new,
+      retry: (_, _) => null,
+    );
 
 /// Passive observations of the active connection. Exported values contain
 /// enum names, booleans and numbers, never host identifiers or raw errors.
@@ -603,9 +613,10 @@ final connectionDiagnosticsProvider = Provider((ref) {
 final activeConnectionProvider = Provider<AsyncValue<HostConnection?>>((ref) {
   final host = ref.watch(activeHostProvider);
   final connection = _connectionForHost(ref, host);
-  ref.read(connectionDiagnosticsProvider)._observe(ref, host, connection);
   // Rebuilds can retain the previous value after its client has been disposed.
-  return connection;
+  final active = connection.isLoading || connection.hasError ? connection.unwrapPrevious() : connection;
+  ref.read(connectionDiagnosticsProvider)._observe(ref, host, active);
+  return active;
 });
 
 AsyncValue<HostConnection?> _connectionForHost(Ref ref, HostRef host) {

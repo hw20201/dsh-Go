@@ -177,13 +177,26 @@ class HostsController extends Notifier<HostsState> {
       return;
     }
 
-    var hosts = const <SshHostConfig>[];
+    final hosts = <SshHostConfig>[];
     var direct = const <DirectHostConfig>[];
     try {
       if (raw != null) {
         final list = jsonDecode(raw);
-        if (list is List) hosts = list.map(SshHostConfig.fromJson).whereType<SshHostConfig>().toList();
+        if (list is List) {
+          for (final item in list) {
+            try {
+              final host = SshHostConfig.fromJson(item);
+              if (host != null) hosts.add(host);
+            } catch (_) {
+              // Skip an invalid entry without discarding other SSH hosts.
+            }
+          }
+        }
       }
+    } catch (_) {
+      // Keep corrupt SSH JSON from skipping the independent Direct list.
+    }
+    try {
       if (directRaw != null) {
         final list = jsonDecode(directRaw);
         if (list is List) direct = list.map(DirectHostConfig.fromJson).whereType<DirectHostConfig>().toList();

@@ -121,12 +121,25 @@ class LaunchSnapshot {
 
   static Future<ui.Image?> _decode(Uint8List rgba, int side) {
     final done = Completer<ui.Image?>();
+    var timedOut = false;
     try {
-      ui.decodeImageFromPixels(rgba, side, side, ui.PixelFormat.rgba8888, done.complete);
+      ui.decodeImageFromPixels(rgba, side, side, ui.PixelFormat.rgba8888, (image) {
+        if (timedOut) {
+          image.dispose();
+        } else {
+          done.complete(image);
+        }
+      });
     } catch (_) {
       done.complete(null);
     }
-    return done.future.timeout(const Duration(milliseconds: 400), onTimeout: () => null);
+    return done.future.timeout(
+      const Duration(milliseconds: 400),
+      onTimeout: () {
+        timedOut = true;
+        return null;
+      },
+    );
   }
 }
 

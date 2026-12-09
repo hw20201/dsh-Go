@@ -1,6 +1,7 @@
 // On iOS nothing before the first frame can keep the app from starting.
 
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:dsh_app/launch/launch_state.dart';
 import 'package:dsh_app/launch/startup_trace.dart';
@@ -119,4 +120,32 @@ void main() {
     StartupTrace.finished();
     expect(said, isEmpty);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  test('an icon delivered after the snapshot deadline is disposed', () async {
+    final previousCreate = ui.Image.onCreate, previousDispose = ui.Image.onDispose;
+    ui.Image? decoded;
+    var creations = 0, disposals = 0, deadlines = 0;
+    VoidCallback? expire;
+    try {
+      ui.Image.onCreate = (image) { previousCreate?.call(image); decoded = image; creations++; expire!(); };
+      ui.Image.onDispose = (image) { previousDispose?.call(image); if (identical(image, decoded)) disposals++; };
+      final snapshot = await runZoned(() => LaunchSnapshot.fromMap({
+        'active': true, 'sdk': 35, 'iconPx': 1, 'background': 0xFFFFFFFF, 'icon': Uint8List.fromList([255, 0, 0, 255]),
+      }), zoneSpecification: ZoneSpecification(createTimer: (self, parent, zone, duration, callback) {
+        expect(duration, const Duration(milliseconds: 400));
+        deadlines++;
+        final timer = parent.createTimer(zone, duration, () {});
+        expire = () { timer.cancel(); zone.run(callback); };
+        return timer;
+      }));
+      await Future<void>.delayed(Duration.zero);
+      expect((deadlines, creations, disposals), (1, 1, 1));
+      expect(snapshot, isA<LaunchSnapshot>().having((value) => value.icon, 'icon after timeout', isNull));
+      expect(decoded!.debugDisposed, isTrue);
+    } finally {
+      ui.Image.onCreate = previousCreate;
+      ui.Image.onDispose = previousDispose;
+      if (decoded != null && !decoded!.debugDisposed) decoded!.dispose();
+    }
+  });
 }

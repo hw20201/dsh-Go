@@ -94,12 +94,12 @@ class _RootGateState extends ConsumerState<RootGate> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = ref.watch(settingsProvider);
+    final settingsLoaded = ref.watch(settingsProvider.select((settings) => settings.loaded));
     final prefs = ref.watch(onboardingPrefsProvider);
     final host = ref.watch(activeHostProvider);
     final Widget child;
-    if (!settings.loaded || !prefs.loaded || !_hostRestored) {
-      StartupTrace.mark('waiting: settings ${settings.loaded}, setup ${prefs.loaded}');
+    if (!prefs.loaded || !_hostRestored) {
+      StartupTrace.mark('waiting: setup ${prefs.loaded}, host $_hostRestored; settings $settingsLoaded');
       child = const _Splash();
     } else {
       if (!_decided) {

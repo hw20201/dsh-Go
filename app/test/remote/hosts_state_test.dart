@@ -192,6 +192,56 @@ void main() {
       );
     });
 
+    test('corrupt SSH preferences preserve Direct hosts through load and save', () async {
+      const saved = [
+        DirectHostConfig(id: 'direct-kept-1', name: 'First', baseUri: 'https://first.example'),
+        DirectHostConfig(id: 'direct-kept-2', name: 'Second', baseUri: 'https://second.example'),
+      ];
+      const added = DirectHostConfig(id: 'direct-new', name: 'New', baseUri: 'https://new.example');
+      for (final badSsh in ['{broken', jsonEncode([{...sampleSsh.toJson(), 'hostKeyType': 7}])]) {
+        SharedPreferences.setMockInitialValues({
+          HostsController.prefsKey: badSsh,
+          HostsController.directPrefsKey: jsonEncode(saved.map((h) => h.toJson()).toList()),
+          ActiveHostController.prefsKey: const HostRef.direct('direct-kept-1').encode(),
+        });
+        final c = container();
+        await loaded(c);
+        expect(c.read(hostsProvider).ssh, isEmpty);
+        expect(c.read(hostsProvider).direct.map((h) => h.toJson()), saved.map((h) => h.toJson()));
+        await c.read(activeHostProvider.notifier).ready;
+        expect(c.read(activeHostProvider), const HostRef.direct('direct-kept-1'));
+        expect(await c.read(hostsProvider.notifier).saveDirect(added), isTrue);
+        final prefs = await SharedPreferences.getInstance();
+        expect(jsonDecode(prefs.getString(HostsController.directPrefsKey)!), [
+          ...saved.map((h) => h.toJson()), added.toJson(),
+        ]);
+      }
+    });
+
+    test('a bad SSH entry preserves its valid neighbors through save and reload', () async {
+      final second = SshHostConfig.fromJson({...sampleSsh.toJson(), 'id': 'ssh-kept-2'})!;
+      final added = SshHostConfig.fromJson({...sampleSsh.toJson(), 'id': 'ssh-new'})!;
+      final saved = [sampleSsh, second];
+      SharedPreferences.setMockInitialValues({
+        HostsController.prefsKey: jsonEncode([
+          sampleSsh.toJson(),
+          {...sampleSsh.toJson(), 'id': 'ssh-bad', 'hostKeyType': 7},
+          second.toJson(),
+        ]),
+      });
+      final c = container();
+      await loaded(c);
+      expect(c.read(hostsProvider).loaded, isTrue);
+      expect(c.read(hostsProvider).ssh, saved);
+      expect(await c.read(hostsProvider.notifier).saveSsh(added), isTrue);
+      final expected = [...saved, added];
+      final prefs = await SharedPreferences.getInstance();
+      expect(jsonDecode(prefs.getString(HostsController.prefsKey)!), expected.map((h) => h.toJson()).toList());
+      final again = container();
+      await loaded(again);
+      expect(again.read(hostsProvider).ssh, expected);
+    });
+
     test('a save before the initial load completes keeps what was on disk', () async {
       SharedPreferences.setMockInitialValues({
         HostsController.prefsKey: jsonEncode([sampleSsh.toJson()]),
@@ -344,6 +394,33 @@ void main() {
       expect(c.read(hostLinkProvider(host)), same(link));
       expect(server.transports, hasLength(1));
       expect((link as SshHostLink).config.hostKeyFingerprint, 'SHA256:next');
+    });
+
+    test('terminal SSH provider errors wait for explicit retry', () async {
+      for (final retryable in [false, true]) {
+        final attempts = retryable ? 3 : 1;
+        final before = server.connects.length;
+        server.failNext.addAll(List.filled(attempts, HostLinkError(
+          retryable ? HostLinkErrorKind.unreachable : HostLinkErrorKind.authFailed,
+          'synthetic failure', retryable: retryable,
+        )));
+        final c = container();
+        await loaded(c);
+        await c.read(hostsProvider.notifier).saveSsh(sampleSsh, secrets: const SshSecrets(password: 'pw'));
+        final host = HostRef.ssh(sampleSsh.id);
+        final sub = c.listen(remoteConnectionProvider(host), (_, _) {});
+        addTearDown(sub.close);
+        await until(c, remoteConnectionProvider(host), (s) => s.hasError, what: 'SSH terminal failure');
+        expect(server.connects, hasLength(before + attempts));
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await c.pump();
+        expect(server.connects, hasLength(before + attempts));
+        expect(c.read(remoteConnectionProvider(host)).hasError, isTrue);
+        expect(c.read(remoteConnectionProvider(host)).isLoading, isFalse);
+        c.read(remoteConnectionProvider(host).notifier).retry();
+        await until(c, remoteConnectionProvider(host), (s) => s.value != null, what: 'explicit SSH retry');
+        expect(server.connects, hasLength(before + attempts + 1));
+      }
     });
 
     test('a failed SSH host surfaces as AsyncError, and retry recovers', () async {

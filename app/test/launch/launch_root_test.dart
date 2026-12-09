@@ -82,9 +82,13 @@ void main() {
     late List<String> said;
     final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
 
-    Widget gate(AppSettings settings) => goldenApp(
+    Widget gate(
+      AppSettings settings, {
+      OnboardingPrefs prefs = const OnboardingPrefs(loaded: true, welcomeSeen: true),
+    }) => goldenApp(
       home: const RootGate(home: Scaffold(body: Text('home'))),
       brightness: Brightness.light,
+      prefs: prefs,
       overrides: [
         localRuntimeProvider.overrideWith(
           () => RecordingRuntime(
@@ -119,12 +123,29 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }, variant: ios);
 
-    testWidgets('says what the first page is waiting for, and stays', (tester) async {
+    testWidgets('settings loading does not block the remote home', (tester) async {
       usePhoneSurface(tester);
-      await tester.pumpWidget(gate(const AppSettings(apiKey: 'key')));
+      await tester.pumpWidget(gate(
+        const AppSettings(apiKey: 'key'),
+        prefs: const OnboardingPrefs(loaded: true, welcomeSeen: true, localDeclined: true),
+      ));
       await tester.pump();
       await tester.pump();
-      expect(said.any((s) => s.contains('waiting: settings false')), isTrue);
+      expect(find.text('home'), findsOneWidget);
+      expect(said, containsAllInOrder(['mark:first page', 'finished:null']));
+      await tester.pump(const Duration(seconds: 1));
+    }, variant: ios);
+
+    testWidgets('still waits for onboarding preferences before the first page', (tester) async {
+      usePhoneSurface(tester);
+      await tester.pumpWidget(gate(
+        const AppSettings(loaded: true),
+        prefs: const OnboardingPrefs(loaded: false, welcomeSeen: true, localDeclined: true),
+      ));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('home'), findsNothing);
+      expect(said, isNot(contains('mark:first page')));
       expect(said, isNot(contains('finished:null')));
       await tester.pump(const Duration(seconds: 1));
     }, variant: ios);

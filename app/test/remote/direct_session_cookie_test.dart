@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dsh_app/remote/direct/direct_link.dart';
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -5,6 +7,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dsh_app/state/connection_state.dart';
 
 const _url = 'https://host.example/dsh';
 const _config = DirectHostConfig(id: 'direct-cookie', name: 'Server', baseUri: _url);
@@ -58,6 +61,55 @@ DirectHostLink _link({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('provider saves a cookie minted after renaming during token login', () async {
+    final minted = _cookie();
+    late final ProviderContainer c;
+    c = ProviderContainer(overrides: [
+      secretStoreProvider.overrideWithValue(MemorySecretStore()),
+      networkKicksProvider.overrideWithValue(const Stream.empty()),
+      directClientConnectorProvider.overrideWithValue(({required baseUri, token, cookie, basicAuth}) async {
+        expect(token, 'launch-token');
+        await c.read(hostsProvider.notifier).saveDirect(_config.copyWith(name: 'Renamed'));
+        return _client(cookie: minted);
+      }),
+    ]);
+    addTearDown(c.dispose);
+    final hosts = c.read(hostsProvider.notifier);
+    await hosts.ready;
+    await hosts.saveDirect(_config, secrets: const DirectSecrets(token: 'launch-token'));
+    final sub = c.listen(hostLinkProvider(const HostRef.direct('direct-cookie')), (_, _) {});
+    addTearDown(sub.close);
+    final link = sub.read()!;
+    await link.open();
+    expect(sub.read(), same(link));
+    expect((link as DirectHostLink).config.name, 'Renamed');
+    expect((await hosts.loadDirectSecrets(_config.id)).sessionCookie?.value, minted.value);
+  });
+
+  test('rejects a cookie from a Direct link after identity change', () async {
+    final entered = Completer<void>(), release = Completer<DshClient>();
+    final c = ProviderContainer(overrides: [
+      secretStoreProvider.overrideWithValue(MemorySecretStore()),
+      networkKicksProvider.overrideWithValue(const Stream.empty()),
+      directClientConnectorProvider.overrideWithValue(({required baseUri, token, cookie, basicAuth}) async {
+        entered.complete();
+        return release.future;
+      }),
+    ]);
+    addTearDown(c.dispose);
+    final hosts = c.read(hostsProvider.notifier);
+    await hosts.ready;
+    await hosts.saveDirect(_config, secrets: const DirectSecrets(token: 'launch-token'));
+    final sub = c.listen(hostLinkProvider(const HostRef.direct('direct-cookie')), (_, _) {});
+    addTearDown(sub.close);
+    final opening = sub.read()!.open();
+    await entered.future;
+    await hosts.saveDirect(_config.copyWith(baseUri: 'https://new.example/dsh'));
+    release.complete(_client(cookie: _cookie(value: 'v1.old-link.payload')));
+    await expectLater(opening, throwsA(isA<StateError>()));
+    expect((await hosts.loadDirectSecrets(_config.id)).sessionCookie, isNull);
+  });
 
   group('session cookie preferred', () {
     test('uses the stored cookie and never sends the token', () async {
