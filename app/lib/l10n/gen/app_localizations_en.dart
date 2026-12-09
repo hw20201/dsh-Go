@@ -6669,6 +6669,32 @@ class L10nEn extends L10n {
   String get engineModelThinking => 'Thinking';
 
   @override
+  String get engineModelThinkingMode => 'Thinking protocol';
+
+  @override
+  String get engineModelThinkingModeDsh => 'DSH';
+
+  @override
+  String get engineModelThinkingModeCodex => 'Codex';
+
+  @override
+  String get engineModelThinkingModeAdaptive => 'Adaptive';
+
+  @override
+  String get engineModelThinkingModeHintDsh => 'Use the provider and built-in catalog defaults.';
+
+  @override
+  String get engineModelThinkingModeHintCodex =>
+      'Like Codex: level changes are sent as in-conversation thinking updates, keeping the prompt cache.';
+
+  @override
+  String get engineModelThinkingModeHintAdaptive =>
+      'The model decides how much to think; Claude 5.x and similar require this.';
+
+  @override
+  String get engineModelThinkingModeUnsupported => 'This host or provider does not support it; use DSH.';
+
+  @override
   String get engineModelVision => 'Vision';
 
   @override

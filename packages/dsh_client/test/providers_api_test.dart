@@ -678,6 +678,140 @@ void main() {
     });
   });
 
+  group('thinking mode', () {
+    test('each mode writes exactly its own boolean switch and reads it back', () {
+      expect(ThinkingMode.native.compatKey, isNull);
+      expect(ThinkingMode.codex.compatKey, 'supportsMidConvoEffort');
+      expect(ThinkingMode.adaptive.compatKey, 'forceAdaptiveThinking');
+
+      final spec = ProviderModelSpec(
+        id: 'claude-sonnet-5-5',
+        contextWindow: 200000,
+        extra: {
+          'compat': {
+            'supportsTemperature': false,
+            'chatTemplateKwargs': {'enable_thinking': true},
+          },
+          'reasoningEfforts': {'off': null, 'high': 'high'},
+        },
+      );
+      for (final mode in ThinkingMode.values) {
+        final edited = spec.withThinkingMode(mode);
+        expect(edited.thinkingMode, mode, reason: '$mode reads back');
+        expect(edited.id, 'claude-sonnet-5-5');
+        expect(edited.contextWindow, 200000);
+        final compat = edited.toJson()['compat'] as Map<String, Object?>;
+        expect(compat['supportsTemperature'], isFalse, reason: 'other compat keys stay: $mode');
+        expect(compat['chatTemplateKwargs'], {'enable_thinking': true});
+        expect(edited.toJson()['reasoningEfforts'], {'off': null, 'high': 'high'}, reason: 'other extra keys stay');
+        for (final other in ThinkingMode.values) {
+          final key = other.compatKey;
+          if (key == null) continue;
+          if (other == mode) {
+            expect(compat[key], isTrue, reason: '$mode sets $key');
+          } else {
+            expect(compat.containsKey(key), isFalse, reason: '$mode clears $key');
+          }
+        }
+      }
+    });
+
+    test('adaptive wins when both switches are declared, and only boolean true counts', () {
+      expect(ThinkingMode.of(null), ThinkingMode.native);
+      expect(ThinkingMode.of(const <String, Object?>{}), ThinkingMode.native);
+      expect(ThinkingMode.of(const {'supportsMidConvoEffort': true}), ThinkingMode.codex);
+      expect(ThinkingMode.of(const {'forceAdaptiveThinking': true}), ThinkingMode.adaptive);
+      expect(
+        ThinkingMode.of(const {'supportsMidConvoEffort': true, 'forceAdaptiveThinking': true}),
+        ThinkingMode.adaptive,
+      );
+      expect(
+        ThinkingMode.of(const {'forceAdaptiveThinking': 'true', 'supportsMidConvoEffort': 1}),
+        ThinkingMode.native,
+        reason: 'the schema is boolean; a string or number is not an enabled switch',
+      );
+    });
+
+    test('switching modes clears the other managed switch and never keeps both', () {
+      final adaptive = const ProviderModelSpec(id: 'm').withThinkingMode(ThinkingMode.adaptive);
+      expect(adaptive.extra['compat'], {'forceAdaptiveThinking': true});
+      final codex = adaptive.withThinkingMode(ThinkingMode.codex);
+      expect(codex.thinkingMode, ThinkingMode.codex);
+      expect(codex.extra['compat'], {'supportsMidConvoEffort': true});
+      expect(codex.withThinkingMode(ThinkingMode.adaptive).thinkingMode, ThinkingMode.adaptive);
+    });
+
+    test('an emptied compat is removed, unrelated extra fields survive, and the original is untouched', () {
+      final spec = ProviderModelSpec(
+        id: 'm',
+        extra: {
+          'compat': {'supportsMidConvoEffort': true},
+          'headers': {'X-Test': '1'},
+        },
+      );
+      final native = spec.withThinkingMode(ThinkingMode.native);
+      expect(native.extra, {
+        'headers': {'X-Test': '1'},
+      });
+      expect(native.toJson(), {
+        'headers': {'X-Test': '1'},
+        'id': 'm',
+      });
+      expect(spec.extra['compat'], {'supportsMidConvoEffort': true}, reason: 'the source entry is not mutated');
+
+      expect(withThinkingMode(const {'id': 'm'}, ThinkingMode.native), {'id': 'm'});
+      expect(withThinkingMode(const {'id': 'm'}, ThinkingMode.codex), {
+        'id': 'm',
+        'compat': {'supportsMidConvoEffort': true},
+      });
+      expect(
+        withThinkingMode(const {
+          'compat': {'supportsTemperature': true},
+        }, ThinkingMode.adaptive),
+        {
+          'compat': {'supportsTemperature': true, 'forceAdaptiveThinking': true},
+        },
+      );
+    });
+
+    test('a model override carries its mode through the same edit and keeps its other fields', () {
+      const override = ModelOverride(
+        contextWindow: 1000000,
+        extra: {
+          'compat': {'supportsStore': true},
+          'reasoningEfforts': {'low': 'low'},
+        },
+      );
+      final adaptive = override.withThinkingMode(ThinkingMode.adaptive);
+      expect(adaptive.thinkingMode, ThinkingMode.adaptive);
+      expect(adaptive.contextWindow, 1000000);
+      expect(adaptive.toJson(), {
+        'compat': {'supportsStore': true, 'forceAdaptiveThinking': true},
+        'reasoningEfforts': {'low': 'low'},
+        'contextWindow': 1000000,
+      });
+      final onlySwitch = const ModelOverride(
+        extra: {
+          'compat': {'supportsMidConvoEffort': true},
+        },
+      );
+      expect(onlySwitch.thinkingMode, ThinkingMode.codex);
+      expect(onlySwitch.withThinkingMode(ThinkingMode.native).isEmpty, isTrue, reason: 'nothing is left to override');
+    });
+
+    test('JSON round trip keeps the mode', () {
+      for (final mode in ThinkingMode.values) {
+        final spec = jsonRoundTrip(const ProviderModelSpec(id: 'm').withThinkingMode(mode));
+        expect(spec.thinkingMode, mode, reason: '$mode');
+        final override = ModelOverride.fromJson(
+          jsonDecode(jsonEncode(const ModelOverride(contextWindow: 1).withThinkingMode(mode).toJson())),
+        )!;
+        expect(override.thinkingMode, mode);
+        expect(override.contextWindow, 1);
+      }
+    });
+  });
+
   group('discovery', () {
     test('a draft sends settingsNs and the probe request', () async {
       Map<String, Object?>? sent;

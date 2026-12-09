@@ -6284,6 +6284,30 @@ class L10nZh extends L10n {
   String get engineModelThinking => '思考';
 
   @override
+  String get engineModelThinkingMode => '思考协议';
+
+  @override
+  String get engineModelThinkingModeDsh => 'DSH';
+
+  @override
+  String get engineModelThinkingModeCodex => 'Codex';
+
+  @override
+  String get engineModelThinkingModeAdaptive => '自适应';
+
+  @override
+  String get engineModelThinkingModeHintDsh => '沿用渠道与内置目录的默认写法。';
+
+  @override
+  String get engineModelThinkingModeHintCodex => '像 Codex：档位变化作为对话中的思考更新发送，保留提示缓存。';
+
+  @override
+  String get engineModelThinkingModeHintAdaptive => '由模型自适应决定思考量；Claude 5.x 等要求这种写法。';
+
+  @override
+  String get engineModelThinkingModeUnsupported => '当前主机或渠道不支持这种写法，请改用 DSH。';
+
+  @override
   String get engineModelVision => '识图';
 
   @override

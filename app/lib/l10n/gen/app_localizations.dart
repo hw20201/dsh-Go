@@ -11600,6 +11600,54 @@ abstract class L10n {
   /// **'思考'**
   String get engineModelThinking;
 
+  /// No description provided for @engineModelThinkingMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'思考协议'**
+  String get engineModelThinkingMode;
+
+  /// No description provided for @engineModelThinkingModeDsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'DSH'**
+  String get engineModelThinkingModeDsh;
+
+  /// No description provided for @engineModelThinkingModeCodex.
+  ///
+  /// In zh, this message translates to:
+  /// **'Codex'**
+  String get engineModelThinkingModeCodex;
+
+  /// No description provided for @engineModelThinkingModeAdaptive.
+  ///
+  /// In zh, this message translates to:
+  /// **'自适应'**
+  String get engineModelThinkingModeAdaptive;
+
+  /// No description provided for @engineModelThinkingModeHintDsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'沿用渠道与内置目录的默认写法。'**
+  String get engineModelThinkingModeHintDsh;
+
+  /// No description provided for @engineModelThinkingModeHintCodex.
+  ///
+  /// In zh, this message translates to:
+  /// **'像 Codex：档位变化作为对话中的思考更新发送，保留提示缓存。'**
+  String get engineModelThinkingModeHintCodex;
+
+  /// No description provided for @engineModelThinkingModeHintAdaptive.
+  ///
+  /// In zh, this message translates to:
+  /// **'由模型自适应决定思考量；Claude 5.x 等要求这种写法。'**
+  String get engineModelThinkingModeHintAdaptive;
+
+  /// No description provided for @engineModelThinkingModeUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前主机或渠道不支持这种写法，请改用 DSH。'**
+  String get engineModelThinkingModeUnsupported;
+
   /// No description provided for @engineModelVision.
   ///
   /// In zh, this message translates to:
