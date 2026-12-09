@@ -21,7 +21,8 @@ import '../../state/sessions_state.dart' show currentSessionProvider;
 import '../../state/settings_state.dart';
 import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
-import '../common/sheet_title_bar.dart';
+import '../common/sheet_title_bar.dart' show SheetTitleBar;
+import '../features/agent_presets_page.dart';
 import '../features/feature_format.dart';
 import '../features/permission_page.dart' show confirmPermission;
 import '../theme/app_icons.dart';
@@ -30,6 +31,8 @@ import 'empty_actions.dart';
 
 /// The longest a single option may grow before its label is cut.
 const _itemMaxWidth = 200.0;
+
+enum _PresetPickerAction { manage }
 
 /// Presets a new chat can start with, in the Host's order.
 List<AgentPresetInfo> newChatPresets(List<AgentPresetInfo>? all) => [
@@ -149,7 +152,7 @@ class NewChatOptions extends ConsumerWidget {
     );
 
     final items = <Widget>[
-      if (presets.length > 1 && shownPreset != null)
+      if (presets.isNotEmpty && shownPreset != null)
         item(
           const ValueKey('new-chat-preset'),
           presetIcon(shownPreset.id),
@@ -182,33 +185,54 @@ class NewChatOptions extends ConsumerWidget {
   }
 
   Future<void> _pickPreset(BuildContext context, WidgetRef ref) async {
+    final scope = ref.read(modelSelectionScopeProvider);
     final current = _owner(ref);
-    final presets = newChatPresets(ref.read(agentPresetsProvider).value);
-    final fallback = defaultPreset(presets);
-    if (presets.isEmpty || fallback == null) return;
-    final selected = ref.read(pendingNewChatModesProvider).preset ?? fallback.id;
-    final pick = await showAppSheet<String>(
+    final pick = await showAppSheet<Object>(
       context,
       isScrollControlled: true,
-      builder: (sheet) => _ChoiceSheet(
-        title: sheet.l10n.viewNewChatPresetTitle,
-        rows: [
-          for (final preset in presets)
-            _Choice(
-              value: preset.id,
-              icon: presetIcon(preset.id),
-              title: agentPresetName(preset),
-              subtitle: preset.broken != null ? sheet.l10n.viewNewChatUnavailable : agentPresetDescription(preset),
-              meta: preset.id == fallback.id ? sheet.l10n.viewNewChatDefault : null,
-              enabled: preset.broken == null,
-            ),
-        ],
-        selected: selected,
+      builder: (_) => Consumer(
+        builder: (sheet, picker, _) {
+          final owned =
+              identical(picker.watch(modelSelectionScopeProvider), scope) &&
+              picker.watch(currentSessionProvider) == null;
+          final presets = owned ? newChatPresets(picker.watch(agentPresetsProvider).value) : const <AgentPresetInfo>[];
+          final fallback = defaultPreset(presets);
+          final pending = picker.watch(pendingNewChatModesProvider).preset;
+          final selected = presets.any((p) => p.id == pending && p.broken == null) ? pending : fallback?.id;
+          return _ChoiceSheet(
+            title: sheet.l10n.viewNewChatPresetTitle,
+            rows: [
+              for (final preset in presets)
+                _Choice(
+                  value: preset.id,
+                  icon: presetIcon(preset.id),
+                  title: agentPresetName(preset),
+                  subtitle: preset.broken != null ? sheet.l10n.viewNewChatUnavailable : agentPresetDescription(preset),
+                  meta: preset.id == fallback?.id ? sheet.l10n.viewNewChatDefault : null,
+                  enabled: preset.broken == null,
+                ),
+            ],
+            selected: selected,
+            action: owned
+                ? ListPageRow(
+                    icon: AppIcons.configure,
+                    title: sheet.l10n.viewNewChatManagePresets,
+                    onTap: () => Navigator.of(sheet).pop(_PresetPickerAction.manage),
+                  )
+                : ListPageRow(icon: AppIcons.disconnected, title: sheet.l10n.viewNewChatUnavailable),
+          );
+        },
       ),
     );
-    // The options may be gone by now (a session opened): `ref` with them.
+    // The picker belongs to the same blank chat and host even across awaits.
     if (pick == null || !context.mounted || !current()) return;
-    ref.read(pendingNewChatModesProvider.notifier).selectPreset(pick == fallback.id ? null : pick);
+    if (pick == _PresetPickerAction.manage) {
+      await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const AgentPresetsPage()));
+      return;
+    }
+    final presets = newChatPresets(ref.read(agentPresetsProvider).value);
+    if (pick is! String || !presets.any((p) => p.id == pick && p.broken == null)) return;
+    ref.read(pendingNewChatModesProvider.notifier).selectPreset(pick == defaultPreset(presets)?.id ? null : pick);
   }
 
   Future<void> _pickPermission(BuildContext context, WidgetRef ref) async {
@@ -265,11 +289,12 @@ class _Choice {
 
 /// One short list to pick from: the rows, a check on the selected one.
 class _ChoiceSheet extends StatelessWidget {
-  const _ChoiceSheet({required this.title, required this.rows, required this.selected});
+  const _ChoiceSheet({required this.title, required this.rows, required this.selected, this.action});
 
   final String title;
   final List<_Choice> rows;
-  final String selected;
+  final String? selected;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -299,6 +324,7 @@ class _ChoiceSheet extends StatelessWidget {
                           : const SizedBox(width: 20),
                       onTap: row.enabled ? () => Navigator.of(context).pop(row.value) : null,
                     ),
+                  ?action,
                 ],
               ),
               const SizedBox(height: 4),

@@ -18673,6 +18673,9 @@ class L10nEn extends L10n {
   String get viewNewChatPresetTitle => 'Preset for this chat';
 
   @override
+  String get viewNewChatManagePresets => 'Manage presets';
+
+  @override
   String get viewNewChatPermissionTitle => 'Permissions for this chat';
 
   @override

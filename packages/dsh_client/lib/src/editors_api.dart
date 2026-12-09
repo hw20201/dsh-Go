@@ -12,6 +12,7 @@
 /// preset by a bundle the creator mode (`cordis` preset) writes and installs.
 library;
 
+import 'errors.dart';
 import 'features_api.dart';
 import 'json.dart';
 import 'plugins_api.dart';
@@ -197,11 +198,14 @@ extension EditorsApi on DshClient {
     return ScheduleUpdate(updated: false, code: asString(value['code']), message: asString(value['message']));
   }
 
-  /// `agentPresets/select`: switches a blank session's preset (how the
-  /// official creator entry turns a new conversation into 创造模式).
+  /// `agentPresets/select`: switches a blank session's preset and requires
+  /// the Host to confirm the exact preset it applied.
   Future<String> selectAgentPreset(String sessionId, String preset) async {
     final value = await rpc.call('agentPresets/select', {'agentId': sessionId, 'agentPreset': preset});
-    return asString(value) ?? preset;
+    final selected = asString(value);
+    if (selected == null) throw const DshProtocolException('agentPresets/select returned no preset id');
+    if (selected != preset) throw DshProtocolException('agentPresets/select applied "$selected", requested "$preset"');
+    return selected;
   }
 
   /// The removable profile bundle whose patch declares preset [id]: a

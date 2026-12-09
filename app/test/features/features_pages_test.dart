@@ -501,11 +501,76 @@ void main() {
       });
     });
 
+    testWidgets('Agent presets: refresh the Host roster after a bundle change', (tester) async {
+      var installed = false;
+      var reads = 0;
+      carrier.handlers['agentPresets/list'] = (_) {
+        reads++;
+        return {
+          'presets': [
+            {'id': 'standard', 'order': 1, 'isDefault': true},
+            if (installed) {'id': 'code-review', 'name': 'Code review', 'order': 2},
+          ],
+        };
+      };
+      await client.mux.ready();
+      await _pump(tester, const AgentPresetsPage(), overrides: live());
+      expect(reads, 1);
+      expect(find.text('Code review'), findsNothing);
+
+      installed = true;
+      carrier.emit('plugin-manager/changed', {'reason': 'install'});
+      await pumpFrames(tester, 6);
+
+      expect(reads, 2);
+      expect(find.text('Code review'), findsOneWidget);
+    });
+
+    testWidgets('Agent presets: an external default change refreshes the Host roster', (tester) async {
+      var ptcDefault = false;
+      var reads = 0;
+      carrier.handlers['agentPresets/list'] = (_) {
+        reads++;
+        return {
+          'presets': [
+            {'id': 'standard', 'order': 1, 'isDefault': !ptcDefault},
+            {'id': 'ptc', 'order': 2, 'isDefault': ptcDefault},
+          ],
+        };
+      };
+      await client.mux.ready();
+      await _pump(tester, const AgentPresetsPage(), overrides: live());
+      expect(reads, 1);
+      expect(
+        ProviderScope.containerOf(tester.element(find.byType(AgentPresetsPage)))
+            .read(agentPresetsProvider)
+            .value!
+            .first
+            .isDefault,
+        isTrue,
+      );
+
+      ptcDefault = true;
+      carrier.link!.push({
+        'type': 'emit',
+        'event': 'settings/document-updated',
+        'args': ['agent-preset-registry', 2],
+      });
+      await pumpFrames(tester, 6);
+
+      expect(reads, 2);
+      final presets = ProviderScope.containerOf(tester.element(find.byType(AgentPresetsPage)))
+          .read(agentPresetsProvider)
+          .value!;
+      expect(presets.singleWhere((preset) => preset.id == 'ptc').isDefault, isTrue);
+    });
+
     testWidgets('Agent 预设: set the default for new conversations', (tester) async {
+      var hostDefault = 'standard';
       carrier.handlers['agentPresets/list'] = (_) => {
         'presets': [
-          {'id': 'standard', 'order': 1, 'isDefault': true},
-          {'id': 'ptc', 'order': 2, 'isDefault': false},
+          {'id': 'standard', 'order': 1, 'isDefault': hostDefault == 'standard'},
+          {'id': 'ptc', 'order': 2, 'isDefault': hostDefault == 'ptc'},
         ],
       };
       carrier.handlers['settings/describe'] = (_) => {
@@ -514,10 +579,9 @@ void main() {
           {'ns': 'agent-preset-registry', 'value': <String, Object?>{}, 'revision': 1},
         ],
       };
-      carrier.handlers['settings/update'] = (args) => {
-        'ns': 'agent-preset-registry',
-        'value': args['patch'],
-        'revision': 2,
+      carrier.handlers['settings/update'] = (args) {
+        hostDefault = (args['patch']! as Map)['selectedDefault'] as String;
+        return {'ns': 'agent-preset-registry', 'value': args['patch'], 'revision': 2};
       };
       await _pump(tester, const AgentPresetsPage(), overrides: live());
       expect(find.text('标准模式'), findsOneWidget);

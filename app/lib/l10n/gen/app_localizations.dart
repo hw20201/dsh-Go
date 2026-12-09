@@ -32348,6 +32348,12 @@ abstract class L10n {
   /// **'这次对话的预设'**
   String get viewNewChatPresetTitle;
 
+  /// No description provided for @viewNewChatManagePresets.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理预设'**
+  String get viewNewChatManagePresets;
+
   /// No description provided for @viewNewChatPermissionTitle.
   ///
   /// In zh, this message translates to:

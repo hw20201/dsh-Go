@@ -11,6 +11,7 @@ import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/empty_actions.dart';
 import 'package:dsh_app/ui/chat/model_sheet.dart' show ModelChip;
 import 'package:dsh_app/ui/chat/new_chat_options.dart';
+import 'package:dsh_app/ui/features/agent_presets_page.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -109,6 +110,55 @@ void main() {
     expect(find.text('极简模式'), findsOneWidget);
     expect(find.text('Companion'), findsOneWidget);
     expect(find.text('Internal diagnostics'), findsNothing);
+  });
+
+  testWidgets('the open preset picker follows the latest host roster', (tester) async {
+    final host = _Host();
+    final harness = ChatHarness(created: 'fresh', newChatCatalogs: true);
+    await _pump(tester, harness, host);
+    await tester.tap(find.text('标准模式'));
+    await pumpFrames(tester, 6);
+    final container = _container(tester);
+
+    host.presets = [
+      {'id': 'standard', 'isDefault': true},
+      {'id': 'code-review', 'name': 'Code review'},
+    ];
+    container.invalidate(agentPresetsProvider);
+    await pumpFrames(tester, 6);
+    expect(find.text('极简模式'), findsNothing);
+    await tester.tap(find.text('Code review'));
+    await pumpFrames(tester, 6);
+    await _send(tester, '你好');
+    expect(host.calls('agentPresets/select').single, {'agentId': 'fresh', 'agentPreset': 'code-review'});
+    expect(harness.controllers['fresh']!.sent, ['你好']);
+  });
+
+  testWidgets('the sole host preset still opens the management page', (tester) async {
+    final host = _Host()
+      ..presets = [
+        {'id': 'standard', 'isDefault': true},
+      ];
+    await _pump(tester, ChatHarness(newChatCatalogs: true), host);
+    await tester.tap(find.text('标准模式'));
+    await pumpFrames(tester, 6);
+    await tester.tap(find.text('管理预设'));
+    await pumpFrames(tester, 8);
+    expect(find.byType(AgentPresetsPage), findsOneWidget);
+    expect(host.calls('agentPresets/select'), isEmpty);
+  });
+
+  testWidgets('a mismatched preset confirmation keeps the message unsent', (tester) async {
+    final host = _Host();
+    host.carrier.handlers['agentPresets/select'] = (_) => 'standard';
+    final harness = ChatHarness(created: 'fresh', newChatCatalogs: true);
+    await _pump(tester, harness, host);
+    await _pick(tester, '标准模式', '极简模式');
+    await _send(tester, '你好');
+    expect(host.calls('agentPresets/select').single['agentPreset'], 'minimal');
+    expect(harness.controllers['fresh']?.sent ?? const <String>[], isEmpty);
+    expect(find.textContaining('没能设置预设或权限'), findsOneWidget);
+    expect(_container(tester).read(owedSetupsProvider).values.single.preset, 'minimal');
   });
 
   testWidgets('a pick holds until the first send, which applies it before the prompt', (tester) async {

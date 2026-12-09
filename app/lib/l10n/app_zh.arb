@@ -11206,6 +11206,7 @@
   "viewTipModelHere": "这里就能换模型、预设和权限，只对这次对话生效",
   "viewNewChatFolder": "文件夹",
   "viewNewChatPresetTitle": "这次对话的预设",
+  "viewNewChatManagePresets": "管理预设",
   "viewNewChatPermissionTitle": "这次对话的权限",
   "viewNewChatDefault": "默认",
   "viewNewChatUnavailable": "不可用",

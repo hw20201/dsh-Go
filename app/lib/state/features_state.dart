@@ -9,9 +9,11 @@ import 'connection_state.dart';
 DshClient? _client(Ref ref) => ref.watch(activeConnectionProvider).value?.client;
 
 /// Re-runs [ref]'s provider when the Host emits one of [events].
-void _refreshOn(Ref ref, DshClient client, Set<String> events) {
+void _refreshOn(Ref ref, DshClient client, Set<String> events, {String? settingsNamespace}) {
   final sub = client.hostEvents.listen((event) {
-    if (event is HostReadyEvent || (event is UnknownHostEvent && events.contains(event.event))) {
+    if (event is HostReadyEvent ||
+        (event is UnknownHostEvent && events.contains(event.event)) ||
+        (event is SettingsUpdatedEvent && event.namespace == settingsNamespace)) {
       ref.invalidateSelf();
     }
   });
@@ -81,11 +83,11 @@ final skillsProvider = FutureProvider.autoDispose.family<List<SkillInfo>?, Strin
 
 // ── Agent 预设 ────────────────────────────────────────────────────────────────
 
-/// Agent presets in the Host's order; refreshed when the default changes.
+/// Agent presets in the Host's order, following default and bundle changes.
 final agentPresetsProvider = FutureProvider.autoDispose<List<AgentPresetInfo>?>((ref) async {
   final client = _client(ref);
   if (client == null) return null;
-  _refreshOn(ref, client, const {'agent-preset/selected', 'settings/document-updated'});
+  _refreshOn(ref, client, const {'plugin-manager/changed'}, settingsNamespace: 'agent-preset-registry');
   return client.listAgentPresets();
 });
 
