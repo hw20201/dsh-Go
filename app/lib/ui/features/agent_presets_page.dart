@@ -14,6 +14,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/connection_state.dart';
 import '../../state/features_state.dart';
+import '../../state/models_state.dart' show modelSelectionScopeProvider;
 import '../../state/preset_editor_state.dart';
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
@@ -36,14 +37,22 @@ class AgentPresetsPage extends ConsumerWidget {
     final l10n = context.l10n;
     final client = ref.read(activeConnectionProvider).value?.client;
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final scope = ref.read(modelSelectionScopeProvider);
     if (client == null) return;
+    bool current() => context.mounted && identical(ref.read(modelSelectionScopeProvider), scope);
     try {
       await client.setDefaultAgentPreset(preset.id);
+      if (!current()) return;
+      final roster = await ref.refresh(agentPresetsProvider.future);
+      if (!current()) return;
+      if (roster?.any((p) => p.id == preset.id && p.isDefault && p.broken == null) != true) {
+        throw const DshProtocolException('agentPresets/list did not confirm the new default');
+      }
       messenger?.showBriefNotice(l10n.featuresPresetDefaultSet(agentPresetName(preset)));
     } catch (e) {
-      messenger?.showSnackBar(SnackBar(content: Text(featureErrorText(l10n.featuresPresetDefaultFailed, e))));
-    } finally {
+      if (!current()) return;
       ref.invalidate(agentPresetsProvider);
+      messenger?.showSnackBar(SnackBar(content: Text(featureErrorText(l10n.featuresPresetDefaultFailed, e))));
     }
   }
 
@@ -57,6 +66,7 @@ class AgentPresetsPage extends ConsumerWidget {
   Future<void> _delete(BuildContext context, WidgetRef ref, AgentPresetInfo preset, PluginBundle bundle) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final scope = ref.read(modelSelectionScopeProvider);
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -75,21 +85,25 @@ class AgentPresetsPage extends ConsumerWidget {
         ],
       ),
     );
-    if (ok != true) return;
+    bool current() => context.mounted && identical(ref.read(modelSelectionScopeProvider), scope);
+    if (ok != true || !current()) return;
     Feel.thud();
     try {
       final removed = await deletePresetBundle(ref, bundle);
+      if (!current()) return;
       if (removed) {
         messenger?.showBriefNotice(l10n.featuresDeleted);
       } else {
         messenger?.showSnackBar(SnackBar(content: Text(l10n.featuresDeleteFailed)));
       }
-    } catch (_) {
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.featuresDeleteFailed)));
+    } catch (e) {
+      if (!current()) return;
+      messenger?.showSnackBar(SnackBar(content: Text(featureErrorText(l10n.featuresDeleteFailed, e))));
     }
   }
 
   Future<void> _show(BuildContext context, WidgetRef ref, AgentPresetInfo preset) async {
+    final scope = ref.read(modelSelectionScopeProvider);
     final client = ref.read(activeConnectionProvider).value?.client;
     final creator = creatorAvailable(ref.read(agentPresetsProvider).value);
     final custom = !builtInAgentPresets.contains(preset.id);
@@ -191,7 +205,7 @@ class AgentPresetsPage extends ConsumerWidget {
         ),
       ),
     );
-    if (!context.mounted || action == null) return;
+    if (!context.mounted || action == null || !identical(ref.read(modelSelectionScopeProvider), scope)) return;
     switch (action) {
       case ('default', _):
         await _setDefault(context, ref, preset);

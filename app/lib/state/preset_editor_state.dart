@@ -45,6 +45,8 @@ Future<bool> deletePresetBundle(WidgetRef ref, PluginBundle bundle) async {
   final client = ref.read(activeConnectionProvider).value?.client;
   if (client == null) return false;
   final result = await client.removeBundle(bundle.name);
-  ref.invalidate(agentPresetsProvider);
+  if (ref.context.mounted && identical(ref.read(activeConnectionProvider).value?.client, client)) {
+    ref.invalidate(agentPresetsProvider);
+  }
   return result.succeeded;
 }

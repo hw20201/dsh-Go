@@ -34785,6 +34785,9 @@ class L10nZh extends L10n {
   String get viewNewChatPresetTitle => '这次对话的预设';
 
   @override
+  String get viewNewChatManagePresets => '管理预设';
+
+  @override
   String get viewNewChatPermissionTitle => '这次对话的权限';
 
   @override

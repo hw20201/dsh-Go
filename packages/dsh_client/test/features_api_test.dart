@@ -260,6 +260,20 @@ void main() {
       expect(skills.last.whenToUse, '提交前');
     });
 
+    test('preset selection requires the Host to confirm the requested id', () async {
+      final client = await connect();
+      Object? result = 'code-review';
+      host.handlers['agentPresets/select'] = (args) {
+        expect(args, {'agentId': 'session-1', 'agentPreset': 'code-review'});
+        return ok(result);
+      };
+      expect(await client.selectAgentPreset('session-1', 'code-review'), 'code-review');
+      for (final invalid in [null, 'standard']) {
+        result = invalid;
+        await expectLater(client.selectAgentPreset('session-1', 'code-review'), throwsA(isA<DshProtocolException>()));
+      }
+    });
+
     test('agent presets: ordered list, read, default via settings/update', () async {
       host.handlers['agentPresets/list'] = (_) => ok({
         'presets': [
