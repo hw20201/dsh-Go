@@ -68,6 +68,66 @@ const int piAiDefaultMaxTokens = 128000;
 /// model catalog (`session/modelCatalog`) lists for such a model.
 const List<String> piAiThinkingLevels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
+/// 模型条目的思考协议：pi-ai 按 `compat` 里的两个开关决定如何发送 thinking。
+///
+/// 同一个模型经不同渠道时写法不同，所以协议存在条目里而不是写死：
+///
+/// * [native] 不写任何 compat，沿用渠道或内置 catalog 的默认行为；
+/// * [codex] 写 `compat.supportsMidConvoEffort = true`。OpenAI Responses /
+///   Codex Responses 与 Anthropic 都读它，把思考档位的变化当作对话中的
+///   effort 标记发送，而不是重写历史，于是 prompt 缓存仍然命中；
+/// * [adaptive] 写 `compat.forceAdaptiveThinking = true`。Anthropic 据此发送
+///   `thinking.type: adaptive` 与 `output_config.effort`，Claude 5.x 必需，
+///   也能修复 claude-sonnet-5-5 一类因旧 budget 写法而报的 400。
+enum ThinkingMode {
+  native,
+  codex,
+  adaptive;
+
+  /// 该模式打开的那个 compat 开关；[native] 不写任何开关，为 null。
+  String? get compatKey => switch (this) {
+    ThinkingMode.native => null,
+    ThinkingMode.codex => 'supportsMidConvoEffort',
+    ThinkingMode.adaptive => 'forceAdaptiveThinking',
+  };
+
+  /// [compat] 声明的模式：adaptive 优先于 codex。
+  ///
+  /// 两个开关同时为 true 时取 adaptive：它描述的是更具体的协议（Anthropic 的
+  /// adaptive thinking 加 effort），此时 codex 的 effort 标记不再有意义。
+  /// 只认布尔 true：pi-ai 的 schema 是 boolean，字符串或数字都不算打开。
+  static ThinkingMode of(Map<String, Object?>? compat) {
+    if (compat?['forceAdaptiveThinking'] == true) return ThinkingMode.adaptive;
+    if (compat?['supportsMidConvoEffort'] == true) return ThinkingMode.codex;
+    return ThinkingMode.native;
+  }
+}
+
+/// compat 里由 [ThinkingMode] 管理的两个开关；换模式时只清它们，其它键各管各的。
+const Set<String> _thinkingCompatKeys = {'supportsMidConvoEffort', 'forceAdaptiveThinking'};
+
+/// [extra] 换成功效为 [mode] 的思考协议：先清掉两个受管开关，再打开该模式的
+/// 开关；其它 compat 字段与 extra 字段原样保留，compat 为空时删除整个键。
+///
+/// 只清受管键，是因为 compat 里还有 chatTemplateKwargs、supportsTemperature
+/// 这类与 thinking 无关、却决定请求怎么拼装的字段，整块替换会悄悄丢配置。
+/// 先清后设则保证 adaptive 切回 codex 时不会两个开关同时为 true。空的 compat
+/// 没有含义（schema 默认就是 `{}`），留着只会让条目多一层噪音。
+Map<String, Object?> withThinkingMode(Map<String, Object?> extra, ThinkingMode mode) => _withThinkingMode(extra, mode);
+
+Map<String, Object?> _withThinkingMode(Map<String, Object?> extra, ThinkingMode mode) {
+  final compat = {...asMapOrEmpty(extra['compat'])}..removeWhere((key, _) => _thinkingCompatKeys.contains(key));
+  final key = mode.compatKey;
+  if (key != null) compat[key] = true;
+  final next = {...extra};
+  if (compat.isEmpty) {
+    next.remove('compat');
+  } else {
+    next['compat'] = compat;
+  }
+  return next;
+}
+
 /// One entry of a profile's `models` list. Fields this client does not model
 /// (`compat`, …) ride along in [extra] so an edit writes them back untouched;
 /// so does `reasoningEfforts`, read through [reasoningEfforts] and replaced
@@ -167,6 +227,9 @@ class ProviderModelSpec {
   /// does not).
   bool get thinks => thinkingLevels.any((level) => level != 'off');
 
+  /// 该条目 `compat` 声明的思考协议。
+  ThinkingMode get thinkingMode => ThinkingMode.of(asMap(extra['compat']));
+
   /// Whether the model takes images, given the route's `defaultInput` for an
   /// entry that declares no input (absent and empty mean the same).
   bool acceptsImages({List<String> routeDefault = const ['text']}) =>
@@ -202,6 +265,16 @@ class ProviderModelSpec {
       extra: next,
     );
   }
+
+  /// 换成 [mode] 的思考协议；其余字段（包括 compat 的其它键）原样保留。
+  ProviderModelSpec withThinkingMode(ThinkingMode mode) => ProviderModelSpec(
+    id: id,
+    name: name,
+    contextWindow: contextWindow,
+    maxTokens: maxTokens,
+    input: input,
+    extra: _withThinkingMode(extra, mode),
+  );
 
   Map<String, Object?> toJson() => {
     ...extra,
@@ -258,6 +331,9 @@ class ModelOverride {
   /// kept verbatim.
   final Map<String, Object?> extra;
 
+  /// 该覆盖项 `compat` 声明的思考协议。
+  ThinkingMode get thinkingMode => ThinkingMode.of(asMap(extra['compat']));
+
   /// Says nothing — the entry can go.
   bool get isEmpty =>
       name == null && contextWindow == null && maxTokens == null && (input?.isEmpty ?? true) && extra.isEmpty;
@@ -270,6 +346,15 @@ class ModelOverride {
     maxTokens: maxTokens,
     input: input,
     extra: extra,
+  );
+
+  /// 换成 [mode] 的思考协议；其余字段（包括 compat 的其它键）原样保留。
+  ModelOverride withThinkingMode(ThinkingMode mode) => ModelOverride(
+    name: name,
+    contextWindow: contextWindow,
+    maxTokens: maxTokens,
+    input: input,
+    extra: _withThinkingMode(extra, mode),
   );
 
   Map<String, Object?> toJson() => {

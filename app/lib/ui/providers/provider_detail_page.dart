@@ -69,6 +69,7 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
     ProviderModelPage(
       model: model,
       defaults: provider.defaults,
+      api: provider.api,
       onSave: (edited) => ref.read(providerActionsProvider).saveModel(provider, edited),
     ),
   );

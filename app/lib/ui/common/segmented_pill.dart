@@ -13,9 +13,13 @@ import '../theme/theme.dart';
 
 /// One option of a [SegmentedPill].
 class PillSegment<T> {
-  const PillSegment(this.value, this.label);
+  const PillSegment(this.value, this.label, {this.enabled = true});
   final T value;
   final String label;
+
+  /// False greys the segment out and makes it untappable; the other segments
+  /// keep working (a choice the current context does not offer).
+  final bool enabled;
 }
 
 /// 胶囊分段控件:一条胶囊底槽,选中项是一颗会滑动的胶囊。
@@ -27,6 +31,7 @@ class PillSegment<T> {
 /// - 各段**等宽**,滑块与底槽四周留同样的 [inset],两端同心;
 /// - 文字永远一行,放不下时整体缩小,不会折成竖排;
 /// - 点一段直接选中;按住滑块左右拖,松手吸附到最近的一段;
+/// - 单个分段可以禁用([PillSegment.enabled]):置灰、点不动,其余分段照常;
 /// - [expand] 为 false 时按最长的一段算宽度(给行内放置用,见
 ///   [SegmentedPill.naturalWidth])。
 class SegmentedPill<T> extends StatefulWidget {
@@ -94,7 +99,7 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
 
   void _pick(int index, {bool tick = true}) {
     final onChanged = widget.onChanged;
-    if (onChanged == null) return;
+    if (onChanged == null || !widget.segments[index].enabled) return;
     final value = widget.segments[index].value;
     if (value != widget.selected) {
       if (tick) Feel.tick();
@@ -103,9 +108,19 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
   }
 
   void _tap(int index) {
+    if (!widget.segments[index].enabled) return;
     final value = widget.segments[index].value;
     if (value == widget.selected && widget.onReselect != null) return widget.onReselect!(value);
     _pick(index);
+  }
+
+  /// A label's ink: the current one is strongest, a disabled one faint (but
+  /// still readable when it is the current choice, shown but not offered).
+  Color _labelColor(ColorScheme colors, int i, int current) {
+    if (!widget.segments[i].enabled) {
+      return i == current ? colors.onSurfaceVariant : colors.onSurface.withValues(alpha: 0.38);
+    }
+    return i == current ? colors.onSurface : colors.onSurfaceVariant;
   }
 
   @override
@@ -223,15 +238,15 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
                       Expanded(
                         child: Semantics(
                           button: true,
-                          enabled: enabled,
-                          onTap: enabled ? () => _tap(i) : null,
+                          enabled: enabled && widget.segments[i].enabled,
+                          onTap: enabled && widget.segments[i].enabled ? () => _tap(i) : null,
                           selected: i == _index,
                           inMutuallyExclusiveGroup: true,
                           label: widget.segments[i].label,
                           excludeSemantics: true,
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onTap: enabled ? () => _tap(i) : null,
+                            onTap: enabled && widget.segments[i].enabled ? () => _tap(i) : null,
                             child: Center(
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -241,7 +256,7 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
                                     duration: AppMotion.of(context, AppMotion.quick),
                                     style: style.copyWith(
                                       fontWeight: i == current ? FontWeight.w600 : FontWeight.w500,
-                                      color: i == current ? colors.onSurface : colors.onSurfaceVariant,
+                                      color: _labelColor(colors, i, current),
                                     ),
                                     child: Text(widget.segments[i].label, maxLines: 1, softWrap: false),
                                   ),

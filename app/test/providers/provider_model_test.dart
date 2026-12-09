@@ -17,7 +17,7 @@ import 'package:dsh_app/ui/providers/provider_model_page.dart';
 import 'package:dsh_app/ui/providers/provider_widgets.dart' show FormFieldBlock, FormFieldLabel, SelectionTick;
 import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsMetrics;
 import 'package:dsh_app/ui/theme/glass.dart' show GlassSurface;
-import 'package:dsh_client/dsh_client.dart' show DshRemoteException, ModelCatalog, ProviderSettings;
+import 'package:dsh_client/dsh_client.dart' show DshRemoteException, ModelCatalog, ProviderSettings, ThinkingMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,10 +47,11 @@ const _bare = ProviderModelSpec(
 
 /// Opens the model page from a plain page so the pop result can be read.
 class _Opener extends StatefulWidget {
-  const _Opener({required this.model, required this.defaults});
+  const _Opener({required this.model, required this.defaults, this.api});
 
   final ProviderModelSpec model;
   final ModelDefaults defaults;
+  final ProviderApi? api;
 
   @override
   State<_Opener> createState() => _OpenerState();
@@ -67,7 +68,7 @@ class _OpenerState extends State<_Opener> {
         onPressed: () async {
           final r = await Navigator.of(context).push(
             MaterialPageRoute<ProviderModelSpec>(
-              builder: (_) => ProviderModelPage(model: widget.model, defaults: widget.defaults),
+              builder: (_) => ProviderModelPage(model: widget.model, defaults: widget.defaults, api: widget.api),
             ),
           );
           setState(() {
@@ -95,11 +96,12 @@ Future<_OpenerState> _open(
   WidgetTester tester,
   ProviderModelSpec model, {
   ModelDefaults defaults = const ModelDefaults(),
+  ProviderApi? api,
 }) async {
   await _surface(tester);
   await tester.pumpWidget(
     goldenApp(
-      home: _Opener(model: model, defaults: defaults),
+      home: _Opener(model: model, defaults: defaults, api: api),
       brightness: Brightness.light,
       overrides: providerOverrides(FakeProviderBackend()),
     ),
@@ -136,6 +138,13 @@ Future<void> _toggleThinking(WidgetTester tester) => _tap(tester, find.byType(Sw
 
 bool _imagesChosen(WidgetTester tester) =>
     tester.widget<SegmentedPill<bool>>(find.byType(SegmentedPill<bool>)).selected;
+
+/// The 思考协议 picker: its chosen mode, and the segment carrying [label].
+ThinkingMode _protocol(WidgetTester tester) =>
+    tester.widget<SegmentedPill<ThinkingMode>>(find.byType(SegmentedPill<ThinkingMode>)).selected;
+
+Finder _modeSegment(String label) =>
+    find.descendant(of: find.byType(SegmentedPill<ThinkingMode>), matching: find.text(label));
 
 Future<void> _tap(WidgetTester tester, Finder target) async {
   await tester.tap(target);
@@ -304,6 +313,137 @@ void main() {
       expect(opener.result!.thinks, isFalse);
     });
 
+    testWidgets('the thinking protocol starts at DSH, with the hint for it', (tester) async {
+      await _open(tester, _qwen);
+      expect(_protocol(tester), ThinkingMode.native);
+      expect(find.text('沿用渠道与内置目录的默认写法。'), findsOneWidget);
+    });
+
+    testWidgets('自适应 writes forceAdaptiveThinking and keeps the other compat keys', (tester) async {
+      final opener = await _open(tester, _bare);
+      await _toggleThinking(tester);
+      expect(_protocol(tester), ThinkingMode.native);
+      await _tap(tester, _modeSegment('自适应'));
+      expect(find.text('由模型自适应决定思考量；Claude 5.x 等要求这种写法。'), findsOneWidget);
+      await _tap(tester, find.text('完成'));
+      final result = opener.result!;
+      expect(result.thinkingMode, ThinkingMode.adaptive);
+      expect(result.extra['compat'], {
+        'chatTemplateKwargs': <String, Object?>{},
+        'chatTemplateArgs': <String, Object?>{},
+        'forceAdaptiveThinking': true,
+      });
+    });
+
+    testWidgets('Codex is disabled on every protocol: the host withholds its switch', (tester) async {
+      const entry = ProviderModelSpec(id: 'gpt-5.2', extra: {
+        'reasoningEfforts': {'high': 'high'},
+      });
+      final opener = await _open(tester, entry, api: ProviderApi.openaiResponses);
+      await _tap(tester, _modeSegment('Codex'));
+      expect(_protocol(tester), ThinkingMode.native, reason: 'a disabled segment does not change the choice');
+      await _tap(tester, find.text('完成'));
+      expect(opener.result!.toJson(), entry.toJson());
+    });
+
+    testWidgets('back to DSH clears both managed compat keys', (tester) async {
+      const entry = ProviderModelSpec(
+        id: 'claude-sonnet-5-5',
+        extra: {
+          'reasoningEfforts': {'high': 'high'},
+          'compat': {
+            'supportsMidConvoEffort': true,
+            'forceAdaptiveThinking': true,
+            'chatTemplateKwargs': <String, Object?>{},
+          },
+        },
+      );
+      final opener = await _open(tester, entry);
+      expect(_protocol(tester), ThinkingMode.adaptive, reason: 'adaptive wins over codex');
+      await _tap(tester, _modeSegment('DSH'));
+      await _tap(tester, find.text('完成'));
+      final result = opener.result!;
+      expect(result.thinkingMode, ThinkingMode.native);
+      expect(result.extra['compat'], {'chatTemplateKwargs': <String, Object?>{}});
+    });
+
+    testWidgets('anthropic: Codex is disabled, so tapping it writes nothing', (tester) async {
+      const entry = ProviderModelSpec(id: 'claude-sonnet-5-5', extra: {
+        'reasoningEfforts': {'high': 'high'},
+      });
+      final opener = await _open(tester, entry, api: ProviderApi.anthropicMessages);
+      await _tap(tester, _modeSegment('Codex'));
+      expect(_protocol(tester), ThinkingMode.native, reason: 'a disabled segment does not change the choice');
+      await _tap(tester, find.text('完成'));
+      expect(opener.result!.toJson(), entry.toJson());
+    });
+
+    testWidgets('anthropic: 自适应 is still offered', (tester) async {
+      const entry = ProviderModelSpec(id: 'claude-sonnet-5-5', extra: {
+        'reasoningEfforts': {'high': 'high'},
+      });
+      final opener = await _open(tester, entry, api: ProviderApi.anthropicMessages);
+      await _tap(tester, _modeSegment('自适应'));
+      await _tap(tester, find.text('完成'));
+      expect(opener.result!.thinkingMode, ThinkingMode.adaptive);
+    });
+
+    testWidgets('responses: 自适应 is disabled, and Codex is too (host withholds it)', (tester) async {
+      const entry = ProviderModelSpec(id: 'gpt-5.2', extra: {
+        'reasoningEfforts': {'high': 'high'},
+      });
+      final opener = await _open(tester, entry, api: ProviderApi.openaiResponses);
+      await _tap(tester, _modeSegment('自适应'));
+      expect(_protocol(tester), ThinkingMode.native);
+      await _tap(tester, _modeSegment('Codex'));
+      expect(_protocol(tester), ThinkingMode.native);
+      await _tap(tester, find.text('完成'));
+      expect(opener.result!.toJson(), entry.toJson());
+    });
+
+    testWidgets('completions: only DSH is offered', (tester) async {
+      const entry = ProviderModelSpec(id: 'm', extra: {
+        'reasoningEfforts': {'high': 'high'},
+      });
+      final opener = await _open(tester, entry, api: ProviderApi.openaiCompletions);
+      await _tap(tester, _modeSegment('Codex'));
+      await _tap(tester, _modeSegment('自适应'));
+      expect(_protocol(tester), ThinkingMode.native);
+      await _tap(tester, find.text('完成'));
+      expect(opener.result!.toJson(), entry.toJson());
+    });
+
+    testWidgets('an existing unsupported mode is shown, noted, and kept on save', (tester) async {
+      const entry = ProviderModelSpec(
+        id: 'claude-sonnet-5-5',
+        extra: {
+          'reasoningEfforts': {'high': 'high'},
+          'compat': {'forceAdaptiveThinking': true},
+        },
+      );
+      final opener = await _open(tester, entry, api: ProviderApi.openaiCompletions);
+      expect(_protocol(tester), ThinkingMode.adaptive, reason: 'shown as is, not rewritten');
+      expect(find.text('当前主机或渠道不支持这种写法，请改用 DSH。'), findsOneWidget);
+      await _tap(tester, find.text('完成'));
+      expect(opener.result!.toJson(), entry.toJson());
+    });
+
+    testWidgets('choosing DSH clears an existing unsupported mode', (tester) async {
+      const entry = ProviderModelSpec(
+        id: 'claude-sonnet-5-5',
+        extra: {
+          'reasoningEfforts': {'high': 'high'},
+          'compat': {'forceAdaptiveThinking': true},
+        },
+      );
+      final opener = await _open(tester, entry, api: ProviderApi.anthropicMessages);
+      expect(_protocol(tester), ThinkingMode.adaptive);
+      await _tap(tester, _modeSegment('DSH'));
+      await _tap(tester, find.text('完成'));
+      expect(opener.result!.thinkingMode, ThinkingMode.native);
+      expect(opener.result!.extra.containsKey('compat'), isFalse);
+    });
+
     testWidgets('a count that is not one stays on the page, marked', (tester) async {
       final opener = await _open(tester, _qwen);
       await tester.enterText(_field('上下文长度'), '12k3');
@@ -334,7 +474,7 @@ void main() {
       Rect card(Finder inside) => tester.getRect(find.ancestor(of: inside, matching: find.byType(GlassSurface)).first);
 
       // Every label of the page: same style, same distance from its card.
-      const labels = ['名称', '上下文长度', '最大输出', '输入类型', '思考', '可选档位'];
+      const labels = ['名称', '上下文长度', '最大输出', '输入类型', '思考', '思考协议', '可选档位'];
       final style = tester.widget<Text>(find.text('名称')).style;
       for (final label in labels) {
         final text = find.text(label);
@@ -352,6 +492,7 @@ void main() {
         _field('上下文长度'),
         _field('最大输出'),
         find.byType(SegmentedPill<bool>),
+        find.byType(SegmentedPill<ThinkingMode>),
         for (final row in ['低', '最高']) _level(row),
       ];
       for (final control in controls) {
