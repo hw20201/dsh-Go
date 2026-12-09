@@ -101,7 +101,7 @@ Future<void> _frames(WidgetTester tester) async {
 
 void main() {
   for (final restoreAfterReady in [false, true]) {
-    testWidgets('archive confirmation starts during loading (wait for ready: $restoreAfterReady)', (tester) async {
+    testWidgets('archive restore respects the connection lifetime (reopen after ready: $restoreAfterReady)', (tester) async {
       SharedPreferences.setMockInitialValues({});
       FlutterSecureStorage.setMockInitialValues({});
       final oldHost = _Carrier();
@@ -158,6 +158,13 @@ void main() {
         expect(old.mux.generation, isNotNull);
         expect(c.read(sessionsProvider).value, isEmpty);
         expect(find.byType(SearchResultTile), findsOneWidget);
+        if (!restoreAfterReady) {
+          // Leave an already-open confirmation from the old connection on
+          // screen; new archive actions are unavailable during reconnect.
+          await tester.tap(find.byType(SearchResultTile));
+          await _frames(tester);
+          expect(find.text('恢复并打开'), findsOneWidget);
+        }
 
         selectedConnector = ({required baseUri, required token}) async {
           opens++;
@@ -174,27 +181,28 @@ void main() {
         final raw = c.read(localConnectionProvider);
         expect(raw.isLoading, isTrue);
         expect(raw.value?.client, same(old));
-        expect(c.read(activeConnectionProvider), same(raw));
-        expect(find.byType(SearchResultTile), findsOneWidget);
+        expect(c.read(activeConnectionProvider).isLoading, isTrue);
+        expect(
+          c.read(activeConnectionProvider).value,
+          isNull,
+          reason: 'active connection must not expose the closed client while reconnecting',
+        );
         expect(oldHost.unarchiveAttempts, isEmpty);
 
         if (restoreAfterReady) {
+          expect(find.byType(SearchResultTile), findsNothing);
           opening.complete(next);
           await _frames(tester);
           expect(c.read(activeConnectionProvider).isLoading, isFalse);
           expect(c.read(activeConnectionProvider).value?.client, same(next));
           expect(next.mux.generation, isNotNull);
           expect(nextHost.unarchiveAttempts, isEmpty);
-        }
-        // The user opens the sheet only after the initial connection transition.
-        await tester.tap(find.byType(SearchResultTile));
-        await _frames(tester);
-        expect(find.text('恢复并打开'), findsOneWidget);
-        if (!restoreAfterReady) {
-          expect(c.read(activeConnectionProvider).isLoading, isTrue);
-          expect(c.read(activeConnectionProvider).value?.client, same(old));
+          await tester.tap(find.byType(SearchResultTile));
+          await _frames(tester);
+        } else {
           expect(opening.isCompleted, isFalse);
         }
+        expect(find.text('恢复并打开'), findsOneWidget);
         await tester.tap(find.text('恢复并打开'));
         await _frames(tester);
         // Actual fake-service processing is separate from reaching the old API.
