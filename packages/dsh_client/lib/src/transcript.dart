@@ -13,6 +13,10 @@ import 'json.dart';
 import 'models.dart';
 import 'todos_fold.dart';
 
+final _invisibleOnlyAssistantContent = RegExp(r'^[\s\u200B-\u200D\u2060\uFEFF]*$');
+
+String _visibleAssistantContent(String text) => _invisibleOnlyAssistantContent.hasMatch(text) ? '' : text;
+
 sealed class ChatItem {
   const ChatItem();
 
@@ -541,8 +545,8 @@ class _DurableFold {
           ),
         );
       case AssistantMessageEvent(:final message):
-        final text = message.text;
-        final reasoning = message.reasoning;
+        final text = _visibleAssistantContent(message.text);
+        final reasoning = _visibleAssistantContent(message.reasoning);
         final screenLine = message.id.startsWith('screen:');
         final saidAt = screenLine ? asEpochMs(event.data['saidAtUtc']) : null;
         if (text.trim().isNotEmpty || reasoning.trim().isNotEmpty || event.interrupted) {
@@ -789,13 +793,15 @@ class _Draft {
           );
       }
     }
+    final displayText = _visibleAssistantContent(text.toString());
+    final displayReasoning = _visibleAssistantContent(reasoning.toString());
     return [
-      if (text.isNotEmpty || reasoning.isNotEmpty)
+      if (displayText.isNotEmpty || displayReasoning.isNotEmpty)
         AssistantChatItem(
           id: 'd$attemptId',
           rowKey: useRowKey ? rowKey : null,
-          text: text.toString(),
-          reasoning: reasoning.toString(),
+          text: displayText,
+          reasoning: displayReasoning,
           streaming: streaming,
         ),
       ...tools,
