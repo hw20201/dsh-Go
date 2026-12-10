@@ -55,6 +55,17 @@ void main() {
     });
   });
 
+  test('invisible-only assistant deltas do not create an empty streaming row', () {
+    start('hidden');
+    chunk('hidden', 0, const TextDeltaChunk(0, '\u200B\u200C\u2060\uFEFF'));
+    expect(t.items.whereType<AssistantChatItem>(), isEmpty);
+
+    chunk('hidden', 1, const ReasoningDeltaChunk(1, 'thinking'));
+    final reply = t.items.whereType<AssistantChatItem>().single;
+    expect(reply.text, isEmpty);
+    expect(reply.reasoning, 'thinking');
+  });
+
   test('calls nothing happened to keep their item; the one that changed gets a new one', () {
     call('a');
     call('b');
