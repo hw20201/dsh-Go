@@ -5,6 +5,25 @@ import 'support/fixtures.dart';
 
 List<DshEvent> follow(String fixture) => loadJsonl(fixture).map((v) => parseFollowFrame('s', v)).toList();
 
+DshEvent assistantMessage(int seq, List<Object?> content) => parseFollowFrame('s', {
+  'type': 'event',
+  'event': {
+    'seq': seq,
+    'time': 1000 + seq,
+    'type': 'assistant/message',
+    'data': {
+      'turn': 1,
+      'step': seq,
+      'message': {
+        'id': 'a$seq',
+        'role': 'assistant',
+        'content': content,
+        'source': {'kind': 'model'},
+      },
+    },
+  },
+});
+
 void main() {
   test('screen messages keep stable UI ids and their spoken time after a queued append', () {
     final transcript = ChatTranscript();
@@ -38,6 +57,31 @@ void main() {
     expect(items.first.time?.millisecondsSinceEpoch, spoken);
     expect(items.last.screenLine, isFalse);
     expect(items.last.time?.millisecondsSinceEpoch, committed);
+  });
+
+  test('invisible-only assistant content does not create a transcript row', () {
+    final transcript = ChatTranscript();
+    transcript.apply(
+      assistantMessage(1, [
+        {'type': 'text', 'text': '\u200B\u2060\uFEFF'},
+      ]),
+    );
+    transcript.apply(
+      assistantMessage(2, [
+        {'type': 'text', 'text': '\u200B'},
+        {'type': 'reasoning', 'text': 'thinking'},
+      ]),
+    );
+    transcript.apply(
+      assistantMessage(3, [
+        {'type': 'text', 'text': '👩‍💻'},
+      ]),
+    );
+
+    final replies = transcript.items.whereType<AssistantChatItem>().toList();
+    expect(replies, hasLength(2));
+    expect((replies.first.text, replies.first.reasoning), ('', 'thinking'));
+    expect(replies.last.text, '👩‍💻');
   });
 
   test('reply OK: user bubble then assistant answer, synthetic context hidden', () {
