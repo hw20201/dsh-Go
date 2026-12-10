@@ -325,7 +325,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     FocusManager.instance.primaryFocus?.unfocus();
     final edited = await Navigator.of(context).push(
       MaterialPageRoute<ProviderModelSpec>(
-        builder: (_) => ProviderModelPage(model: model, defaults: _editing?.defaults ?? const ModelDefaults()),
+        builder: (_) => ProviderModelPage(model: model, defaults: _editing?.defaults ?? const ModelDefaults(), api: _api),
       ),
     );
     if (edited == null || !mounted) return;

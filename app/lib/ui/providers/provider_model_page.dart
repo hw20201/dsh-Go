@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:dsh_client/dsh_client.dart' show ThinkingMode;
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -44,9 +45,14 @@ const offeredThinkingLevels = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 /// Pops with the edited [ProviderModelSpec]; null when left without saving.
 class ProviderModelPage extends StatefulWidget {
-  const ProviderModelPage({super.key, required this.model, this.defaults = const ModelDefaults(), this.onSave});
+  const ProviderModelPage({super.key, required this.model, this.defaults = const ModelDefaults(), this.api, this.onSave});
 
   final ProviderModelSpec model;
+
+  /// The route's protocol when known. `llm-pi-ai` validates `compat` against
+  /// each protocol's whitelist, so a thinking protocol it cannot carry is
+  /// offered disabled instead of saved and refused. Null: unknown, all offered.
+  final ProviderApi? api;
 
   /// What the route assumes for an empty field (the placeholders).
   final ModelDefaults defaults;
@@ -88,8 +94,33 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
   /// declared elsewhere without `off` (a model that always thinks) keeps that.
   late final bool _offersOff = !_model.thinks || _initialLevels.contains('off');
 
+  /// 思考协议 as chosen; written only when it differs from the entry's.
+  late ThinkingMode _thinkingMode = _model.thinkingMode;
+
   /// The `reasoningEfforts` keys to write; empty while thinking is off.
   Set<String> get _declared => _thinking ? {if (_offersOff) 'off', ..._levels} : const {};
+
+  /// The thinking protocols the route's [ProviderModelPage.api] cannot carry:
+  /// `llm-pi-ai` accepts `forceAdaptiveThinking` only on anthropic-messages and
+  /// `supportsMidConvoEffort` only on openai-responses, and refuses a config
+  /// that declares either anywhere else.
+  /// `llm-pi-ai` validates `compat` against each protocol's whitelist:
+  /// `forceAdaptiveThinking` is offered only on anthropic-messages, and
+  /// `supportsMidConvoEffort` is withheld on every protocol the app can
+  /// configure (the installed catalog sets it internally for Codex models), so
+  /// declaring it would make the host refuse the whole route.
+  Set<ThinkingMode> get _unsupportedModes => {
+    ThinkingMode.codex,
+    if (widget.api case ProviderApi.openaiResponses || ProviderApi.openaiCompletions) ThinkingMode.adaptive,
+  };
+
+  String _thinkingModeHint(L10n l10n, ThinkingMode mode) => _unsupportedModes.contains(mode)
+      ? l10n.engineModelThinkingModeUnsupported
+      : switch (mode) {
+          ThinkingMode.native => l10n.engineModelThinkingModeHintDsh,
+          ThinkingMode.codex => l10n.engineModelThinkingModeHintCodex,
+          ThinkingMode.adaptive => l10n.engineModelThinkingModeHintAdaptive,
+        };
 
   Map<_F, String> _errors = const {};
   String? _formError;
@@ -121,6 +152,7 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
       extra: _model.extra,
     );
     if (!setEquals(_declared, _initialLevels)) spec = spec.withReasoningEfforts(_declared);
+    if (_thinkingMode != _model.thinkingMode) spec = spec.withThinkingMode(_thinkingMode);
     return spec;
   }
 
@@ -296,10 +328,36 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
                           ),
                           ExpandReveal(
                             open: _thinking,
-                            child: _LevelList(
-                              selected: _levels,
-                              error: _errors[_F.effort],
-                              onToggle: _saving ? null : _toggleLevel,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                FormFieldBlock(
+                                  label: l10n.engineModelThinkingMode,
+                                  helper: _thinkingModeHint(l10n, _thinkingMode),
+                                  child: SegmentedPill<ThinkingMode>(
+                                    segments: [
+                                      PillSegment(ThinkingMode.native, l10n.engineModelThinkingModeDsh),
+                                      PillSegment(
+                                        ThinkingMode.codex,
+                                        l10n.engineModelThinkingModeCodex,
+                                        enabled: !_unsupportedModes.contains(ThinkingMode.codex),
+                                      ),
+                                      PillSegment(
+                                        ThinkingMode.adaptive,
+                                        l10n.engineModelThinkingModeAdaptive,
+                                        enabled: !_unsupportedModes.contains(ThinkingMode.adaptive),
+                                      ),
+                                    ],
+                                    selected: _thinkingMode,
+                                    onChanged: _saving ? null : (mode) => setState(() => _thinkingMode = mode),
+                                  ),
+                                ),
+                                _LevelList(
+                                  selected: _levels,
+                                  error: _errors[_F.effort],
+                                  onToggle: _saving ? null : _toggleLevel,
+                                ),
+                              ],
                             ),
                           ),
                         ],

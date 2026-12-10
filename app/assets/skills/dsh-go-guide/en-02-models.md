@@ -58,6 +58,7 @@ On a custom provider's page, tap a model to adjust:
 - **Max output**: 32K by default.
 - **Input**: **Text**, or **Text + image** for models that can view images.
 - **Thinking**: turn it on and choose **Available levels**. **Thinking effort** in chats then offers **Off** plus those levels. With Thinking off, the model has no effort choice.
+- **Thinking protocol**: the same model may need a different form per provider. Pick **DSH** (default), **Codex**, or **Adaptive**; Claude 5.x and similar models usually need **Adaptive**. Modes the provider protocol cannot carry are greyed out.
 
 On the provider's page, tap **Save** to apply right away. While adding or editing a provider, tap **Done**; the changes are saved with the provider.
 
