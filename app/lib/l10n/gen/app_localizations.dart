@@ -19292,6 +19292,60 @@ abstract class L10n {
   /// **'插件自带的设置页'**
   String get pluginConfigOpenWebHint;
 
+  /// No description provided for @pluginPanelOpenSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开设置面板'**
+  String get pluginPanelOpenSettings;
+
+  /// No description provided for @pluginPanelOpenSettingsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在应用内网页视图中配置此插件'**
+  String get pluginPanelOpenSettingsSubtitle;
+
+  /// No description provided for @pluginPanelRequiresRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件运行后才能打开设置面板'**
+  String get pluginPanelRequiresRunning;
+
+  /// No description provided for @pluginPanelNotConnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前未连接到主机'**
+  String get pluginPanelNotConnected;
+
+  /// No description provided for @pluginPanelLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法加载插件设置面板'**
+  String get pluginPanelLoadFailed;
+
+  /// No description provided for @pluginPanelAuthExpired.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机登录状态已失效，请重新连接后重试'**
+  String get pluginPanelAuthExpired;
+
+  /// No description provided for @pluginPanelFallbackTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'此插件使用网页设置面板'**
+  String get pluginPanelFallbackTitle;
+
+  /// No description provided for @pluginPanelFallbackDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前插件未提供原生配置表单，可在应用内直接打开其网页设置面板。'**
+  String get pluginPanelFallbackDesc;
+
+  /// No description provided for @pluginPanelUseWebForRelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'远程中继连接暂不支持直开面板，请从「网页版」进入插件设置'**
+  String get pluginPanelUseWebForRelay;
+
   /// No description provided for @pluginConfigResetAll.
   ///
   /// In zh, this message translates to:

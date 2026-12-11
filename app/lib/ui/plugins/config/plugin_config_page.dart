@@ -7,7 +7,7 @@
 
 import 'dart:async';
 
-import 'package:dsh_client/dsh_client.dart' show PluginBundle;
+import 'package:dsh_client/dsh_client.dart' show CordisPlugin, PluginBundle;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/engine_settings_state.dart';
 import '../../../state/plugin_config/plugin_config_state.dart';
+import '../../../state/cordis_state.dart';
 import '../../../state/plugins_state.dart';
 import '../../common/app_dialog.dart';
 import '../../common/discard_guard.dart';
@@ -35,6 +36,8 @@ import '../../theme/theme.dart';
 import 'plugin_config_entries.dart' show pluginConfigNamedByBundle, pluginConfigTitle, retryPluginList;
 import 'plugin_config_layout.dart';
 import 'plugin_config_save_bar.dart';
+import '../plugin_panel_resolver.dart';
+import '../plugin_web_panel_page.dart';
 
 /// A plugin form's fields read and write [PluginConfigController].
 class PluginConfigSource extends SchemaFormSource {
@@ -214,8 +217,46 @@ class _PluginConfigPageState extends ConsumerState<PluginConfigPage> {
 
   /// Why there is no form: the Host's reason for an entry it lists, else the
   /// plugin is not running.
-  Widget _unavailable(BuildContext context, PluginConfigEntry? entry) {
+  Widget _unavailable(
+    BuildContext context,
+    PluginConfigEntry? entry, {
+    PluginWebPanelTarget? webPanel,
+    VoidCallback? onOpenWebPanel,
+  }) {
     final l10n = context.l10n;
+    if (webPanel != null) {
+      final theme = Theme.of(context);
+      final colors = DshColors.of(context);
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.pluginPanelFallbackTitle,
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                webPanel.isAvailable
+                    ? l10n.pluginPanelFallbackDesc
+                    : l10n.pluginPanelRequiresRunning,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: colors.textTertiary),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: onOpenWebPanel,
+                child: Text(l10n.pluginPanelOpenSettings),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return switch ((entry?.state, entry?.reason)) {
       (null, _) || ('inactive', _) || (_, 'not-active') => FeatureMessage(
         icon: AppIcons.unsupported,
@@ -297,6 +338,11 @@ class _PluginConfigPageState extends ConsumerState<PluginConfigPage> {
     final bundles = ref.watch(installedPluginsProvider.select((s) => s.value));
     final title = _title(bundles, state);
     final form = state?[ns];
+    final cordisPlugins =
+        ref.watch(cordisInventoryProvider).value ?? const <CordisPlugin>[];
+    final matchedPlugin = _matchCordisPlugin(cordisPlugins, ns);
+    final webPanel =
+        matchedPlugin != null ? PluginPanelResolver.resolve(matchedPlugin) : null;
 
     if (state == null || form == null) {
       _formLate = true;
@@ -347,7 +393,14 @@ class _PluginConfigPageState extends ConsumerState<PluginConfigPage> {
           else if (state.lazy && (state.entries[ns]?.configurable ?? false))
             const FeatureLoading()
           else
-            _unavailable(context, state.entries[ns]),
+            _unavailable(
+              context,
+              state.entries[ns],
+              webPanel: webPanel,
+              onOpenWebPanel: webPanel != null && webPanel.isAvailable
+                  ? () => unawaited(openPluginWebPanel(context, ref, webPanel))
+                  : null,
+            ),
         ],
       );
     }
@@ -566,4 +619,32 @@ class _AfterEntranceState extends State<_AfterEntrance> {
 
   @override
   Widget build(BuildContext context) => const FeatureLoading();
+}
+
+
+/// Matches a config namespace [ns] to a [CordisPlugin] without assuming
+/// `ns == plugin.pluginId`. Returns `null` when no unambiguous match exists.
+CordisPlugin? _matchCordisPlugin(List<CordisPlugin> plugins, String ns) {
+  if (plugins.isEmpty || ns.isEmpty) return null;
+  for (final p in plugins) {
+    if (p.pluginId == ns) return p;
+  }
+  final normalizedNs = _normalizePluginKey(ns);
+  if (normalizedNs.isNotEmpty) {
+    final byNormalized =
+        plugins.where((p) => _normalizePluginKey(p.pluginId) == normalizedNs).toList();
+    if (byNormalized.length == 1) return byNormalized.first;
+  }
+  return null;
+}
+
+String _normalizePluginKey(String raw) {
+  var key = raw.trim().toLowerCase().replaceAll(RegExp(r'[_\.\s]+'), '-');
+  for (final prefix in const ['dsh-', 'cordis-']) {
+    if (key.startsWith(prefix)) {
+      key = key.substring(prefix.length);
+      break;
+    }
+  }
+  return key;
 }

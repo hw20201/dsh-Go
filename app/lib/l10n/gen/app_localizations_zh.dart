@@ -10421,6 +10421,33 @@ class L10nZh extends L10n {
   String get pluginConfigOpenWebHint => '插件自带的设置页';
 
   @override
+  String get pluginPanelOpenSettings => '打开设置面板';
+
+  @override
+  String get pluginPanelOpenSettingsSubtitle => '在应用内网页视图中配置此插件';
+
+  @override
+  String get pluginPanelRequiresRunning => '插件运行后才能打开设置面板';
+
+  @override
+  String get pluginPanelNotConnected => '当前未连接到主机';
+
+  @override
+  String get pluginPanelLoadFailed => '无法加载插件设置面板';
+
+  @override
+  String get pluginPanelAuthExpired => '主机登录状态已失效，请重新连接后重试';
+
+  @override
+  String get pluginPanelFallbackTitle => '此插件使用网页设置面板';
+
+  @override
+  String get pluginPanelFallbackDesc => '当前插件未提供原生配置表单，可在应用内直接打开其网页设置面板。';
+
+  @override
+  String get pluginPanelUseWebForRelay => '远程中继连接暂不支持直开面板，请从「网页版」进入插件设置';
+
+  @override
   String get pluginConfigResetAll => '全部恢复默认';
 
   @override

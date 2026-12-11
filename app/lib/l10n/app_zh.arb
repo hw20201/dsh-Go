@@ -12625,5 +12625,14 @@
   "workspaceRecoveryUnavailable": "当前版本不支持索引救援，请检查引擎状态或更新 App。",
   "workspaceRecoveryRestartIncomplete": "模式已切，但还没确认旧引擎停稳，暂未重启。请等它停完再手动启动。",
   "workspaceRecoverySaveFailed": "保存索引模式失败，未重启引擎。请看引擎状态和日志。",
-  "workspaceRecoveryFailed": "操作未完成，请查看引擎状态和日志；当前模式以本页为准。"
+  "workspaceRecoveryFailed": "操作未完成，请查看引擎状态和日志；当前模式以本页为准。",
+  "pluginPanelOpenSettings": "打开设置面板",
+  "pluginPanelOpenSettingsSubtitle": "在应用内网页视图中配置此插件",
+  "pluginPanelRequiresRunning": "插件运行后才能打开设置面板",
+  "pluginPanelNotConnected": "当前未连接到主机",
+  "pluginPanelLoadFailed": "无法加载插件设置面板",
+  "pluginPanelAuthExpired": "主机登录状态已失效，请重新连接后重试",
+  "pluginPanelFallbackTitle": "此插件使用网页设置面板",
+  "pluginPanelFallbackDesc": "当前插件未提供原生配置表单，可在应用内直接打开其网页设置面板。",
+  "pluginPanelUseWebForRelay": "远程中继连接暂不支持直开面板，请从「网页版」进入插件设置"
 }
