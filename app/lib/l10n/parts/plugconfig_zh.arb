@@ -62,5 +62,14 @@
   "pluginConfigNameWorktree": "工作树管理",
   "pluginConfigNameWorktreeTools": "工作树工具",
   "pluginConfigNameRalphWorkflow": "工作流引擎",
-  "pluginConfigNameRalphTools": "Ralph 工具"
+  "pluginConfigNameRalphTools": "Ralph 工具",
+  "pluginPanelOpenSettings": "打开设置面板",
+  "pluginPanelOpenSettingsSubtitle": "在应用内网页视图中配置此插件",
+  "pluginPanelRequiresRunning": "插件运行后才能打开设置面板",
+  "pluginPanelNotConnected": "当前未连接到主机",
+  "pluginPanelLoadFailed": "无法加载插件设置面板",
+  "pluginPanelAuthExpired": "主机登录状态已失效，请重新连接后重试",
+  "pluginPanelFallbackTitle": "此插件使用网页设置面板",
+  "pluginPanelFallbackDesc": "当前插件未提供原生配置表单，可在应用内直接打开其网页设置面板。",
+  "pluginPanelUseWebForRelay": "远程中继连接暂不支持直开面板，请从「网页版」进入插件设置"
 }
