@@ -61,6 +61,8 @@ class IslandView extends ConsumerStatefulWidget {
     this.insets = EdgeInsets.zero,
     this.onOpenSession,
     this.onReady,
+    this.loadingActionLabel,
+    this.onLoadingAction,
   });
 
   final IslandSpec spec;
@@ -82,6 +84,12 @@ class IslandView extends ConsumerStatefulWidget {
 
   /// The slot is on screen (probes: the bridge reported its occupancy).
   final ValueChanged<IslandHandle>? onReady;
+
+  /// Escape hatch shown over a page island's skeleton when it is slow to
+  /// become ready (e.g. open the plugin's web settings panel directly), so
+  /// the user is never stuck watching placeholders.
+  final String? loadingActionLabel;
+  final VoidCallback? onLoadingAction;
 
   @override
   ConsumerState<IslandView> createState() => _IslandViewState();
@@ -105,6 +113,8 @@ class _IslandViewState extends ConsumerState<IslandView> {
   Uri? _url;
   int _generation = 0;
   bool _readyReported = false;
+  Timer? _escapeTimer;
+  bool _showEscape = false;
 
   static final _gestures = <Factory<OneSequenceGestureRecognizer>>{
     Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
@@ -121,6 +131,11 @@ class _IslandViewState extends ConsumerState<IslandView> {
   void initState() {
     super.initState();
     _host = ref.read(islandHostProvider)..addListener(_onHost);
+    if (widget.onLoadingAction != null && widget.spec.form == IslandForm.page) {
+      _escapeTimer = Timer(const Duration(milliseconds: 2500), () {
+        if (mounted) setState(() => _showEscape = true);
+      });
+    }
   }
 
   @override
@@ -259,6 +274,7 @@ class _IslandViewState extends ConsumerState<IslandView> {
 
   @override
   void dispose() {
+    _escapeTimer?.cancel();
     _release();
     _host.removeListener(_onHost);
     super.dispose();
@@ -334,15 +350,35 @@ class _IslandViewState extends ConsumerState<IslandView> {
     };
   }
 
+  Widget _withEscape(Widget child) {
+    if (!_showEscape || widget.onLoadingAction == null) return child;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        Positioned(
+          left: 24,
+          right: 24,
+          bottom: 32,
+          child: FilledButton(
+            onPressed: widget.onLoadingAction,
+            child: Text(widget.loadingActionLabel ?? ''),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _loading() => switch (widget.spec.form) {
-    IslandForm.page => const IslandSkeleton(),
+    IslandForm.page => _withEscape(const IslandSkeleton()),
     IslandForm.panel => const SizedBox(height: IslandPanelMetrics.minHeight * 2, child: IslandSkeleton(rows: 2)),
     IslandForm.overlay || IslandForm.probe => const SizedBox.shrink(),
   };
 
   /// The WebView laid out at its real size from the start (DSH Web lays
   /// itself out for it while hidden), the skeleton over it until ready.
-  Widget _stack(Widget web, bool ready, {int skeletonRows = 6}) => Stack(
+  Widget _stack(Widget web, bool ready, {int skeletonRows = 6}) {
+    final stack = Stack(
     fit: StackFit.expand,
     children: [
       IgnorePointer(
@@ -361,7 +397,9 @@ class _IslandViewState extends ConsumerState<IslandView> {
         ),
       ),
     ],
-  );
+    );
+    return (!ready && widget.spec.form == IslandForm.page) ? _withEscape(stack) : stack;
+  }
 }
 
 /// 「插件界面已关闭」: the WebView renderer died and took every island

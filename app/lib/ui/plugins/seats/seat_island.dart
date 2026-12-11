@@ -11,6 +11,10 @@ import '../../../plugins/seams/seams.dart';
 import '../../../state/sessions_state.dart';
 import '../../features/feature_widgets.dart' show openSessionInChat;
 import '../islands/island_view.dart';
+import '../../../l10n/l10n.dart';
+import '../plugin_panel_resolver.dart';
+import '../plugin_web_panel_page.dart';
+import 'dart:async';
 
 class SeatIslandView extends ConsumerWidget {
   const SeatIslandView({super.key, required this.spec, required this.items, required this.fallback});
@@ -24,9 +28,25 @@ class SeatIslandView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bridge = ref.watch(bridgeInventoryProvider.select((s) => s.value));
+    final first = items.firstOrNull?.occupant;
     return IslandView(
       spec: spec,
       fallback: fallback,
+      loadingActionLabel: context.l10n.pluginPanelOpenSettings,
+      onLoadingAction: first == null
+          ? null
+          : () => unawaited(
+              openPluginWebPanel(
+                context,
+                ref,
+                PluginWebPanelTarget(
+                  pluginId: first.package,
+                  title: first.label?.trim().isNotEmpty == true ? first.label!.trim() : first.package,
+                  relativePath: PluginPanelResolver.defaultSettingsPath,
+                  isAvailable: true,
+                ),
+              ),
+            ),
       labels: seatIslandLabels(items, bridge),
       // A page island runs down to the screen's bottom edge: its last line
       // stays above the gesture bar.
