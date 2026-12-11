@@ -32,6 +32,8 @@ import 'plugin_load_status.dart';
 import 'plugin_widgets.dart';
 import 'seats/plugin_seam_controls.dart';
 import 'seats/plugin_web_places.dart';
+import 'plugin_panel_resolver.dart';
+import 'plugin_web_panel_page.dart';
 
 /// Market entry detail and the install confirmation: what it is, where it
 /// comes from, the trust warning, live progress and the one primary action.
@@ -598,6 +600,34 @@ class BundleSheet extends ConsumerWidget {
                             ),
                           ),
                         ),
+                  ],
+                ),
+              ],
+              // No native form and no config seat: still offer the web
+              // settings panel so every enabled plugin is configurable.
+              if (!gone && !bundle.official && bundle.enabled && configSeats.isEmpty && configurable.isEmpty) ...[
+                const SizedBox(height: 16),
+                ListPageCard(
+                  margin: EdgeInsets.zero,
+                  children: [
+                    ListPageRow(
+                      icon: AppIcons.configure,
+                      title: l10n.pluginPanelOpenSettings,
+                      subtitle: l10n.pluginPanelOpenSettingsSubtitle,
+                      chevron: true,
+                      onTap: () => unawaited(
+                        openPluginWebPanel(
+                          context,
+                          ref,
+                          PluginWebPanelTarget(
+                            pluginId: bundle.name,
+                            title: display,
+                            relativePath: PluginPanelResolver.defaultSettingsPath,
+                            isAvailable: true,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ],
