@@ -1,5 +1,7 @@
 // Native/island plugin seat entries and explicit unavailable placeholders.
 
+import 'dart:async';
+
 import 'package:dsh_client/dsh_client.dart' show PluginBundle;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +15,8 @@ import '../../engine_settings/engine_settings_page.dart' show namespaceTitle;
 import '../../engine_settings/schema_form.dart' show SchemaUnsupportedField;
 import '../../theme/app_icons.dart';
 import 'plugin_seat_page.dart';
+import '../plugin_panel_resolver.dart';
+import '../plugin_web_panel_page.dart';
 
 /// The installed bundle named [package], if listed.
 PluginBundle? seatBundleOf(List<PluginBundle>? bundles, String package) =>
@@ -107,13 +111,27 @@ class SeatWebLink extends ConsumerWidget {
       return SchemaUnsupportedField(title: title, ns: ns);
     }
     final name = seatEntryTitle(o, inventory: ref.watch(seatInventoryProvider), bundle: bundle);
+    // No native/island rendering for this seat: offer the plugin's web
+    // settings panel in-app instead of a dead-end unavailable placeholder.
+    final webPanel = PluginWebPanelTarget(
+      pluginId: o.package,
+      title: name,
+      relativePath: PluginPanelResolver.defaultSettingsPath,
+      isAvailable: true,
+    );
     if (seat.placement == SeatPlacement.page || seat.placement == SeatPlacement.overlay) {
       // Like the pages' empty states: centred, a little high.
       return Align(
         alignment: const Alignment(0, -0.5),
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 24),
-          child: EmptyView(icon: AppIcons.unsupported, title: name, message: l10n.pluginsUnavailable),
+          child: EmptyView(
+            icon: AppIcons.unsupported,
+            title: name,
+            message: l10n.pluginPanelFallbackDesc,
+            actionLabel: l10n.pluginPanelOpenSettings,
+            onAction: () => unawaited(openPluginWebPanel(context, ref, webPanel)),
+          ),
         ),
       );
     }
@@ -122,9 +140,10 @@ class SeatWebLink extends ConsumerWidget {
     return ListPageRow(
       icon: config ? AppIcons.configure : AppIcons.plugin,
       title: config ? seatConfigTitle(o, bundle: bundle) : name,
-      meta: entry.open == null ? l10n.pluginsUnavailable : null,
-      chevron: entry.open != null,
-      onTap: entry.open == null ? null : () => entry.open!(context),
+      chevron: true,
+      onTap: entry.open != null
+          ? () => entry.open!(context)
+          : () => unawaited(openPluginWebPanel(context, ref, webPanel)),
     );
   }
 }

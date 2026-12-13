@@ -290,6 +290,20 @@ class DshClient {
   final DshRpc rpc;
   final DshMux mux;
 
+  /// Base URI of the direct HTTP host when backed by [DshHttpCarrier];
+  /// `null` for relay or non-HTTP carriers.
+  Uri? get directBaseUri => switch (carrier) {
+        DshHttpCarrier(:final connection) => connection.baseUri,
+        _ => null,
+      };
+
+  /// Current signed session cookie when backed by [DshHttpCarrier];
+  /// `null` when unauthenticated or not backed by direct HTTP.
+  DshCookie? get sessionCookie => switch (carrier) {
+        DshHttpCarrier(:final connection) => connection.cookie,
+        _ => null,
+      };
+
   /// The HTTP connection of the default carrier (cookie, health check).
   ///
   /// Throws [StateError] for other carriers; check [carrier] first.

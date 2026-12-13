@@ -24,6 +24,8 @@ import '../safe_mode/recovery_actions.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../common/brief_notice.dart';
+import '../plugins/plugin_panel_resolver.dart';
+import '../plugins/plugin_web_panel_page.dart';
 
 Future<void> showCordisPluginSheet(BuildContext context, CordisPlugin plugin) =>
     showAppSheet<void>(context, isScrollControlled: true, builder: (_) => CordisPluginSheet(initial: plugin));
@@ -145,6 +147,7 @@ class _CordisPluginSheetState extends ConsumerState<CordisPluginSheet> {
     final sessionTitle = session?.title?.trim();
     final shown = plugin.shown;
     final idle = _busy == null;
+    final webPanel = PluginPanelResolver.resolve(plugin);
 
     return SafeArea(
       top: false,
@@ -188,6 +191,29 @@ class _CordisPluginSheetState extends ConsumerState<CordisPluginSheet> {
                       if (shown != null) ListPageRow(title: l10n.catalogCordisMakeup, value: cordisMakeup(shown)),
                     ],
                   ),
+                  if (webPanel != null) ...[
+                    const SizedBox(height: 12),
+                    ListPageCard(
+                      margin: EdgeInsets.zero,
+                      children: [
+                        ListPageRow(
+                          title: l10n.pluginPanelOpenSettings,
+                          subtitle: webPanel.isAvailable
+                              ? l10n.pluginPanelOpenSettingsSubtitle
+                              : l10n.pluginPanelRequiresRunning,
+                          onTap: idle && webPanel.isAvailable
+                              ? () {
+                                  final parentContext =
+                                      Navigator.of(context).context;
+                                  Navigator.of(context).pop();
+                                  unawaited(openPluginWebPanel(
+                                      parentContext, ref, webPanel));
+                                }
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   // The plugin's interactive region, when it can show here.
                   CordisIslandSeat(plugin: plugin),
