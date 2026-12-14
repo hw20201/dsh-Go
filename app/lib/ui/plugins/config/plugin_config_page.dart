@@ -338,13 +338,17 @@ class _PluginConfigPageState extends ConsumerState<PluginConfigPage> {
     final bundles = ref.watch(installedPluginsProvider.select((s) => s.value));
     final title = _title(bundles, state);
     final form = state?[ns];
-    final cordisPlugins =
-        ref.watch(cordisInventoryProvider).value ?? const <CordisPlugin>[];
-    final matchedPlugin = _matchCordisPlugin(cordisPlugins, ns);
-    final webPanel =
-        matchedPlugin != null ? PluginPanelResolver.resolve(matchedPlugin) : null;
 
     if (state == null || form == null) {
+      // Cordis inventory only decides whether this empty/unavailable page can
+      // open a web panel. Subscribing while a native form is present lets its
+      // initial async inventory completion rebuild the whole form page during
+      // an unrelated field edit or keyboard animation.
+      final cordisPlugins =
+          ref.watch(cordisInventoryProvider).value ?? const <CordisPlugin>[];
+      final matchedPlugin = _matchCordisPlugin(cordisPlugins, ns);
+      final webPanel =
+          matchedPlugin != null ? PluginPanelResolver.resolve(matchedPlugin) : null;
       _formLate = true;
       return AppPage.list(
         title: title,

@@ -215,9 +215,13 @@ void main() {
     expect(find.byType(PluginSeat), findsNothing);
   });
 
-  testWidgets('没有座位清单时不生成自定义入口', (tester) async {
+  testWidgets('没有座位清单和原生表单时只提供整包网页设置入口', (tester) async {
     await _pump(tester, inventory: null, native: false);
-    expect(_settingsRows(), findsNothing);
+    await _reveal(tester, _settingsRows());
+    final fallback = tester.widget<ListPageRow>(_settingsRows());
+    expect(fallback.title, '打开设置面板');
+    expect(fallback.onTap, isNotNull);
+    expect(_customEntry(), findsNothing);
     expect(find.byType(PluginSeat), findsNothing);
   });
 

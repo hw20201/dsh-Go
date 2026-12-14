@@ -233,7 +233,7 @@ void main() {
   });
 
   group('plugin detail', () {
-    testWidgets('a third-party config without native support has no web launcher', (tester) async {
+    testWidgets('a third-party config without a native form or island offers a web panel', (tester) async {
       await _pump(
         tester,
         const PluginsScreen(),
@@ -245,11 +245,15 @@ void main() {
       );
       await _openProbeSheet(tester);
       final row = find.ancestor(of: find.text('设置'), matching: find.byType(InkWell)).first;
-      expect(find.descendant(of: row, matching: find.text('不可用')), findsOneWidget);
+      expect(tester.widget<InkWell>(row).onTap, isNotNull);
+      expect(find.descendant(of: row, matching: find.text('不可用')), findsNothing);
       // On a host without the occupancy table the rest of its web part is one
       // more row under 「网页版界面」 (plugin-ui-v3 §3.5).
       expect(find.byKey(const ValueKey('web-place-unknown')), findsOneWidget);
       await tester.tap(row);
+      await _settle(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(PluginSeatPage), findsNothing);
     });
 
     testWidgets('with room for an island the row opens the plugin\'s own page', (tester) async {
@@ -352,7 +356,8 @@ void main() {
       expect(find.byType(FakeIsland), findsNothing);
       expect(find.text('探针面板'), findsOneWidget);
       expect(find.text('在网页版打开'), findsNothing);
-      expect(find.text('不可用'), findsWidgets);
+      final action = find.widgetWithText(OutlinedButton, '打开设置面板');
+      expect(tester.widget<OutlinedButton>(action).onPressed, isNotNull);
     });
 
     testWidgets('inventory changes keep the chosen tab and its fallback in sync', (tester) async {
@@ -414,7 +419,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a tab whose island can\'t come up is unavailable', (tester) async {
+    testWidgets('a tab whose island cannot load offers web settings', (tester) async {
       await _pumpDetail(
         tester,
         tab: SessionTab.plugins,
@@ -427,7 +432,8 @@ void main() {
       // Named once, by the entry itself.
       expect(find.text('探针页签'), findsOneWidget);
       expect(find.text('在网页版打开'), findsNothing);
-      expect(find.text('不可用'), findsWidgets);
+      final action = find.widgetWithText(OutlinedButton, '打开设置面板');
+      expect(tester.widget<OutlinedButton>(action).onPressed, isNotNull);
     });
 
     testWidgets('several plugin tabs distinguish supported pages from unavailable entries', (tester) async {

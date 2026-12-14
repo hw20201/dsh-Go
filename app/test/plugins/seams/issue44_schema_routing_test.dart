@@ -167,7 +167,16 @@ void main() {
     });
   }
 
-  testWidgets('a fallback-only namespace uses an island and reports unavailable on failure', (tester) async {
+  Future<void> checkWebFallback(WidgetTester tester) async {
+    final button = find.widgetWithText(OutlinedButton, '打开设置面板');
+    expect(button, findsOneWidget);
+    await tester.tap(button);
+    await settle(tester);
+    expect(find.text('当前未连接到主机'), findsOneWidget);
+    expect(find.byType(SchemaConfigSeat), findsNothing);
+  }
+
+  testWidgets('a fallback-only namespace offers the web panel after its island fails', (tester) async {
     await open(tester, _fallbackOnly());
     expect(find.byType(SchemaConfigSeat), findsNothing);
     expect(find.byType(IslandView), findsOneWidget);
@@ -183,7 +192,7 @@ void main() {
     page.fail();
     await settle(tester);
     expect(find.text('在网页版打开'), findsNothing);
-    expect(find.text('不可用'), findsWidgets);
+    await checkWebFallback(tester);
     expect(find.byType(IslandSkeleton), findsNothing);
     await tester.pumpWidget(const SizedBox());
     host.dispose();
@@ -191,10 +200,10 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('a fallback-only namespace is unavailable when islands are unavailable', (tester) async {
+  testWidgets('a fallback-only namespace offers the web panel without starting an island', (tester) async {
     await open(tester, _fallbackOnly(), islands: false);
     expect(find.text('在网页版打开'), findsNothing);
-    expect(find.text('不可用'), findsWidgets);
+    await checkWebFallback(tester);
     expect(find.byType(SchemaConfigSeat), findsNothing);
     expect(web.controllers, isEmpty);
     await tester.pumpWidget(const SizedBox());

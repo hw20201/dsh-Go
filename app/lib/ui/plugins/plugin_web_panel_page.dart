@@ -8,6 +8,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../l10n/l10n.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
+import '../common/app_dialog.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'plugin_panel_resolver.dart';
@@ -23,26 +24,12 @@ Future<void> openPluginWebPanel(
   PluginWebPanelTarget target,
 ) async {
   final l10n = context.l10n;
-  final messenger = ScaffoldMessenger.maybeOf(context);
   final conn = ref.read(activeConnectionProvider).value;
 
-  if (conn == null) {
-    _showSnack(messenger, l10n.pluginPanelNotConnected);
-    return;
-  }
-  if (!target.isAvailable) {
-    _showSnack(messenger, l10n.pluginPanelRequiresRunning);
-    return;
-  }
-  if (conn.kind == HostKind.relay) {
-    _showSnack(messenger, l10n.pluginPanelUseWebForRelay);
-    return;
-  }
-  final baseUri = conn.client.directBaseUri;
-  if (baseUri == null) {
-    _showSnack(messenger, l10n.pluginPanelUseWebForRelay);
-    return;
-  }
+  if (conn == null) return _panelNotice(context, l10n.pluginPanelNotConnected);
+  if (!target.isAvailable) return _panelNotice(context, l10n.pluginPanelRequiresRunning);
+  final baseUri = conn.kind == HostKind.relay ? null : conn.client.directBaseUri;
+  if (baseUri == null) return _panelNotice(context, l10n.pluginPanelUseWebForRelay);
   final targetUri = target.resolveUri(baseUri);
   await Navigator.of(context).push<void>(
     MaterialPageRoute<void>(
@@ -55,9 +42,19 @@ Future<void> openPluginWebPanel(
   );
 }
 
-void _showSnack(ScaffoldMessengerState? messenger, String message) {
-  if (messenger == null) return;
-  messenger
+Future<void> _panelNotice(BuildContext context, String message) async {
+  // A modal sheet can sit above the page's Scaffold or have none at all.
+  if (Scaffold.maybeOf(context) == null) {
+    await showAppDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        content: Text(message),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(dialog.l10n.commonClose))],
+      ),
+    );
+    return;
+  }
+  ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
 }

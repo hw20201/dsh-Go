@@ -2,9 +2,8 @@
 // docs/design/plugin-ui-v3.md §3.3) opens in 对话详情 › 插件 as a page
 // island: only with the bridge's occupancy (it is found by the name the
 // occupancy reports), the route guard on this phone's engine, and room in
-// the island budget. Every way it can't — no guard, no room, no bridge, no
-// name, no ready within 12 s, the page giving up — is 「在网页版打开」, never
-// an error and never Chat in the plugin's place.
+// the island budget. If a single view cannot load, the app offers the web
+// settings panel under its name and never puts Chat in the plugin's place.
 
 import 'dart:io';
 
@@ -241,7 +240,7 @@ void main() {
       expect(find.text('Chat'), findsNothing);
     });
 
-    testWidgets('an island that can\'t come up is 在网页版打开 into the conversation, not an error', (tester) async {
+    testWidgets('an island that cannot load offers the web settings panel under the view name', (tester) async {
       await _pumpDetail(
         tester,
         seats: seatOverrides(
@@ -252,7 +251,8 @@ void main() {
       expect(find.byType(FakeIsland), findsNothing);
       expect(find.text('记忆'), findsOneWidget);
       expect(find.text('在网页版打开'), findsNothing);
-      expect(find.text('不可用'), findsWidgets);
+      expect(find.text('打开设置面板').hitTestable(), findsOneWidget);
+      expect(find.text('Chat'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

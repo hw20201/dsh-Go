@@ -415,6 +415,7 @@ class BundleSheet extends ConsumerWidget {
     final canSwitch = bundle.readOnlyReason == null && (bundle.installed || bundle.optional) && !gone;
     final configSource = ref.watch(pluginConfigProvider);
     final config = configSource.value;
+    final loadingConfig = configSource.isLoading && !configSource.hasValue;
     final configurable = bundleSettingsRows(bundle, config);
     // Native forms cover their own rows, not a sibling's custom config page.
     final configuredRows = {for (final row in configurable) row.rowId};
@@ -552,7 +553,7 @@ class BundleSheet extends ConsumerWidget {
                   children: [
                     // Unknown fields are not absent fields: wait for the first
                     // catalog before offering an alternate settings route.
-                    if (configSource.isLoading && !configSource.hasValue)
+                    if (loadingConfig)
                       ListPageRow(icon: AppIcons.configure, title: l10n.commonSettings, meta: l10n.pluginsLoading)
                     else
                       ...configSeats,
@@ -605,7 +606,7 @@ class BundleSheet extends ConsumerWidget {
               ],
               // No native form and no config seat: still offer the web
               // settings panel so every enabled plugin is configurable.
-              if (!gone && !bundle.official && bundle.enabled && configSeats.isEmpty && configurable.isEmpty) ...[
+              if (!gone && !bundle.official && bundle.enabled && !loadingConfig && configSeats.isEmpty && configurable.isEmpty) ...[
                 const SizedBox(height: 16),
                 ListPageCard(
                   margin: EdgeInsets.zero,

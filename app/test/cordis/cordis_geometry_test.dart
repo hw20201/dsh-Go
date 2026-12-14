@@ -42,9 +42,13 @@ void main() {
       Rect rect(Finder f) => tester.getRect(find.descendant(of: sheet, matching: f));
       const gutter = 20.0;
 
-      final card = rect(find.byType(ListPageCard));
+      final card = rect(find.widgetWithText(ListPageCard, '状态'));
+      final settings = rect(find.widgetWithText(ListPageCard, '打开设置面板'));
       expect(card.left, closeTo(gutter, .5));
       expect(card.right, closeTo(width - gutter, .5));
+      expect(settings.left, closeTo(card.left, .5));
+      expect(settings.right, closeTo(card.right, .5));
+      expect(settings.top, greaterThan(card.bottom));
 
       final stop = rect(find.widgetWithText(FilledButton, '停止'));
       final remove = rect(find.widgetWithText(OutlinedButton, '移除'));

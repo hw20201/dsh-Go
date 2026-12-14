@@ -39,7 +39,7 @@ Finder _settingsRow() => find.descendant(
   matching: find.byWidgetPredicate((w) => w is ListPageRow && w.icon == AppIcons.configure),
 );
 
-Future<ProviderContainer> _open(WidgetTester tester, PluginConfigApi? api) async {
+Future<ProviderContainer> _open(WidgetTester tester, PluginConfigApi? api, {bool hasSeat = true}) async {
   final host = FakeSettingsHost()..bundles = [configBundles()[2]];
   final client = DshClient.withCarrier(host);
   addTearDown(client.close);
@@ -55,7 +55,7 @@ Future<ProviderContainer> _open(WidgetTester tester, PluginConfigApi? api) async
       ...engineOverrides(client),
       pluginConfigApiProvider.overrideWithValue(api),
       seatInventoryProvider.overrideWithValue(
-        const SeatInventory(
+        hasSeat ? const SeatInventory(
           tier: ClientInventoryTier.bridge,
           routeGuard: true,
           webReachable: true,
@@ -71,7 +71,7 @@ Future<ProviderContainer> _open(WidgetTester tester, PluginConfigApi? api) async
           occupancy: {
             Slots.bundleConfig: [SlotOccupant(slot: Slots.bundleConfig, package: _package, cell: _package)],
           },
-        ),
+        ) : null,
       ),
       islandBudgetProvider.overrideWithValue(const NoIslandBudget()),
     ],
@@ -79,6 +79,21 @@ Future<ProviderContainer> _open(WidgetTester tester, PluginConfigApi? api) async
   await tester.tap(find.text('open'));
   await flush(tester);
   return ProviderScope.containerOf(tester.element(find.byType(BundleSheet)));
+}
+
+Future<void> _checkPanelFallback(WidgetTester tester) async {
+  final row = tester.widget<ListPageRow>(_settingsRow());
+  expect(row.onTap, isNotNull);
+  expect(row.meta, isNull);
+  await tester.tap(_settingsRow());
+  await settle(tester);
+  // The fixture's carrier has no direct HTTP address and the sheet has no Scaffold.
+  expect(find.widgetWithText(AlertDialog, '远程中继连接暂不支持直开面板，请从「网页版」进入插件设置'), findsOneWidget);
+  expect(find.byType(PluginConfigPage), findsNothing);
+  await tester.tap(find.widgetWithText(TextButton, '关闭'));
+  await settle(tester);
+  expect(find.byType(AlertDialog), findsNothing);
+  expect(find.byType(BundleSheet), findsOneWidget);
 }
 
 void main() {
@@ -102,36 +117,46 @@ void main() {
     expect(pending.meta, '正在加载');
   });
 
-  testWidgets('a confirmed catalog without fields disables the unavailable settings entry', (tester) async {
+  testWidgets('without a config seat the web fallback waits for the first catalog', (tester) async {
+    final api = _DelayedConfig([weatherEntry()]);
+    final container = await _open(tester, api, hasSeat: false);
+    expect(container.read(pluginConfigProvider).isLoading, isTrue);
+    expect(find.text('打开设置面板'), findsNothing);
+    api.release();
+    await flush(tester);
+    expect(tester.widget<ListPageRow>(_settingsRow()).title, '设置');
+    await tester.tap(_settingsRow());
+    await flush(tester);
+    expect(find.byType(PluginConfigPage), findsOneWidget);
+  });
+
+  testWidgets('a confirmed catalog without fields offers the web settings panel', (tester) async {
     final api = _DelayedConfig([]);
     await _open(tester, api);
     api.release();
     await flush(tester);
-    expect(tester.widget<ListPageRow>(_settingsRow()).meta, '不可用');
-    await tester.tap(_settingsRow());
+    await _checkPanelFallback(tester);
   });
 
-  testWidgets('a failed first read disables the unavailable settings fallback', (tester) async {
+  testWidgets('a failed first read keeps the web settings fallback', (tester) async {
     final api = _DelayedConfig([])..fail = true;
     final container = await _open(tester, api);
     api.release();
     await flush(tester);
     expect(container.read(pluginConfigProvider).hasError, isTrue);
-    expect(tester.widget<ListPageRow>(_settingsRow()).meta, '不可用');
-    await tester.tap(_settingsRow());
+    await _checkPanelFallback(tester);
   });
 
-  testWidgets('an unavailable configuration source disables the unavailable settings fallback', (tester) async {
+  testWidgets('an unavailable configuration source keeps the web settings fallback', (tester) async {
     final container = await _open(tester, null);
     expect(container.read(pluginConfigProvider).isLoading, isFalse);
     expect(container.read(pluginConfigProvider).hasValue, isTrue);
     expect(container.read(pluginConfigProvider).value, isNull);
-    expect(tester.widget<ListPageRow>(_settingsRow()).meta, '不可用');
-    await tester.tap(_settingsRow());
+    await _checkPanelFallback(tester);
   });
 
   for (final hasFields in [true, false]) {
-    testWidgets('a refresh keeps a known ${hasFields ? 'native' : 'unavailable'} settings entry usable', (
+    testWidgets('a refresh keeps a known ${hasFields ? 'native' : 'web'} settings entry usable', (
       tester,
     ) async {
       final api = _DelayedConfig(hasFields ? [weatherEntry()] : [])..release();
@@ -141,15 +166,15 @@ void main() {
       await flush(tester);
       expect(container.read(pluginConfigProvider).isLoading, isTrue);
       expect(container.read(pluginConfigProvider).hasValue, isTrue);
-      final refreshing = tester.widget<ListPageRow>(_settingsRow());
-      await tester.tap(_settingsRow());
-      await flush(tester);
-      expect(refreshing.onTap, hasFields ? isNotNull : isNull);
       if (hasFields) {
-        expect(find.byType(PluginConfigPage), findsOneWidget);
+        final refreshing = tester.widget<ListPageRow>(_settingsRow());
+        expect(refreshing.onTap, isNotNull);
         expect(refreshing.meta, isNull);
+        await tester.tap(_settingsRow());
+        await flush(tester);
+        expect(find.byType(PluginConfigPage), findsOneWidget);
       } else {
-        expect(refreshing.meta, '不可用');
+        await _checkPanelFallback(tester);
       }
       api.release();
       await flush(tester);
