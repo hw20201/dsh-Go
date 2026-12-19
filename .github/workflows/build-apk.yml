@@ -1,0 +1,120 @@
+# Build the Android release APK (R8) and upload it as an artifact.
+# Trigger it manually from the Actions tab (workflow_dispatch).
+# Requires the repository Actions secrets RELEASE_KEYSTORE_BASE64,
+# RELEASE_STORE_PASSWORD, RELEASE_KEY_PASSWORD and RELEASE_KEY_ALIAS.
+name: Build Android APK (R8)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or SHA to build (default: main)'
+        required: false
+        default: 'main'
+  # Temporary: build the 2.1.2 sync branch on every push so a test APK can be
+  # produced without touching main. Remove once the sync lands.
+  push:
+    branches: [sync/upstream-2.1.2]
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.1
+  TZ: Asia/Shanghai
+  ORG_GRADLE_PROJECT_dshRequireReleaseSigning: 'true'
+
+jobs:
+  build-apk:
+    name: Build release APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Configure release signing key
+        working-directory: app/android
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: |
+          set +x
+          for name in RELEASE_KEYSTORE_BASE64 RELEASE_STORE_PASSWORD RELEASE_KEY_PASSWORD RELEASE_KEY_ALIAS; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error title=Missing release signing secret::$name is not configured for hw20201/dsh-Go."
+              exit 1
+            fi
+          done
+          export RELEASE_STORE_FILE="$RUNNER_TEMP/dsh-go-release.jks"
+          umask 077
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RELEASE_STORE_FILE"
+          test -s "$RELEASE_STORE_FILE"
+          keytool -list -keystore "$RELEASE_STORE_FILE" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def escape(value):
+              result = []
+              for char in value:
+                  if char == '\\':
+                      result.append('\\\\')
+                  elif char == '\n':
+                      result.append('\\n')
+                  elif char == '\r':
+                      result.append('\\r')
+                  elif char in ':=#!':
+                      result.append('\\' + char)
+                  else:
+                      result.append(char)
+              return ''.join(result)
+
+          values = {
+              'storeFile': os.environ['RELEASE_STORE_FILE'],
+              'storePassword': os.environ['RELEASE_STORE_PASSWORD'],
+              'keyAlias': os.environ['RELEASE_KEY_ALIAS'],
+              'keyPassword': os.environ['RELEASE_KEY_PASSWORD'],
+          }
+          Path('key.properties').write_text(''.join(f'{key}={escape(value)}\n' for key, value in values.items()))
+          PY
+          chmod 600 key.properties
+      - name: Install dependencies
+        working-directory: app
+        run: flutter pub get --enforce-lockfile
+      - name: Build release APK (R8)
+        working-directory: app
+        run: bash ../tooling/build-apk.sh --keep-daemon
+      - name: Show APKs and hashes
+        working-directory: app
+        run: |
+          ls -lh build/app/outputs/flutter-apk/
+          sha256sum build/app/outputs/flutter-apk/*.apk
+      - name: Verify R8 mapping and release signature
+        working-directory: app
+        run: |
+          test -s build/app/outputs/mapping/arm64Release/mapping.txt
+          apk=build/app/outputs/flutter-apk/app-arm64-release.apk
+          apksigner=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -n "$apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk"
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-go-release-apk
+          path: app/build/app/outputs/flutter-apk/*.apk
+          retention-days: 14
