@@ -22,10 +22,7 @@
 // onboarding they are held, natively and in the bridges.
 
 import 'dart:async';
-import 'dart:io';
 
-import 'package:dsh_tavern/dsh_tavern.dart' show isDeepSeekExport;
-import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,8 +41,6 @@ import '../../state/sessions_state.dart';
 import '../common/discard_guard.dart';
 import '../companion/companion_page.dart';
 import '../companion/companion_tasks_page.dart';
-import '../tavern/tavern_deepseek_import.dart';
-import '../tavern/tavern_intake.dart';
 
 /// Draws nothing. Put it once in the home shell's stack, next to [LinkHost].
 class SystemEntryHost extends ConsumerStatefulWidget {
@@ -100,25 +95,6 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
       ref.read(appLinksProvider).add(link.appLink);
       return;
     }
-    // A lone character card goes to 酒馆.
-    if (share.files case [final file]
-        when share.skipped.isEmpty && await isTavernCardFile(File(file.path), file.name)) {
-      final ui = ref.read(linkRouterProvider).context ?? (mounted ? context : null);
-      if (ui != null && ui.mounted) await openTavernCardFile(ui, ref, File(file.path), file.name);
-      // HarmonyOS's inbox holds the batch until it is used: the card has been read.
-      if (share.consumption case final consumption?) unawaited(consumption.finish());
-      return;
-    }
-    // DeepSeek's chat export goes to 酒馆 too, to be continued there.
-    if (share.files case [final file]
-        when share.skipped.isEmpty &&
-            file.name.toLowerCase().endsWith('.zip') &&
-            await compute(isDeepSeekExport, file.path)) {
-      final ui = ref.read(linkRouterProvider).context ?? (mounted ? context : null);
-      if (ui != null && ui.mounted) await takeInDeepSeekExport(ui, ref, path: file.path);
-      if (share.consumption case final consumption?) unawaited(consumption.finish());
-      return;
-    }
     // Android's native side keeps only a few unread shares, dropping the oldest
     // as the next arrives, with no way to say one is still wanted: read it now.
     final os = ref.read(operatingSystemProvider);
@@ -152,9 +128,12 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
         ? ref.read(currentSessionProvider.notifier).selectionRevision
         : null;
     if (selection != null) _lastDraftEntry = generation;
-    bool current() => mounted && generation >= _lastDraftEntry &&
+    bool current() =>
+        mounted &&
+        generation >= _lastDraftEntry &&
         (selection == null ||
-            (generation == _entryGeneration && ref.read(currentSessionProvider.notifier).selectionRevision == selection));
+            (generation == _entryGeneration &&
+                ref.read(currentSessionProvider.notifier).selectionRevision == selection));
     if (entry is OpenChatEntry) {
       // A cold start may still be reading her saved sessions.
       await ref.read(companionSessionsProvider.notifier).ready;
@@ -201,7 +180,8 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
           selection = session.selectionRevision;
           await WidgetsBinding.instance.endOfFrame;
           if (!mounted) return;
-          if (!current() || ModalRoute.isCurrentOf(context) == false || ref.read(activeHostProvider) != previousHost) return;
+          if (!current() || ModalRoute.isCurrentOf(context) == false || ref.read(activeHostProvider) != previousHost)
+            return;
         }
         ref.read(activeHostProvider.notifier).select(host);
         ref.read(currentSessionProvider.notifier).select(sessionId);

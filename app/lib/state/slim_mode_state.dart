@@ -50,7 +50,6 @@ class SlimModeState {
   bool showsMode(AppMode mode) => switch (mode) {
     AppMode.work => true,
     AppMode.companion => shows(SlimFeature.companion),
-    AppMode.tavern => shows(SlimFeature.tavern),
   };
 
   List<AppMode> get modes => [

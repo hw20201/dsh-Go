@@ -6,13 +6,11 @@ import 'package:dsh_app/companion/companion_residency.dart';
 import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/state/app_mode_state.dart';
 import 'package:dsh_app/state/slim_mode_state.dart';
-import 'package:dsh_app/tavern/tavern_preview.dart';
-import 'package:dsh_app/tavern/tavern_provider.dart';
 import 'package:dsh_app/ui/chat/empty_state.dart';
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/ui/modes/mode_switch.dart';
 import 'package:dsh_app/ui/settings/slim_mode_section.dart';
-import 'package:dsh_app/ui/tavern/tavern_home_page.dart';
+import 'package:dsh_app/ui/companion/companion_page.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -40,7 +38,7 @@ class _Residency extends CompanionResidency {
 }
 
 Widget _app(Widget home) => ProviderScope(
-  overrides: [tavernProvider.overrideWith((ref) => PreviewTavern(tick: const Duration(milliseconds: 1)))],
+  overrides: const [],
   child: MaterialApp(
     debugShowCheckedModeBanner: false,
     theme: withTestFonts(buildLightTheme()),
@@ -131,42 +129,13 @@ void main() {
   group('模式', () {
     testWidgets('a launch into 酒馆 put away opens 工作', (tester) async {
       SharedPreferences.setMockInitialValues({
-        AppModeController.key: 'tavern',
-        SlimModeController.key: ['tavern'],
+        AppModeController.key: 'companion',
+        SlimModeController.key: ['companion'],
       });
       await tester.pumpWidget(_app(const ModeLaunch(child: Text('工作首页'))));
       await tester.pumpAndSettle();
-      expect(find.byType(TavernHomePage), findsNothing);
+      expect(find.byType(CompanionPage), findsNothing);
       expect(find.text('工作首页'), findsOneWidget);
-    });
-
-    testWidgets('the sheet leaves out what is put away, startup choice included', (tester) async {
-      SharedPreferences.setMockInitialValues({
-        AppModeController.key: 'tavern',
-        SlimModeController.key: ['tavern'],
-      });
-      await tester.pumpWidget(
-        _app(
-          Scaffold(
-            body: SingleChildScrollView(
-              child: ModeSheet(current: AppMode.work, onOpen: (_) {}),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('mode-row-tavern')), findsNothing);
-      expect(find.byKey(const ValueKey('mode-row-companion')), findsOneWidget);
-      final startup = find.byKey(const ValueKey('mode-startup'));
-      expect(find.descendant(of: startup, matching: find.text('酒馆')), findsNothing);
-      expect(find.descendant(of: startup, matching: find.text('伙伴')), findsOneWidget);
-
-      // 工作 only stands in for 酒馆; tapping it makes 工作 the choice, so
-      // bringing 酒馆 back doesn't bring back launching into it.
-      expect((await SharedPreferences.getInstance()).getString(AppModeController.key), 'tavern');
-      await tester.tap(find.descendant(of: startup, matching: find.text('工作')));
-      await tester.pumpAndSettle();
-      expect((await SharedPreferences.getInstance()).getString(AppModeController.key), 'work');
     });
   });
 
