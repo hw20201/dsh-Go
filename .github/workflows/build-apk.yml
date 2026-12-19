@@ -98,7 +98,9 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Build release APK (R8)
         working-directory: app
-        run: bash ../tooling/build-apk.sh --keep-daemon
+        # Direct flutter build for the sync test APK: the upstream wrapper script
+        # also packages the on-device runtime, which this fork no longer ships.
+        run: flutter build apk --release --flavor arm64 --target-platform android-arm64
       - name: Show APKs and hashes
         working-directory: app
         run: |
