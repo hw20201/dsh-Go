@@ -121,7 +121,7 @@
   "hubSettingsHostSemantics": "Remote host: {name}, {status}",
   "hubSettingsApiKey": "DeepSeek API key",
   "hubPluginBrowserFailed": "Couldn’t open the browser. Visit {address} manually",
-  "hubPluginYearMonth": "{month, select, 1{Jan} 2{Feb} 3{Mar} 4{Apr} 5{May} 6{Jun} 7{Jul} 8{Aug} 9{Sep} 10{Oct} 11{Nov} 12{Dec} other{{month}}} {year}",
+  "hubPluginYearMonth": "{year}年{month}月",
   "hubPluginUpdateTo": "Update to {version}",
   "hubPluginInstallOn": "Install on {host}",
   "hubPluginComponentCount": "{count, plural, =1{1 component} other{{count} components}}",
@@ -381,5 +381,164 @@
   "whaleIslandCardVerseForestLetter": "Halfway through a letter,\nthe trees outside turned a little greener.",
   "whaleIslandCardVerseSunsetAmber": "As the sun went down,\nthe little house lit up.",
   "whaleIslandCardVerseDeepseaCabin": "Outside, the deep sea.\nInside, a warm lamp.",
-  "whaleIslandCardVerseSakuraLoft": "The tea half cold,\nthe blossoms still falling."
+  "whaleIslandCardVerseSakuraLoft": "The tea half cold,\nthe blossoms still falling.",
+  "@hubSessionTurns": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionTurnsRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionStepCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionWaitTime": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSessionTurn": {
+    "placeholders": {
+      "turn": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionEditCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionTurnOf": {
+    "placeholders": {
+      "turn": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionCacheHit": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSessionBlockedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSessionTodoSemantics": {
+    "placeholders": {
+      "content": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSettingsBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSettingsBalanceLow": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSettingsAccountSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "subtitle": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSettingsHostSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubPluginBrowserFailed": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubPluginYearMonth": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubPluginUpdateTo": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubPluginInstallOn": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubPluginComponentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hubGroupWork": "Hosts and work",
+  "hubGroupPreferences": "Interface and preferences",
+  "hubGroupMaintenance": "Maintenance and help",
+  "hubBackgroundTitle": "Background connection"
 }

@@ -27,5 +27,57 @@
   "backupOnPhone": "スマホ内のバックアップ",
   "backupEmpty": "バックアップはまだありません。バックアップはこのスマホ内にのみ保存され、アプリをアンインストールすると一緒に消えます。",
   "backupRestore": "現在のワークスペースに復元",
-  "backupDeleteConfirm": "このスマホ上のバックアップと復元記録を削除しますか？ホスト上の元のチャットには影響しません。"
+  "backupDeleteConfirm": "このスマホ上のバックアップと復元記録を削除しますか？ホスト上の元のチャットには影響しません。",
+  "@backupPartial": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@backupSavedCloseFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@backupRestoreConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "workspace": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupRestored": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupRestoredDetached": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  }
 }

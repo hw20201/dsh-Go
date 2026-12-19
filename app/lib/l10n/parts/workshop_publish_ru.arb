@@ -120,5 +120,26 @@
   "workshopPublishLetGoConfirm": "Сбросить",
   "workshopPublishLetGoDone": "Локальная запись сброшена",
   "workshopPublishLetGoStale": "Запись только что изменилась. Нажмите ещё раз для подтверждения.",
-  "workshopPublishLetGoUnsupported": "В этой версии сбросить запись отсюда нельзя."
+  "workshopPublishLetGoUnsupported": "В этой версии сбросить запись отсюда нельзя.",
+  "@workshopPublishReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopPublishLetGoAccount": {
+    "placeholders": {
+      "worker": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopPublishLetGoAll": {
+    "placeholders": {
+      "worker": {
+        "type": "String"
+      }
+    }
+  }
 }

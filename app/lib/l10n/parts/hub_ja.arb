@@ -277,5 +277,268 @@
   "whaleIslandCardVerseForestLetter": "手紙を書きかけているうちに、\n窓の外の木々がまた少し青くなった。",
   "whaleIslandCardVerseSunsetAmber": "陽が沈むころ、\n小さな部屋に灯りがともった。",
   "whaleIslandCardVerseDeepseaCabin": "キャビンの外は深い海、\n中にはあたたかな灯り。",
-  "whaleIslandCardVerseSakuraLoft": "お茶がぬるくなっても、\n花びらはまだ舞っている。"
+  "whaleIslandCardVerseSakuraLoft": "お茶がぬるくなっても、\n花びらはまだ舞っている。",
+  "@hubSessionTurns": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionTurnsRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionStepCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionWaitTime": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSessionTurn": {
+    "placeholders": {
+      "turn": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionEditCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionTurnOf": {
+    "placeholders": {
+      "turn": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubSessionCacheHit": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSessionBlockedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSessionTodoSemantics": {
+    "placeholders": {
+      "content": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSettingsBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSettingsBalanceLow": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSettingsAccountSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "subtitle": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubSettingsHostSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubPluginBrowserFailed": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubPluginYearMonth": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubPluginUpdateTo": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubPluginInstallOn": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "@hubPluginComponentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubValueHosts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hubValuePlugins": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@easterEggKnockHint": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "@easterEggKeepsakePill": {
+    "placeholders": {
+      "unlocked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@stargazerBadgeDesc": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      }
+    }
+  },
+  "@stargazerVerifySignedIn": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      }
+    }
+  },
+  "@stargazerChecking": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      }
+    }
+  },
+  "@stargazerNotYetStarred": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      }
+    }
+  },
+  "@whaleIslandNumberedTitle": {
+    "placeholders": {
+      "serialNo": {
+        "type": "int"
+      }
+    }
+  },
+  "@whaleIslandVerifyNowSignedIn": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      }
+    }
+  },
+  "@whaleIslandDaysTogether": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@whaleIslandUnlockCelebration": {
+    "placeholders": {
+      "serialNo": {
+        "type": "int"
+      }
+    }
+  },
+  "@whaleIslandStatsScarcity": {
+    "placeholders": {
+      "claimed": {
+        "type": "int"
+      },
+      "nextSerial": {
+        "type": "String"
+      }
+    }
+  },
+  "@whaleIslandSettingsEntryLit": {
+    "placeholders": {
+      "serial": {
+        "type": "int"
+      }
+    }
+  },
+  "hubGroupWork": "主机与工作能力",
+  "hubGroupPreferences": "界面与偏好",
+  "hubGroupMaintenance": "维护与帮助",
+  "hubBackgroundTitle": "后台连接"
 }

@@ -63,5 +63,39 @@
   "workshopReportUnknownTitle": "Неясно, дошла ли жалоба",
   "workshopReportUnknownMessage": "Прошлая жалоба могла дойти, а могла и нет — проверить сейчас нельзя. Повторная отправка может создать дубликат.",
   "workshopReportUnknownOther": "Та жалоба касалась {id} {version}.",
-  "workshopReportUnknownAgain": "Понимаю, заполнить заново"
+  "workshopReportUnknownAgain": "Понимаю, заполнить заново",
+  "@workshopMineWithdrawConfirmMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopMineReasonTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopReportTarget": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopReportUnknownOther": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

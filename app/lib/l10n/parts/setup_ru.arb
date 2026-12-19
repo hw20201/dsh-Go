@@ -9,5 +9,19 @@
   "setupCapsuleFailed": "Установка не завершена",
   "setupWaitingBody": "Продолжится автоматически после готовности",
   "setupNotifyWhenDone": "Мы уведомим вас по завершении",
-  "setupAwaitSignIn": "После готовности откроется вход в DeepSeek"
+  "setupAwaitSignIn": "После готовности откроется вход в DeepSeek",
+  "@setupCapsuleProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@setupCapsuleProgressSemantics": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

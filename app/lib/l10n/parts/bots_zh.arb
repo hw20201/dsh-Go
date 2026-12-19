@@ -1075,5 +1075,17 @@
   "botsTeamModeTurnOff": "关闭团队模式",
   "botsTeamModeOffDone": "已关闭团队模式，队友和任务都还在",
   "botsTeamModeFailed": "没切换成，请重试",
-  "botsTeamModeUnsupported": "这条连接还切换不了团队模式"
+  "botsTeamModeUnsupported": "这条连接还切换不了团队模式",
+  "botsBotPermissionHint": "应用于此 Bot 的对话和后续分段；已单独设置权限的群聊保留群设置。",
+  "botsRoomPermissionHint": "应用于本群全部成员及后续分段；私聊仍使用各 Bot 自己的权限。",
+  "botsPermissionInherit": "跟随每位 Bot 的权限",
+  "botsAttachmentTooLarge": "{name} 超出 DS Bot 单个附件 16 MB 的上限。",
+  "@botsAttachmentTooLarge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsAttachmentBatchLimit": "DS Bot 每条消息的附件总大小不能超过 32 MB。"
 }

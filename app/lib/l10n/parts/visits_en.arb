@@ -1,7 +1,7 @@
 {
   "visitCalendarTitle": "Days you came by",
   "visitStreakLabel": "In a row",
-  "visitDaysUnit": "{count, plural, =1{day} other{days}}",
+  "visitDaysUnit": "{count, plural, other{天}}",
   "@visitDaysUnit": {
     "placeholders": {
       "count": {
@@ -46,7 +46,7 @@
     }
   },
   "talkHeatPastYear": "Conversations this past year",
-  "talkHeatTurnsUnit": "{count, plural, =1{turn} other{turns}}",
+  "talkHeatTurnsUnit": "{count, plural, other{轮}}",
   "@talkHeatTurnsUnit": {
     "placeholders": {
       "count": {

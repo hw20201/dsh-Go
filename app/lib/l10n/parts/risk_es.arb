@@ -27,5 +27,40 @@
   "askAiQuestionPhoneFiles": "Con «Acceder a archivos del teléfono» activado, ¿qué archivos puede leer y modificar la IA y cómo se desactiva?",
   "askAiQuestionAllowForChat": "¿Qué permite «Permitir en este chat» y cómo lo desactivo?",
   "askAiQuestionPlugins": "¿Qué pueden hacer los plugins y qué precauciones debo tomar con los de terceros?",
-  "askAiQuestionRemote": "¿Cómo conecto mi computadora o servidor y en qué se diferencia de usar este teléfono?"
+  "askAiQuestionRemote": "¿Cómo conecto mi computadora o servidor y en qué se diferencia de usar este teléfono?",
+  "@riskAllowForRoomTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@riskAllowForRoomBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@riskAllowForRoomAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@askAiAboutApp": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "@askAiWithGuide": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  }
 }

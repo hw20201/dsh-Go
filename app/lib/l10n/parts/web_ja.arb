@@ -40,5 +40,12 @@
   "webTargetNewChatFailed": "新しいチャットを作成できませんでした。DSH Webのホームページを表示しています",
   "webTargetPageFailed": "このページを直接開けませんでした。DSH Webのホームページを表示しています",
   "webConnectHostFirst": "「{name}」に未接続です。接続してからDSH Webを開いてください",
-  "webTargetTabMissing": "このタブが見つかりませんでした。対応プラグインが無効になっている可能性があります"
+  "webTargetTabMissing": "このタブが見つかりませんでした。対応プラグインが無効になっている可能性があります",
+  "@webConnectHostFirst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

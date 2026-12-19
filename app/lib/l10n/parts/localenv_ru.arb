@@ -38,5 +38,50 @@
   "marketInstallRefused": "Этот движок не поддерживает установку плагинов из каталога",
   "localEnvChooseUseTitle": "Как вы хотите использовать dsh-Go?",
   "localEnvTavernTitle": "Общаться с персонажами",
-  "localEnvTavernDetail": "Сюда же можно перенести чаты DeepSeek · установка не нужна"
+  "localEnvTavernDetail": "Сюда же можно перенести чаты DeepSeek · установка не нужна",
+  "@localEnvThisPhoneDetail": {
+    "placeholders": {
+      "storage": {
+        "type": "int"
+      },
+      "memory": {
+        "type": "int"
+      }
+    }
+  },
+  "@localEnvThisPhoneDetailShort": {
+    "placeholders": {
+      "memory": {
+        "type": "int"
+      }
+    }
+  },
+  "@localEnvLowStorage": {
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
+  "@localEnvFactStorage": {
+    "placeholders": {
+      "storage": {
+        "type": "int"
+      }
+    }
+  },
+  "@localEnvFactMemory": {
+    "placeholders": {
+      "memory": {
+        "type": "int"
+      }
+    }
+  },
+  "@engineCapShellBuiltin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

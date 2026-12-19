@@ -28,5 +28,52 @@
   "plugInputDatePicker": "Дата плагина",
   "plugInputTimePicker": "Время плагина",
   "plugInputChoices": "Выбор плагина",
-  "plugInputGestureRequired": "Для этого эффекта требуется нажатие пользователя"
+  "plugInputGestureRequired": "Для этого эффекта требуется нажатие пользователя",
+  "@plugInputBounds": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@plugInputLength": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@plugInputDecrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@plugInputIncrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@plugInputRating": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  }
 }

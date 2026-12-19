@@ -4,9 +4,21 @@
   "peersToolWait": "等回复",
   "peersToolRead": "看对话",
   "peersAsk": "问 {agent}",
-  "@peersAsk": {"placeholders": {"agent": {"type": "String"}}},
+  "@peersAsk": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
   "peersTell": "留言给 {agent}",
-  "@peersTell": {"placeholders": {"agent": {"type": "String"}}},
+  "@peersTell": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
   "peersReply": "回答",
   "peersWithdraw": "撤回提问",
   "peersAsks": "问",
@@ -14,17 +26,61 @@
   "peersNotes": "留言",
   "peersSilent": "没有答复",
   "peersTalk": "和 {agents} 商量",
-  "@peersTalk": {"placeholders": {"agents": {"type": "String"}}},
+  "@peersTalk": {
+    "placeholders": {
+      "agents": {
+        "type": "String"
+      }
+    }
+  },
   "peersWaiting": "等 {agents} 回复",
-  "@peersWaiting": {"placeholders": {"agents": {"type": "String"}}},
+  "@peersWaiting": {
+    "placeholders": {
+      "agents": {
+        "type": "String"
+      }
+    }
+  },
   "peersSays": "{agent}：{text}",
-  "@peersSays": {"placeholders": {"agent": {"type": "String"}, "text": {"type": "String"}}},
+  "@peersSays": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "peersReplyTo": "回答 {agent}",
-  "@peersReplyTo": {"placeholders": {"agent": {"type": "String"}}},
+  "@peersReplyTo": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
   "peersCut": "后面还有 {count} 字，在 {agent} 的对话里",
-  "@peersCut": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}, "agent": {"type": "String"}}},
+  "@peersCut": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
   "peersWhole": "看原文 · {count} 字",
-  "@peersWhole": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "@peersWhole": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "peersWorkOpen": "拉了一个群",
   "peersWorkDone": "做完一件事",
   "peersWorkAsk": "请你决定",

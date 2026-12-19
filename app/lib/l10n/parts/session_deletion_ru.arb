@@ -20,5 +20,36 @@
   "shellDeleteInventoryChanged": "Список чатов изменился. Обновите его и выберите снова.",
   "shellDeleteProtocolError": "Удаление не подтверждено. Обновите список чатов для проверки.",
   "shellDeleteNotAttempted": "Удаление ещё не выполнялось. Проверьте список чатов и повторите попытку.",
-  "shellDeleteFailed": "Хост не подтвердил удаление. Обновите список перед повторной попыткой."
+  "shellDeleteFailed": "Хост не подтвердил удаление. Обновите список перед повторной попыткой.",
+  "@shellDeleteChatConfirmation": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@shellDeleteChatsConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@shellChatsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@shellDeletePartial": {
+    "placeholders": {
+      "deleted": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  }
 }

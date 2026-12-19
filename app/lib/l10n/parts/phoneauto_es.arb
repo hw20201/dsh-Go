@@ -58,5 +58,26 @@
   "phoneUnlockHoldHint": "Mantén presionado el botón unos 1.5 segundos",
   "phoneUnlockOnNotice": "Se activó \"{name}\"",
   "phoneUnlockOffNotice": "Se desactivó \"{name}\"",
-  "searchKwPhoneUnlock": "quitar límites,desbloquear,contraseñas,códigos,ajustes del sistema,propio,riesgo,descargo"
+  "searchKwPhoneUnlock": "quitar límites,desbloquear,contraseñas,códigos,ajustes del sistema,propio,riesgo,descargo",
+  "@phoneUnlockCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneUnlockOnNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneUnlockOffNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

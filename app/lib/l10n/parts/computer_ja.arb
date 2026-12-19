@@ -22,5 +22,40 @@
   "computerRemoveTitle": "{name}を削除しますか？",
   "computerRemoveBody": "削除するとこの端末からは接続されなくなります。再接続するにはもう一度ペアリングが必要です。パソコン側の記録は自動では削除されません。",
   "computerRemove": "削除",
-  "computerRename": "名前"
+  "computerRename": "名前",
+  "@computerErrUnknown": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerErrVersion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerErrUnreachable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerDshFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

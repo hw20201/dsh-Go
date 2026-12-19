@@ -43,32 +43,80 @@
   "hiveFilesPictures": "Pictures",
   "hiveFilesFiles": "Files",
   "hiveFilesTooMany": "Up to {count} at a time",
-  "@hiveFilesTooMany": {"placeholders": {"count": {"type": "int"}}},
+  "@hiveFilesTooMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hiveFilesTooBig": "Those over {size} were left out",
-  "@hiveFilesTooBig": {"placeholders": {"size": {"type": "String"}}},
+  "@hiveFilesTooBig": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "hiveFilesFailed": "Could not be read",
   "hiveFilesRemove": "Remove {name}",
-  "@hiveFilesRemove": {"placeholders": {"name": {"type": "String"}}},
+  "@hiveFilesRemove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "hiveFilesElsewhere": "On another device",
   "hiveFilesOnly": "See attached",
   "hiveRecipientKey": "To: {name}",
-  "@hiveRecipientKey": {"placeholders": {"name": {"type": "String"}}},
+  "@hiveRecipientKey": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "roomMembersTitle": "Members",
   "roomMemberAway": "Out of reach",
   "hiveOpenChatOf": "Open {name}'s chat",
-  "@hiveOpenChatOf": {"placeholders": {"name": {"type": "String"}}},
+  "@hiveOpenChatOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "hiveAsksTitle": "Waiting for you",
   "hiveAsksMore": "{count} more",
-  "@hiveAsksMore": {"placeholders": {"count": {"type": "int"}}},
+  "@hiveAsksMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hiveAsksApproveAllOnce": "Allow all once ({count})",
-  "@hiveAsksApproveAllOnce": {"placeholders": {"count": {"type": "int"}}},
+  "@hiveAsksApproveAllOnce": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hiveAskWantsLeave": "needs your OK",
   "hiveAskAsksYou": "asks you",
   "hiveAskAllow": "Allow",
   "hiveAskAlways": "Always allow",
   "hiveAskDeny": "Deny",
   "hiveAskAllowForRoom": "Allow {name} in room",
-  "@hiveAskAllowForRoom": {"placeholders": {"name": {"type": "String"}}},
+  "@hiveAskAllowForRoom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "hiveAskRejectWithReason": "Deny with reason",
   "hiveAskRejectReasonHint": "Reason to deny…",
   "hiveAskOwnWords": "Answer in your own words…",
@@ -79,13 +127,34 @@
   "hiveModeReadOnly": "Read-only",
   "hiveModeBypass": "Bypass",
   "hiveModeSemantics": "{name} permissions: {mode}",
-  "@hiveModeSemantics": {"placeholders": {"name": {"type": "String"}, "mode": {"type": "String"}}},
+  "@hiveModeSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
   "hiveSeatModeTitle": "{name} permissions",
-  "@hiveSeatModeTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@hiveSeatModeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "hiveNewRoomPermissions": "Permissions",
   "hiveKeyTooltip": "Hive",
   "hiveKeyRoom": "Back to “{room}”",
-  "@hiveKeyRoom": {"placeholders": {"room": {"type": "String"}}},
+  "@hiveKeyRoom": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
   "hiveSend": "Send",
   "hiveClose": "Close",
   "hiveExchanged": "{count} messages",
@@ -114,9 +183,21 @@
   "roomNewTask": "What needs doing?",
   "roomHeldUp": "{agent} waits for your permission",
   "hiveStuck": "Stuck at “{task}”",
-  "@hiveStuck": {"placeholders": {"task": {"type": "String"}}},
+  "@hiveStuck": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
   "roomStuck": "Stuck at “{task}”. Say a word and it goes on",
-  "@roomStuck": {"placeholders": {"task": {"type": "String"}}},
+  "@roomStuck": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
   "hiveStill": "nothing for {minutes} min",
   "hiveStillWho": "{agent}: nothing for {minutes} min",
   "hiveHow": "How",
@@ -139,63 +220,195 @@
   "hiveLookAsk": "Have {agents} look over what you just did, on its own. Then tell me what it found, what you agree with and what you changed.",
   "hiveLookAskFocus": "Have {agents} look over what you just did, on its own, above all: {focus}. Then tell me what it found, what you agree with and what you changed.",
   "hiveViewOf": "What {agent} thinks",
-  "@hiveViewOf": {"placeholders": {"agent": {"type": "String"}}},
+  "@hiveViewOf": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
   "hiveThinking": "{agents}: still thinking",
-  "@hiveThinking": {"placeholders": {"agents": {"type": "String"}}},
+  "@hiveThinking": {
+    "placeholders": {
+      "agents": {
+        "type": "String"
+      }
+    }
+  },
   "roomSee": "Take a look",
   "roomSideOpen": "Room details",
   "roomSideStarted": "Started {ago}",
-  "@roomSideStarted": {"placeholders": {"ago": {"type": "String"}}},
+  "@roomSideStarted": {
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
   "roomSideTasks": "Tasks",
   "roomSideSaid": "Messages",
   "roomSideTime": "Time",
   "roomSpanMinutes": "{minutes} min",
-  "@roomSpanMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "@roomSpanMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "roomSpanHours": "{hours} h {minutes} min",
-  "@roomSpanHours": {"placeholders": {"hours": {"type": "int"}, "minutes": {"type": "int"}}},
+  "@roomSpanHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "roomSideSayTo": "Speak to {agent}",
-  "@roomSideSayTo": {"placeholders": {"agent": {"type": "String"}}},
+  "@roomSideSayTo": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
   "roomSideFiles": "Pictures and files",
   "roomSideFolder": "Working folder",
   "roomSideCopyFolder": "Copy working folder",
   "roomLiveThinking": "Thinking…",
   "roomLiveBefore": "Before: {what}",
-  "@roomLiveBefore": {"placeholders": {"what": {"type": "String"}}},
+  "@roomLiveBefore": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
   "roomMade": "Results",
   "roomMadeGone": "The file is gone, or too large to show here",
   "roomMadeNoPreview": "This kind of file cannot be shown here",
   "hiveNowTitle": "Now",
   "hiveLastHourCount": "{count} events",
-  "@hiveLastHourCount": {"placeholders": {"count": {"type": "int"}}},
+  "@hiveLastHourCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "roomDigestProgress": "Progress",
   "roomDigestStuck": "Held up",
   "roomDigestYours": "Yours",
   "roomDigestNothing": "Nothing is done yet",
   "roomDigestSilent": "{agent} has been silent on “{task}” for {minutes} min",
-  "@roomDigestSilent": {"placeholders": {"agent": {"type": "String"}, "task": {"type": "String"}, "minutes": {"type": "int"}}},
+  "@roomDigestSilent": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "task": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "roomDigestWaits": "“{task}” waits for “{other}”",
-  "@roomDigestWaits": {"placeholders": {"task": {"type": "String"}, "other": {"type": "String"}}},
+  "@roomDigestWaits": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
   "roomChronicleTitle": "Chronicle",
   "roomChronicleGap": "Idle for {span}",
-  "@roomChronicleGap": {"placeholders": {"span": {"type": "String"}}},
+  "@roomChronicleGap": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    }
+  },
   "roomChronicleSteps": "{count} steps on",
-  "@roomChronicleSteps": {"placeholders": {"count": {"type": "int"}}},
+  "@roomChronicleSteps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "roomChronicleSaid": "{count} messages",
-  "@roomChronicleSaid": {"placeholders": {"count": {"type": "int"}}},
+  "@roomChronicleSaid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "roomChronicleMore": "{count} earlier",
-  "@roomChronicleMore": {"placeholders": {"count": {"type": "int"}}},
+  "@roomChronicleMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hiveMsgInRoomToYou": "to you in “{room}”",
-  "@hiveMsgInRoomToYou": {"placeholders": {"room": {"type": "String"}}},
+  "@hiveMsgInRoomToYou": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
   "hiveMsgInRoomToAll": "in “{room}”",
-  "@hiveMsgInRoomToAll": {"placeholders": {"room": {"type": "String"}}},
+  "@hiveMsgInRoomToAll": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
   "hiveMsgOpenedRoom": "opened “{room}”",
-  "@hiveMsgOpenedRoom": {"placeholders": {"room": {"type": "String"}}},
+  "@hiveMsgOpenedRoom": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
   "hiveMsgEachAlone": "each alone in “{room}”",
-  "@hiveMsgEachAlone": {"placeholders": {"room": {"type": "String"}}},
+  "@hiveMsgEachAlone": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
   "hiveMsgAssignedInRoom": "assigned a task in “{room}”",
-  "@hiveMsgAssignedInRoom": {"placeholders": {"room": {"type": "String"}}},
+  "@hiveMsgAssignedInRoom": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
   "hiveMsgAnsweredInRoom": "answered in “{room}”",
-  "@hiveMsgAnsweredInRoom": {"placeholders": {"room": {"type": "String"}}},
+  "@hiveMsgAnsweredInRoom": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
   "hiveMsgTookOver": "took over",
   "hiveMsgCompletedTask": "completed",
   "hiveMsgTaskOffer": "free task",
@@ -208,23 +421,65 @@
   "hiveMsgNotice": "Hive message",
   "hiveMsgEmptyReply": "Finished without saying anything",
   "hiveMsgContextTasks": "{count, plural, =1{1 task} other{{count} tasks}}",
-  "@hiveMsgContextTasks": {"placeholders": {"count": {"type": "int"}}},
+  "@hiveMsgContextTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hiveMsgContextNews": "{count, plural, =1{1 update} other{{count} updates}}",
-  "@hiveMsgContextNews": {"placeholders": {"count": {"type": "int"}}},
+  "@hiveMsgContextNews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hiveMsgContextRoom": "“{room}”",
-  "@hiveMsgContextRoom": {"placeholders": {"room": {"type": "String"}}},
+  "@hiveMsgContextRoom": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
   "hiveMsgTaskYours": "yours",
   "hiveMsgTaskDoneBy": "done by {who}",
-  "@hiveMsgTaskDoneBy": {"placeholders": {"who": {"type": "String"}}},
+  "@hiveMsgTaskDoneBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "hiveMsgTaskDoingBy": "{who} working",
-  "@hiveMsgTaskDoingBy": {"placeholders": {"who": {"type": "String"}}},
+  "@hiveMsgTaskDoingBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "hiveMsgSessionReset": "New session started for this room",
   "roomSeatActions": "Manage {name}",
-  "@roomSeatActions": {"placeholders": {"name": {"type": "String"}}},
+  "@roomSeatActions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "roomManage": "Manage room",
   "roomSeatRename": "Rename",
   "roomSeatRenameTitle": "Rename {name}",
-  "@roomSeatRenameTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@roomSeatRenameTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "roomSeatRenameHint": "Enter a new name",
   "roomSeatRenameCaption": "Leave blank to restore the default name; avoid spaces for @mentions",
   "roomSeatRebind": "Rebind to new session",
@@ -233,16 +488,312 @@
   "roomSeatRebindAgentAbout": "Keep this seat and its history, and hand it to another online agent",
   "roomSeatRemove": "Remove from room",
   "roomSeatRemoveTitle": "Remove {name}?",
-  "@roomSeatRemoveTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@roomSeatRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "roomSeatRemoveBody": "Any in-progress tasks it holds will return to the board for others. Past room messages and its own chat history are kept.",
   "roomSeatRemoveConfirm": "Remove",
   "roomDelete": "Delete room",
   "roomDeleteTitle": "Delete “{title}”?",
-  "@roomDeleteTitle": {"placeholders": {"title": {"type": "String"}}},
+  "@roomDeleteTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "roomDeleteBody": "This stops active work in this room and deletes its discussion log, task board, and room attachments. Each agent's own chat history and workspace files are kept. This cannot be undone.",
   "roomDeleteConfirm": "Delete room",
   "hivePairSshNode": "Pair as computer",
   "hivePairSshNodeAbout": "Pair directly with this host's agent service for cross-device sync without SSH",
   "hivePairSshNodeDone": "Paired {name}",
-  "@hivePairSshNodeDone": {"placeholders": {"name": {"type": "String"}}}
+  "@hivePairSshNodeDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveCounts": {
+    "placeholders": {
+      "devices": {
+        "type": "int"
+      },
+      "agents": {
+        "type": "int"
+      },
+      "busy": {
+        "type": "int"
+      }
+    }
+  },
+  "@hiveCountsQuiet": {
+    "placeholders": {
+      "devices": {
+        "type": "int"
+      },
+      "agents": {
+        "type": "int"
+      }
+    }
+  },
+  "@hiveBackToNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveSecondsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hiveMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hiveHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hiveDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hiveClaimed": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveFinished": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveGaveBack": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveAsksYou": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveWaitsOn": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveDoing": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveNoTasks": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveSayTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveExchanged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@roomMembers": {
+    "placeholders": {
+      "agents": {
+        "type": "int"
+      }
+    }
+  },
+  "@roomProgress": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "@roomTook": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@roomAddTo": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "@roomAbout": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "@roomWhole": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@roomWorking": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "@roomFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@roomWaitsFor": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveTrouble": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@roomHeldUp": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveStill": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@hiveStillWho": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@hiveNewRoomSplit": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveNewRoomSplitWith": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "others": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveNewRoomEach": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "@roomAway": {
+    "placeholders": {
+      "agents": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveLookAsk": {
+    "placeholders": {
+      "agents": {
+        "type": "String"
+      }
+    }
+  },
+  "@hiveLookAskFocus": {
+    "placeholders": {
+      "agents": {
+        "type": "String"
+      },
+      "focus": {
+        "type": "String"
+      }
+    }
+  }
 }

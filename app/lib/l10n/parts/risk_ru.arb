@@ -27,5 +27,40 @@
   "askAiQuestionPhoneFiles": "Какие файлы ИИ может читать и менять при включённом «Доступе к файлам телефона» и как это выключить?",
   "askAiQuestionAllowForChat": "Какие действия пропускает «Разрешить всё в этом чате» и как это выключить?",
   "askAiQuestionPlugins": "Что умеют плагины и на что обращать внимание при установке сторонних плагинов?",
-  "askAiQuestionRemote": "Как подключить свой компьютер или сервер и чем это отличается от работы на этом телефоне?"
+  "askAiQuestionRemote": "Как подключить свой компьютер или сервер и чем это отличается от работы на этом телефоне?",
+  "@riskAllowForRoomTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@riskAllowForRoomBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@riskAllowForRoomAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@askAiAboutApp": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "@askAiWithGuide": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  }
 }

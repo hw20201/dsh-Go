@@ -69,5 +69,6 @@
   "systemActionsResultNotRun": "No se ejecutó nada.",
   "catalogSystemActions": "Acciones del sistema",
   "catalogSystemActionsSummary": "Abrir apps y páginas del sistema",
-  "searchKwSystemActions": "control del teléfono,controlar teléfono,abrir app,abrir enlace,calendario,marcador,compartir,navegación,notificación,portapapeles,devolver control,alarma,temporizador"
+  "searchKwSystemActions": "control del teléfono,controlar teléfono,abrir app,abrir enlace,calendario,marcador,compartir,navegación,notificación,portapapeles,devolver control,alarma,temporizador",
+  "@@locale": "es"
 }

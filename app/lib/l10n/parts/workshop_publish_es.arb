@@ -120,5 +120,26 @@
   "workshopPublishLetGoConfirm": "Descartar registro",
   "workshopPublishLetGoDone": "Se descartó el registro local",
   "workshopPublishLetGoStale": "El registro acaba de cambiar. Toca de nuevo para confirmar.",
-  "workshopPublishLetGoUnsupported": "Esta versión no permite descartar el registro aquí."
+  "workshopPublishLetGoUnsupported": "Esta versión no permite descartar el registro aquí.",
+  "@workshopPublishReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopPublishLetGoAccount": {
+    "placeholders": {
+      "worker": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopPublishLetGoAll": {
+    "placeholders": {
+      "worker": {
+        "type": "String"
+      }
+    }
+  }
 }

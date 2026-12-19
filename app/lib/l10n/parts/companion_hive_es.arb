@@ -15,5 +15,109 @@
   "companionHiveHelpersAllAbout": "En el dispositivo en uso",
   "companionHiveHelpersCount": "{count, plural, one{{count} elegido} other{{count} elegidos}}",
   "companionHiveHelpersNotHere": "No está en este dispositivo",
-  "companionHiveHelpersNobody": "Conecta un dispositivo con agentes para elegirlos aquí."
+  "companionHiveHelpersNobody": "Conecta un dispositivo con agentes para elegirlos aquí.",
+  "@companionHiveLineDecide": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLineChoose": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "question": {
+        "type": "String"
+      },
+      "options": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLineAllow": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLineTrouble": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "agent": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLineStuck": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLinePaused": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLineDone": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLineDonePlain": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveAway": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveCard": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveHelpersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

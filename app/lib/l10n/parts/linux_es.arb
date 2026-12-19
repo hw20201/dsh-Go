@@ -42,5 +42,26 @@
   "linuxProxySameAsHttp": "Igual que HTTP",
   "linuxProxyLoopbackNote": "127.0.0.1 se refiere a este teléfono, no a tu equipo.",
   "linuxProxyUrlInvalid": "Introduce una dirección que empiece por http:// o https://, por ejemplo http://127.0.0.1:7890",
-  "searchKwLinux": "Linux,terminal,línea de comandos,máquina virtual,gh,GitHub CLI,python,pip,proxy"
+  "searchKwLinux": "Linux,terminal,línea de comandos,máquina virtual,gh,GitHub CLI,python,pip,proxy",
+  "@linuxErrorWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@linuxRetainedRefused": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@linuxReinstallFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

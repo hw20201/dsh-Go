@@ -42,5 +42,26 @@
   "linuxProxySameAsHttp": "HTTP와 동일",
   "linuxProxyLoopbackNote": "127.0.0.1은 컴퓨터가 아니라 이 기기를 가리켜요.",
   "linuxProxyUrlInvalid": "http:// 또는 https://로 시작하는 주소를 입력해 주세요(예: http://127.0.0.1:7890)",
-  "searchKwLinux": "Linux,터미널,명령줄,CLI,가상 머신,gh,GitHub CLI,python,pip,프록시"
+  "searchKwLinux": "Linux,터미널,명령줄,CLI,가상 머신,gh,GitHub CLI,python,pip,프록시",
+  "@linuxErrorWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@linuxRetainedRefused": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@linuxReinstallFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

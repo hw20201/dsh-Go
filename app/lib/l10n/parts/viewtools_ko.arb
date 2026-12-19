@@ -18,5 +18,70 @@
   "viewUiChecklistAllDone": "모두 완료",
   "viewUiChecklistClear": "체크 해제",
   "viewUiSummaryChecklist": "체크리스트: {value}",
-  "viewUiSummaryApp": "[미니 앱] {value}"
+  "viewUiSummaryApp": "[미니 앱] {value}",
+  "@viewUiTimerDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewUiTimerLeft": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewUiTimerSince": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewUiSummaryTimer": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewUiChecklistFirst": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewUiChecklistProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewUiSummaryChecklist": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewUiSummaryApp": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  }
 }

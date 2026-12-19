@@ -28,5 +28,6 @@
   "remoteBackgroundProtectionTitle": "원격 연결 유지 보호",
   "remoteBackgroundAudioHint": "백그라운드로 전환될 때 무음을 재생해 연결을 유지해요. 배터리가 약간 더 소모될 수 있으며 시스템이 여전히 연결을 일시 중지할 수 있어요.",
   "remoteBackgroundLocationHint": "대략적인 위치 정보만 사용해 백그라운드에서 유지해요. 백그라운드 권한이 필요하고 배터리가 약간 더 소모될 수 있으며 좌표는 저장하거나 전송하지 않아요.",
-  "remoteBackgroundLocationPermission": "먼저 백그라운드 위치 권한을 허용한 뒤 켜주세요."
+  "remoteBackgroundLocationPermission": "먼저 백그라운드 위치 권한을 허용한 뒤 켜주세요.",
+  "@@locale": "ko"
 }

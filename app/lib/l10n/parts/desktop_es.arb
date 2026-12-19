@@ -135,5 +135,89 @@
   "desktopReadyCardPhone": "Teléfono",
   "desktopReadyCardPhoneLater": "Escanea cuando quieras en Dispositivos",
   "desktopUpdateAvailablePill": "Actualización {version} disponible",
-  "desktopUpdateReadyPill": "Actualización {version} lista"
+  "desktopUpdateReadyPill": "Actualización {version} lista",
+  "@desktopDevicesOnline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@desktopPairExpires": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@desktopAwaySince": {
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "@desktopRemoveAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@desktopReadyAgents": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@desktopReadyPhone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@desktopDropTitleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@desktopScanSummaryReady": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@desktopScanSummaryInstallable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@desktopScanSummarySignIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@desktopUpdateAvailablePill": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@desktopUpdateReadyPill": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -129,5 +129,78 @@
   "workshopAccountLine": "GitHub 계정 {login}",
   "workshopAccountSignOut": "로그아웃",
   "workshopAccountSignedOut": "로그아웃했어요. 권한을 완전히 해제하려면 GitHub 설정의 'Applications'에서 제거해 주세요.",
-  "workshopAccountSignOutFailed": "로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요."
+  "workshopAccountSignOutFailed": "로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  "@workshopByAuthor": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopShowingOlder": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopMinApp": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopInstalledVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopUpdateTo": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopProgressBytes": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopReplaceMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopErrorWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopErrorPackage": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopAccountLine": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      }
+    }
+  }
 }

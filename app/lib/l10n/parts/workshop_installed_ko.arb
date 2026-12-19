@@ -43,5 +43,19 @@
   "workshopInstalledRemovedLocalIssue": "제거했지만 일부 화면에 반영되지 않았어요. 앱을 다시 열면 최신 상태가 돼요.",
   "workshopInstalledDismissFailure": "확인",
   "workshopInstalledShareSetup": "내 구성 공유",
-  "workshopInstalledShareSetupHint": "설치된 워크숍 작품과 플러그인을 하나의 공유 코드로 묶어 공유해요"
+  "workshopInstalledShareSetupHint": "설치된 워크숍 작품과 플러그인을 하나의 공유 코드로 묶어 공유해요",
+  "@workshopInstalledRemoveFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopInstalledRemoveTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -26,5 +26,33 @@
   "agentInstructionNew": "まだ存在しません（保存すると作成されます）",
   "agentInstructionPlaceholder": "ビルド方法や規約など、エージェント向けの指示を記入",
   "agentInstructionLoadFailed": "このファイルを読み込めませんでした",
-  "agentInstructionSaveFailed": "保存できませんでした：{error}"
+  "agentInstructionSaveFailed": "保存できませんでした：{error}",
+  "@agentInventoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentInventoryNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentMcpTools": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentInstructionSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -5,7 +5,7 @@
   "viewUiTimerReset": "Reset",
   "viewUiTimerPaused": "Paused",
   "viewUiTimerDone": "Time's up",
-  "viewUiTimerDays": "{count, plural, =1{day} other{days}}",
+  "viewUiTimerDays": "{count, plural, other{天}}",
   "@viewUiTimerDays": {
     "placeholders": {
       "count": {

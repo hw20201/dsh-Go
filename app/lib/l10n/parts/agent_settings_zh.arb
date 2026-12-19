@@ -115,7 +115,9 @@
   "agentsReady": "{count, plural, other{{count} 个可用}}",
   "@agentsReady": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "agentsInUse": "使用中",
@@ -126,7 +128,9 @@
   "agentsInstallHint": "把 {name} 装到这台主机上",
   "@agentsInstallHint": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "agentSignInClaude": "用 Claude 账号登录",
@@ -153,14 +157,18 @@
   "agentLiveEndAllTitle": "{count, plural, other{结束这 {count} 个会话？}}",
   "@agentLiveEndAllTitle": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "agentLiveEndBody": "它还在工作，结束后这一轮不会做完。对话记录会留着，之后发消息可以接着聊。",
   "agentLiveEndFailed": "没能结束：{detail}",
   "@agentLiveEndFailed": {
     "placeholders": {
-      "detail": { "type": "String" }
+      "detail": {
+        "type": "String"
+      }
     }
   },
   "agentLiveNote": "Agent 只在对话用到时启动，空闲一阵后自动结束。结束后记录还在，发消息会接着它继续。",
@@ -170,7 +178,9 @@
   "agentLiveIdleFor": "{minutes, plural, other{空闲 {minutes} 分钟}}",
   "@agentLiveIdleFor": {
     "placeholders": {
-      "minutes": { "type": "int" }
+      "minutes": {
+        "type": "int"
+      }
     }
   },
   "agentLimitsTitle": "运行与回收",
@@ -179,7 +189,9 @@
   "agentLimitsIdleMinutes": "{minutes, plural, other{{minutes} 分钟}}",
   "@agentLimitsIdleMinutes": {
     "placeholders": {
-      "minutes": { "type": "int" }
+      "minutes": {
+        "type": "int"
+      }
     }
   },
   "agentLimitsMax": "最多同时运行",
@@ -187,7 +199,9 @@
   "agentLimitsFailed": "没能改：{detail}",
   "@agentLimitsFailed": {
     "placeholders": {
-      "detail": { "type": "String" }
+      "detail": {
+        "type": "String"
+      }
     }
   }
 }

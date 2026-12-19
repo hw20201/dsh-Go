@@ -64,5 +64,22 @@
   "androidShellErrorInvalidResponse": "No se recibió un estado nativo válido. Actualiza el estado o actualiza la app.",
   "androidShellErrorStopped": "Esta ronda terminó o está en pausa. Vuelve a activarla e inténtalo de nuevo.",
   "androidShellErrorStopFailed": "No se confirmó la detención. Actualiza el estado y vuelve a intentar detener.",
-  "androidShellErrorUnknown": "No se pudo confirmar el resultado. Verifícalo primero y nunca reintentes automáticamente un comando ya enviado."
+  "androidShellErrorUnknown": "No se pudo confirmar el resultado. Verifícalo primero y nunca reintentes automáticamente un comando ya enviado.",
+  "@androidShellErrorCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@androidShellLimits": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      },
+      "bytes": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -65,5 +65,102 @@
   "agentModelLater": "{name}와(과) 한 번 대화하고 나면 사용 가능한 모델과 사고 깊이가 여기에 표시돼요. 그전까지는 새 채팅에 기본 설정을 사용해요.",
   "agentModelOwn": "{name}에서는 선택할 모델을 제공하지 않아 자체 설정을 사용해요.",
   "agentImagesUnsupported": "{name} 채팅에서는 이미지를 보낼 수 없어요",
-  "agentImagesTooLarge": "이미지가 너무 많거나 용량이 커서 한 번에 보낼 수 없어요. 장수를 줄여서 다시 시도해 주세요"
+  "agentImagesTooLarge": "이미지가 너무 많거나 용량이 커서 한 번에 보낼 수 없어요. 장수를 줄여서 다시 시도해 주세요",
+  "@agentControlModeSemantics": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentControlLimitResets": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentControlLimitUsed": {
+    "placeholders": {
+      "window": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentControlLimitReached": {
+    "placeholders": {
+      "window": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentControlInit": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentControlTasksRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentControlTasksEnded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentControlGoalBudget": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentAccountViaKeyNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentContextDeferred": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentModelLater": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentModelOwn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentImagesUnsupported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

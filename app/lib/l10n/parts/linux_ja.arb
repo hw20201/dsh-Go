@@ -42,5 +42,26 @@
   "linuxProxySameAsHttp": "HTTPと同じ",
   "linuxProxyLoopbackNote": "127.0.0.1はPCではなくこのスマホ自身を指します。",
   "linuxProxyUrlInvalid": "http:// または https:// で始まるアドレスを入力してください（例：http://127.0.0.1:7890）",
-  "searchKwLinux": "Linux,ターミナル,コマンドライン,仮想マシン,gh,GitHub CLI,python,pip,プロキシ"
+  "searchKwLinux": "Linux,ターミナル,コマンドライン,仮想マシン,gh,GitHub CLI,python,pip,プロキシ",
+  "@linuxErrorWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@linuxRetainedRefused": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@linuxReinstallFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

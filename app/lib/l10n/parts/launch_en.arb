@@ -39,5 +39,12 @@
   "iconShortcutUnsupported": "This home screen doesn’t take shortcuts",
   "iconShortcutFailed": "Couldn’t add it. Try again later.",
   "searchKwLaunchScreen": "splash,startup,launch animation,opening screen,launch sound,launch video",
-  "searchKwIconShortcut": "shortcut,custom icon,home screen picture"
+  "searchKwIconShortcut": "shortcut,custom icon,home screen picture",
+  "@launchChangedSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

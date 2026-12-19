@@ -3,5 +3,19 @@
   "schemaDocumentationOverview": "Обзор",
   "schemaDocumentationEach": "Каждый элемент",
   "schemaDocumentationPosition": "Элемент {position}",
-  "schemaDocumentationOption": "Вариант {option}"
+  "schemaDocumentationOption": "Вариант {option}",
+  "@schemaDocumentationPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "@schemaDocumentationOption": {
+    "placeholders": {
+      "option": {
+        "type": "int"
+      }
+    }
+  }
 }

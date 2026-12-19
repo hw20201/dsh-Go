@@ -6,5 +6,25 @@
   "fileUploadToHostHint": "Al espacio de trabajo de este chat en la computadora, sin comprimir",
   "fileUploadProgress": "Enviando {done}/{total}: {name}",
   "fileUploadDone": "Enviado a la computadora: {names}",
-  "fileUploadFailed": "No se pudo enviar a la computadora"
+  "fileUploadFailed": "No se pudo enviar a la computadora",
+  "@fileUploadProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@fileUploadDone": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  }
 }

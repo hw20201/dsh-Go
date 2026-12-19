@@ -5490,22 +5490,7 @@ class L10nEs extends L10n {
 
   @override
   String botsYearMonth(int year, String month) {
-    String _temp0 = intl.Intl.selectLogic(month, {
-      '1': 'ene',
-      '2': 'feb',
-      '3': 'mar',
-      '4': 'abr',
-      '5': 'may',
-      '6': 'jun',
-      '7': 'jul',
-      '8': 'ago',
-      '9': 'sep',
-      '10': 'oct',
-      '11': 'nov',
-      '12': 'dic',
-      'other': '$month',
-    });
-    return '$_temp0 $year';
+    return '$year年$month月';
   }
 
   @override
@@ -6124,6 +6109,23 @@ class L10nEs extends L10n {
   String get botsTeamModeUnsupported => 'Esta conexión aún no admite cambiar el modo equipo';
 
   @override
+  String get botsBotPermissionHint => '应用于此 Bot 的对话和后续分段；已单独设置权限的群聊保留群设置。';
+
+  @override
+  String get botsRoomPermissionHint => '应用于本群全部成员及后续分段；私聊仍使用各 Bot 自己的权限。';
+
+  @override
+  String get botsPermissionInherit => '跟随每位 Bot 的权限';
+
+  @override
+  String botsAttachmentTooLarge(String name) {
+    return '$name 超出 DS Bot 单个附件 16 MB 的上限。';
+  }
+
+  @override
+  String get botsAttachmentBatchLimit => 'DS Bot 每条消息的附件总大小不能超过 32 MB。';
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -6492,6 +6494,12 @@ class L10nEs extends L10n {
 
   @override
   String get diagnosticsForAiFailed => 'No se pudo escribir: el entorno local aún no está instalado';
+
+  @override
+  String get catalogHostsWorkspaces => '主机与工作区';
+
+  @override
+  String get catalogExtensionsSection => '插件与扩展';
 
   @override
   String get chatBackgroundTaskNotice => 'Aviso de tarea en segundo plano';
@@ -8382,22 +8390,7 @@ class L10nEs extends L10n {
 
   @override
   String commonMonthDay(String month, int day) {
-    String _temp0 = intl.Intl.selectLogic(month, {
-      '1': 'ene',
-      '2': 'feb',
-      '3': 'mar',
-      '4': 'abr',
-      '5': 'may',
-      '6': 'jun',
-      '7': 'jul',
-      '8': 'ago',
-      '9': 'sep',
-      '10': 'oct',
-      '11': 'nov',
-      '12': 'dic',
-      'other': '$month',
-    });
-    return '$day $_temp0';
+    return '$month月$day日';
   }
 
   @override
@@ -12827,36 +12820,40 @@ class L10nEs extends L10n {
   String get engineProviderHeaderLocked => 'Gestionado por el motor; se conserva la configuración existente';
 
   @override
-  String get engineProviderUserAgentChecking => '正在读取主机的 UA 支持情况…';
+  String get engineProviderUserAgentChecking => 'Checking Host UA support…';
 
   @override
-  String get engineProviderUserAgentSupported => '当前主机支持按渠道设置 User-Agent；保存后会核对主机生效值。';
+  String get engineProviderUserAgentSupported =>
+      'This Host supports per-provider User-Agent. Its effective value will be checked after saving.';
 
   @override
-  String get engineProviderUserAgentUnsupported => '这台主机不支持按渠道设置 User-Agent。请安装匹配的主机 UA 扩展后重试；其他请求头仍可编辑。';
+  String get engineProviderUserAgentUnsupported =>
+      'This Host does not support per-provider User-Agent. Install the matching Host UA extension and retry. Other headers remain editable.';
 
   @override
-  String get engineProviderUserAgentReadFailed => '无法读取这台主机的 UA 支持情况，请重试。';
+  String get engineProviderUserAgentReadFailed => 'Could not read UA support from this Host. Please retry.';
 
   @override
-  String get engineProviderUserAgentDefault => '使用主机默认 UA';
+  String get engineProviderUserAgentDefault => 'Using the Host default UA';
 
   @override
-  String get engineProviderUserAgentCustom => '使用渠道自定义 UA';
+  String get engineProviderUserAgentCustom => 'Using this provider’s custom UA';
 
   @override
-  String get engineProviderUserAgentEmpty => '（空值）';
+  String get engineProviderUserAgentEmpty => '(empty)';
 
   @override
   String engineProviderUserAgentEffective(String value) {
-    return '主机生效 UA：$value';
+    return 'Effective Host UA: $value';
   }
 
   @override
-  String get engineProviderUserAgentMismatch => '渠道已保存，但主机生效 UA 与填写值不同，请在渠道详情刷新后检查。';
+  String get engineProviderUserAgentMismatch =>
+      'The provider was saved, but the effective Host UA differs from your input. Refresh the provider details and check again.';
 
   @override
-  String get engineProviderUserAgentSavedReadFailed => '渠道已保存，但未能读取主机生效 UA。请在渠道详情重试。';
+  String get engineProviderUserAgentSavedReadFailed =>
+      'The provider was saved, but its effective Host UA could not be read. Retry from the provider details.';
 
   @override
   String get engineProviderHeaderDuplicate => 'Nombre de encabezado duplicado (sin distinguir mayúsculas)';
@@ -13381,7 +13378,7 @@ class L10nEs extends L10n {
   String get engineModelThinking => 'Razonamiento';
 
   @override
-  String get engineModelThinkingMode => '思考协议';
+  String get engineModelThinkingMode => 'Thinking protocol';
 
   @override
   String get engineModelThinkingModeDsh => 'DSH';
@@ -13390,19 +13387,21 @@ class L10nEs extends L10n {
   String get engineModelThinkingModeCodex => 'Codex';
 
   @override
-  String get engineModelThinkingModeAdaptive => '自适应';
+  String get engineModelThinkingModeAdaptive => 'Adaptive';
 
   @override
-  String get engineModelThinkingModeHintDsh => '沿用渠道与内置目录的默认写法。';
+  String get engineModelThinkingModeHintDsh => 'Use the provider and built-in catalog defaults.';
 
   @override
-  String get engineModelThinkingModeHintCodex => '像 Codex：档位变化作为对话中的思考更新发送，保留提示缓存。';
+  String get engineModelThinkingModeHintCodex =>
+      'Like Codex: level changes are sent as in-conversation thinking updates, keeping the prompt cache.';
 
   @override
-  String get engineModelThinkingModeHintAdaptive => '由模型自适应决定思考量；Claude 5.x 等要求这种写法。';
+  String get engineModelThinkingModeHintAdaptive =>
+      'The model decides how much to think; Claude 5.x and similar require this.';
 
   @override
-  String get engineModelThinkingModeUnsupported => '当前主机或渠道不支持这种写法，请改用 DSH。';
+  String get engineModelThinkingModeUnsupported => 'This host or provider does not support it; use DSH.';
 
   @override
   String get engineModelVision => 'Visión';
@@ -16562,22 +16561,7 @@ class L10nEs extends L10n {
 
   @override
   String hubPluginYearMonth(int year, String month) {
-    String _temp0 = intl.Intl.selectLogic(month, {
-      '1': 'ene',
-      '2': 'feb',
-      '3': 'mar',
-      '4': 'abr',
-      '5': 'may',
-      '6': 'jun',
-      '7': 'jul',
-      '8': 'ago',
-      '9': 'sep',
-      '10': 'oct',
-      '11': 'nov',
-      '12': 'dic',
-      'other': '$month',
-    });
-    return '$_temp0 $year';
+    return '$year年$month月';
   }
 
   @override
@@ -17108,6 +17092,18 @@ class L10nEs extends L10n {
 
   @override
   String get whaleIslandCardVerseSakuraLoft => 'El té medio frío,\nlas flores siguen cayendo.';
+
+  @override
+  String get hubGroupWork => '主机与工作能力';
+
+  @override
+  String get hubGroupPreferences => '界面与偏好';
+
+  @override
+  String get hubGroupMaintenance => '维护与帮助';
+
+  @override
+  String get hubBackgroundTitle => '后台连接';
 
   @override
   String get iosSaveToFiles => 'Guardar en Archivos';
@@ -18645,14 +18641,7 @@ class L10nEs extends L10n {
 
   @override
   String mcpImportAction(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Importar $count',
-      one: 'Importar 1',
-      zero: 'Importar',
-    );
-    return '$_temp0';
+    return '导入 $count 个';
   }
 
   @override
@@ -21450,14 +21439,14 @@ class L10nEs extends L10n {
   @override
   String phoneSelfCheckStepState(String state) {
     String _temp0 = intl.Intl.selectLogic(state, {
-      'not_run': 'Sin ejecutar / sin observación',
-      'running': 'En curso',
-      'pass': 'Aprobado (observado)',
-      'fail': 'Fallido',
-      'skipped': 'Omitido',
-      'unknown': 'Sin confirmar',
-      'cancelled': 'Cancelado',
-      'other': 'Sin confirmar',
+      'not_run': '未运行 / 无观察',
+      'running': '进行中',
+      'pass': '已观察通过',
+      'fail': '失败',
+      'skipped': '已跳过',
+      'unknown': '未确认',
+      'cancelled': '已取消',
+      'other': '未确认',
     });
     return '$_temp0';
   }
@@ -22730,6 +22719,35 @@ class L10nEs extends L10n {
 
   @override
   String get pluginConfigNameRalphTools => 'Herramientas Ralph';
+
+  @override
+  String get pluginPanelOpenSettings => 'Open settings panel';
+
+  @override
+  String get pluginPanelOpenSettingsSubtitle => 'Configure this plugin in the in-app web view';
+
+  @override
+  String get pluginPanelRequiresRunning => 'Start the plugin to open its settings panel';
+
+  @override
+  String get pluginPanelNotConnected => 'Not connected to a host';
+
+  @override
+  String get pluginPanelLoadFailed => 'Couldn\'t load the plugin settings panel';
+
+  @override
+  String get pluginPanelAuthExpired => 'Host session expired. Reconnect and try again';
+
+  @override
+  String get pluginPanelFallbackTitle => 'This plugin uses a web settings panel';
+
+  @override
+  String get pluginPanelFallbackDesc =>
+      'Native config fields aren\'t available for this plugin. Open its web settings panel in the app instead.';
+
+  @override
+  String get pluginPanelUseWebForRelay =>
+      'Direct panel opening isn\'t supported over relay yet. Open DSH Web to configure this plugin';
 
   @override
   String get plugInputRequired => 'Completa este campo';
@@ -24292,6 +24310,29 @@ class L10nEs extends L10n {
   String get connectorsStateCredentials => 'Faltan credenciales';
 
   @override
+  String get pluginsManagerDiscover => '发现';
+
+  @override
+  String get pluginsManagerUpdates => '更新';
+
+  @override
+  String get pluginsManagerDisabled => '已停用';
+
+  @override
+  String get pluginsManagerProblems => '需处理';
+
+  @override
+  String get pluginsManagerUpToDate => '目录内暂无可用更新';
+
+  @override
+  String get pluginsManagerUpdatesScope => '根据 DSH Go 目录检查已安装的版本；未收录的插件可在详情中查看来源。';
+
+  @override
+  String pluginsManagerUpdateVersion(String version) {
+    return '查看更新 $version';
+  }
+
+  @override
   String get plugslotsSurfaceComposerTools => 'Herramientas del botón +';
 
   @override
@@ -24966,22 +25007,12 @@ class L10nEs extends L10n {
   String get remoteAttachOnly => 'Conectar';
 
   @override
-  String get remoteAgentsOnly => 'Agentes';
-
-  @override
   String get remoteManagedHelp =>
       'Inicia o reutiliza un DSH gestionado por la app; nunca reemplaza automáticamente una instancia activa que no se pueda reutilizar.';
 
   @override
   String get remoteAttachOnlyHelp =>
       'Solo reenvía a un puerto fijo en 127.0.0.1 remoto; nunca inicia, detiene ni reinicia DSH.';
-
-  @override
-  String get remoteAgentsOnlyHelp =>
-      'Omite DSH y usa solo el host de agentes remoto (Antigravity, Codex, Claude, Hive, etc.). Requiere Node 22+.';
-
-  @override
-  String get remoteAgentsOnlyConnected => 'Conectado por SSH (solo agentes)';
 
   @override
   String get remoteDshPort => 'Puerto DSH remoto';
@@ -25022,7 +25053,7 @@ class L10nEs extends L10n {
   String get remoteDshAttached => 'Conectado a una instancia DSH existente';
 
   @override
-  String get remoteConnectionSettings => 'Ajustes de conexión';
+  String get remoteStartupSection => 'On launch';
 
   @override
   String get remoteAutoConnectOnStartup => 'Conectar al último host usado';
@@ -25197,6 +25228,12 @@ class L10nEs extends L10n {
 
   @override
   String get remoteErrDshSignIn => 'No se pudo iniciar sesión en el DSH remoto';
+
+  @override
+  String get remoteErrDirectTokenMissing => 'Enter the login token first';
+
+  @override
+  String get remoteErrDirectUnreachable => 'Can’t reach the direct server';
 
   @override
   String get remoteErrDshTunnel => 'No se pudo conectar a DSH mediante el túnel';
@@ -25447,13 +25484,7 @@ class L10nEs extends L10n {
 
   @override
   String remoteForumNotificationsUnread(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Notificaciones, $count sin leer',
-      one: 'Notificaciones, 1 sin leer',
-    );
-    return '$_temp0';
+    return '通知，$count 条未读';
   }
 
   @override
@@ -25867,6 +25898,51 @@ class L10nEs extends L10n {
   String get remoteSshDirect => 'Sin servidor de terceros';
 
   @override
+  String get remoteDirectHosts => 'Direct';
+
+  @override
+  String get remoteDirectHostsIntro => 'Connect straight to the server (like DSH Mobile), no SSH and no relay';
+
+  @override
+  String get remoteDirectAdd => 'Add a direct host';
+
+  @override
+  String get remoteDirectEdit => 'Edit direct host';
+
+  @override
+  String get remoteDirectName => 'Name';
+
+  @override
+  String get remoteDirectServerUrl => 'Server address';
+
+  @override
+  String get remoteDirectServerUrlHint => 'e.g. https://example.com/dsh/';
+
+  @override
+  String get remoteDirectToken => 'Login token';
+
+  @override
+  String get remoteDirectTokenHint => 'The ?token= the server prints on start';
+
+  @override
+  String get remoteDirectBasicAuth => 'HTTP Basic Auth (optional)';
+
+  @override
+  String get remoteDirectBasicAuthHint => 'Fill in when the server sits behind nginx auth';
+
+  @override
+  String get remoteDirectBasicAuthUser => 'Username';
+
+  @override
+  String get remoteDirectBasicAuthPassword => 'Password';
+
+  @override
+  String get remoteDirectBadUrl => 'Enter a server address starting with http(s)';
+
+  @override
+  String get remoteOtherMethods => 'Other methods';
+
+  @override
   String get remoteWebConsole => 'Consola remota web';
 
   @override
@@ -25924,11 +26000,6 @@ class L10nEs extends L10n {
 
   @override
   String get remoteSwitchWarning => 'Solo se conecta a un host a la vez; cambiar desconectará el anterior.';
-
-  @override
-  String remoteHostOfflineHint(String name) {
-    return '\"$name\" está sin conexión. Inicia DSH en ese equipo e inténtalo de nuevo.';
-  }
 
   @override
   String get remoteRefreshHosts => 'Actualizar hosts';
@@ -26063,18 +26134,6 @@ class L10nEs extends L10n {
 
   @override
   String get remotePrivateKey => 'Clave privada';
-
-  @override
-  String get remotePrivateKeySavedKeep => 'Clave privada guardada (déjala vacía para conservarla)';
-
-  @override
-  String get remotePasswordSavedKeep => 'Contraseña guardada (déjala vacía para conservarla)';
-
-  @override
-  String get remotePassphraseSavedKeep => 'Frase de paso guardada (déjala vacía para conservarla)';
-
-  @override
-  String get remoteAttachTokenSavedKeep => 'Token de acceso guardado (déjalo vacío para conservarlo)';
 
   @override
   String get remoteShow => 'Mostrar';
@@ -26410,62 +26469,17 @@ class L10nEs extends L10n {
 
   @override
   String remoteForumYearDate(int year, String month, int day) {
-    String _temp0 = intl.Intl.selectLogic(month, {
-      '1': 'ene',
-      '2': 'feb',
-      '3': 'mar',
-      '4': 'abr',
-      '5': 'may',
-      '6': 'jun',
-      '7': 'jul',
-      '8': 'ago',
-      '9': 'sep',
-      '10': 'oct',
-      '11': 'nov',
-      '12': 'dic',
-      'other': '$month',
-    });
-    return '$day $_temp0 $year';
+    return '$year年$month月$day日';
   }
 
   @override
   String remoteHostedMonthDate(String month, int day) {
-    String _temp0 = intl.Intl.selectLogic(month, {
-      '1': 'ene',
-      '2': 'feb',
-      '3': 'mar',
-      '4': 'abr',
-      '5': 'may',
-      '6': 'jun',
-      '7': 'jul',
-      '8': 'ago',
-      '9': 'sep',
-      '10': 'oct',
-      '11': 'nov',
-      '12': 'dic',
-      'other': '$month',
-    });
-    return '$day $_temp0';
+    return '$month 月 $day 日';
   }
 
   @override
   String remoteHostedYearDate(int year, String month, int day) {
-    String _temp0 = intl.Intl.selectLogic(month, {
-      '1': 'ene',
-      '2': 'feb',
-      '3': 'mar',
-      '4': 'abr',
-      '5': 'may',
-      '6': 'jun',
-      '7': 'jul',
-      '8': 'ago',
-      '9': 'sep',
-      '10': 'oct',
-      '11': 'nov',
-      '12': 'dic',
-      'other': '$month',
-    });
-    return '$day $_temp0 $year';
+    return '$year 年 $month 月 $day 日';
   }
 
   @override
@@ -26622,6 +26636,9 @@ class L10nEs extends L10n {
   String get remoteNetworkIceProtocol => 'Protocolo ICE';
 
   @override
+  String get remoteTransferSettings => 'Remote transfer';
+
+  @override
   String get remoteCompactHistory => 'Historial compacto';
 
   @override
@@ -26635,6 +26652,24 @@ class L10nEs extends L10n {
   @override
   String get searchKwRemoteCompactHistory =>
       'compacto ligero historial herramientas transferencia datos ancho de banda remoto';
+
+  @override
+  String get remoteAgentsOnly => 'Agentes';
+
+  @override
+  String get remoteAgentsOnlyHelp =>
+      'Omite DSH y usa solo el host de agentes remoto (Antigravity, Codex, Claude, Hive, etc.). Requiere Node 22+.';
+
+  @override
+  String get remoteAgentsOnlyConnected => 'Conectado por SSH (solo agentes)';
+
+  @override
+  String get remoteConnectionSettings => 'Ajustes de conexión';
+
+  @override
+  String remoteHostOfflineHint(String name) {
+    return '\"$name\" está sin conexión. Inicia DSH en ese equipo e inténtalo de nuevo.';
+  }
 
   @override
   String get devicesTitle => 'Dispositivos conectados';
@@ -26956,6 +26991,18 @@ class L10nEs extends L10n {
 
   @override
   String get execHostErrUnavailable => 'No se puede conectar con este equipo';
+
+  @override
+  String get remotePrivateKeySavedKeep => 'Clave privada guardada (déjala vacía para conservarla)';
+
+  @override
+  String get remotePasswordSavedKeep => 'Contraseña guardada (déjala vacía para conservarla)';
+
+  @override
+  String get remotePassphraseSavedKeep => 'Frase de paso guardada (déjala vacía para conservarla)';
+
+  @override
+  String get remoteAttachTokenSavedKeep => 'Token de acceso guardado (déjalo vacío para conservarlo)';
 
   @override
   String get remotePairEntry => 'Emparejar equipo con QR';
@@ -27751,6 +27798,15 @@ class L10nEs extends L10n {
   @override
   String get searchKwAgentChannels =>
       'canal personalizado,canal de terceros,retransmisor,agregador,clave API,inicio de sesión oficial,OAuth,puerta de enlace local,cambiar canal';
+
+  @override
+  String get searchSuggestRemote => '远程主机';
+
+  @override
+  String get searchSuggestWorkspaces => '工作区';
+
+  @override
+  String get searchSuggestTeam => '智能体团队';
 
   @override
   String get selfUpdateTransport => 'Vía de instalación';
@@ -30575,17 +30631,6 @@ class L10nEs extends L10n {
   String get stateChatForkUnavailable => 'No se puede ramificar aquí';
 
   @override
-  String get stateChatPresetBroken => 'Un plugin de este preajuste no se cargó';
-
-  @override
-  String get stateChatPresetMissing => 'No se encuentra este preajuste';
-
-  @override
-  String stateChatPresetGone(String preset) {
-    return 'El preajuste \"$preset\" no está disponible. El plugin que lo proporciona pudo haberse eliminado o ser incompatible con esta versión del motor';
-  }
-
-  @override
   String get stateChatImagesTooLarge => 'Las imágenes son demasiado grandes. Envía menos a la vez.';
 
   @override
@@ -30882,6 +30927,12 @@ class L10nEs extends L10n {
 
   @override
   String get stateSshHost => 'Host SSH';
+
+  @override
+  String get stateDirectHost => 'Direct host';
+
+  @override
+  String get stateDirect => 'Direct';
 
   @override
   String get stateHostBrowserFailed =>
@@ -31589,6 +31640,17 @@ class L10nEs extends L10n {
 
   @override
   String get statePasteFailed => 'No se pudo leer el portapapeles. Inténtalo de nuevo o escríbelo.';
+
+  @override
+  String get stateChatPresetBroken => 'Un plugin de este preajuste no se cargó';
+
+  @override
+  String get stateChatPresetMissing => 'No se encuentra este preajuste';
+
+  @override
+  String stateChatPresetGone(String preset) {
+    return 'El preajuste \"$preset\" no está disponible. El plugin que lo proporciona pudo haberse eliminado o ser incompatible con esta versión del motor';
+  }
 
   @override
   String get systemActionsTitle => 'Acciones del sistema';
@@ -37112,6 +37174,9 @@ class L10nEs extends L10n {
   String get viewNewChatPresetTitle => 'Preajuste para este chat';
 
   @override
+  String get viewNewChatManagePresets => 'Manage presets';
+
+  @override
   String get viewNewChatPermissionTitle => 'Permisos para este chat';
 
   @override
@@ -37681,35 +37746,20 @@ class L10nEs extends L10n {
   @override
   String viewScheduleWeekdayName(String day) {
     String _temp0 = intl.Intl.selectLogic(day, {
-      '1': 'Lun',
-      '2': 'Mar',
-      '3': 'Mié',
-      '4': 'Jue',
-      '5': 'Vie',
-      '6': 'Sáb',
-      'other': 'Dom',
+      '1': '一',
+      '2': '二',
+      '3': '三',
+      '4': '四',
+      '5': '五',
+      '6': '六',
+      'other': '日',
     });
     return '$_temp0';
   }
 
   @override
   String viewReplayDate(String month, int day) {
-    String _temp0 = intl.Intl.selectLogic(month, {
-      '1': 'ene',
-      '2': 'feb',
-      '3': 'mar',
-      '4': 'abr',
-      '5': 'may',
-      '6': 'jun',
-      '7': 'jul',
-      '8': 'ago',
-      '9': 'sep',
-      '10': 'oct',
-      '11': 'nov',
-      '12': 'dic',
-      'other': '$month',
-    });
-    return '$day $_temp0';
+    return '$month 月 $day 日';
   }
 
   @override
@@ -38734,7 +38784,7 @@ class L10nEs extends L10n {
 
   @override
   String talkHeatTurnsUnit(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'turnos', one: 'turno');
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '轮');
     return '$_temp0';
   }
 
@@ -39027,6 +39077,63 @@ class L10nEs extends L10n {
 
   @override
   String get voiceCloudModelHelper => 'Por ejemplo: whisper-1 o FunAudioLLM/SenseVoiceSmall';
+
+  @override
+  String get voiceCloudBaseLabel => '接口地址';
+
+  @override
+  String get voiceCloudModelLabel => '识别模型';
+
+  @override
+  String get voiceLiveSection => '输入实时预览';
+
+  @override
+  String get voiceLiveName => '流式识别模型';
+
+  @override
+  String get voiceLiveSystemName => '系统流式识别';
+
+  @override
+  String get voiceLiveSystemReadyNote => '由系统提供，语音输入时显示识别中的文字，无需下载模型';
+
+  @override
+  String get voiceLiveSystemBusy => '使用中';
+
+  @override
+  String get voiceLiveSystemBusyNote => '语音输入或另一项识别正在使用，用完后点重试';
+
+  @override
+  String voiceLiveSystemFailedNote(String reason) {
+    return '这台设备暂时无法使用系统识别：$reason';
+  }
+
+  @override
+  String get voiceLiveSystemFooter => '输入预览由系统在本机识别。最终转写仍使用上方所选方式，选择云端时会上传录音。';
+
+  @override
+  String voiceLiveAbsentNote(String mb) {
+    return '下载约 $mb，在手机上边说边显示文字';
+  }
+
+  @override
+  String voiceLiveReadyNote(String mb) {
+    return '已占用 $mb，语音输入时自动使用';
+  }
+
+  @override
+  String get voiceLiveBlocked => '已停用';
+
+  @override
+  String get voiceLiveBlockedNote => '流式识别运行异常，输入预览已停用，不影响最终转写。可删除后重新下载。';
+
+  @override
+  String get voiceLiveFooter => '输入预览在手机上运行。最终转写仍使用上方所选方式，选择云端时会上传录音。';
+
+  @override
+  String get voiceLiveDeleteTitle => '删除流式识别模型？';
+
+  @override
+  String get voiceLiveDeleteBody => '删除后语音输入不再显示实时预览，最终转写仍可使用，随时可以重新下载。';
 
   @override
   String get voiceScribeReadFailed => 'No se pudo leer la configuración de voz. Inténtalo de nuevo.';
@@ -40556,31 +40663,4 @@ class L10nEs extends L10n {
   @override
   String get workspaceRecoveryFailed =>
       'La operación no finalizó. Revisa el estado del motor y los registros; esta página muestra el modo activo.';
-
-  @override
-  String get pluginPanelOpenSettings => '打开设置面板';
-
-  @override
-  String get pluginPanelOpenSettingsSubtitle => '在应用内网页视图中配置此插件';
-
-  @override
-  String get pluginPanelRequiresRunning => '插件运行后才能打开设置面板';
-
-  @override
-  String get pluginPanelNotConnected => '当前未连接到主机';
-
-  @override
-  String get pluginPanelLoadFailed => '无法加载插件设置面板';
-
-  @override
-  String get pluginPanelAuthExpired => '主机登录状态已失效，请重新连接后重试';
-
-  @override
-  String get pluginPanelFallbackTitle => '此插件使用网页设置面板';
-
-  @override
-  String get pluginPanelFallbackDesc => '当前插件未提供原生配置表单，可在应用内直接打开其网页设置面板。';
-
-  @override
-  String get pluginPanelUseWebForRelay => '远程中继连接暂不支持直开面板，请从「网页版」进入插件设置';
 }

@@ -22,5 +22,48 @@
   "talkHeatMore": "多",
   "talkHeatBest": "最多の日は{count}ターン話しました",
   "talkHeatEmpty": "1ターンチャットすると、今日のマスが灯ります",
-  "talkHeatFilling": "過去のチャットを読み込んでいます…"
+  "talkHeatFilling": "過去のチャットを読み込んでいます…",
+  "@visitDaysUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@visitDayCame": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@visitTopLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@visitStarsLine": {
+    "placeholders": {
+      "stars": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@talkHeatTurnsUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@talkHeatBest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

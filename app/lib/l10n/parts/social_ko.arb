@@ -137,5 +137,194 @@
   "porchHostCap": "하루 최대 직접 맞이 횟수",
   "porchHostCapNote": "횟수를 넘긴 손님도 여전히 놀러 올 수 있어요. 이 경우 상대방 컴패니언 쪽에서 자체 할당량으로 방문을 마무리해요.",
   "porchShareMemories": "놀러 갔을 때 함께한 일상 이야기하기",
-  "porchShareMemoriesHint": "개인정보는 빼고 최근의 소소한 일 하나를 꺼내 이야기해요"
+  "porchShareMemoriesHint": "개인정보는 빼고 최근의 소소한 일 하나를 꺼내 이야기해요",
+  "@porchPulse": {
+    "placeholders": {
+      "online": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "today": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@porchCardOwnerLine": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchStampSerial": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchInboxAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@porchPostcardCame": {
+    "placeholders": {
+      "fish": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchPostcardWent": {
+    "placeholders": {
+      "fish": {
+        "type": "String"
+      },
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchPostcardVisitedHome": {
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchPostcardVisitedYou": {
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchPostcardTranscript": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@porchNeighborOwner": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchNeighborSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchNeighborLastVisit": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchNeighborRemoveBody": {
+    "placeholders": {
+      "fish": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchVisitTo": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      },
+      "fish": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchAwayStatus": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchPairArrived": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchNeighborSearchEmpty": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchPairExpiry": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@porchPairDone": {
+    "placeholders": {
+      "fish": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchPaceEveryDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@porchPaceCapTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@porchPairWaiting": {
+    "placeholders": {
+      "fish": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchVisitWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchVisitThinking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchVisitJournal": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -154,5 +154,54 @@
   "agentLimitsIdleMinutes": "{minutes, plural, one{1 minute} other{{minutes} minutes}}",
   "agentLimitsMax": "Running together, at most",
   "agentLimitsNote": "Only a session that is idle and not open anywhere is ended; one that is working or waiting for you is not.",
-  "agentLimitsFailed": "Couldn't change it: {detail}"
+  "agentLimitsFailed": "Couldn't change it: {detail}",
+  "@agentsReady": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentsInstallHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentLiveEndAllTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentLiveEndFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentLiveIdleFor": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentLimitsIdleMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentLimitsFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  }
 }

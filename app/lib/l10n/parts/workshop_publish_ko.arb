@@ -120,5 +120,26 @@
   "workshopPublishLetGoConfirm": "기록 지우기",
   "workshopPublishLetGoDone": "이 기기의 기록을 지웠어요",
   "workshopPublishLetGoStale": "기록이 방금 변경됐어요. 한 번 더 눌러 다시 확인해 주세요.",
-  "workshopPublishLetGoUnsupported": "이 버전에서는 여기에서 기록을 지울 수 없어요."
+  "workshopPublishLetGoUnsupported": "이 버전에서는 여기에서 기록을 지울 수 없어요.",
+  "@workshopPublishReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopPublishLetGoAccount": {
+    "placeholders": {
+      "worker": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopPublishLetGoAll": {
+    "placeholders": {
+      "worker": {
+        "type": "String"
+      }
+    }
+  }
 }

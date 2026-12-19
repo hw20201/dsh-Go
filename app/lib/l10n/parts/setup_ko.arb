@@ -9,5 +9,19 @@
   "setupCapsuleFailed": "설치 실패",
   "setupWaitingBody": "준비가 끝나면 자동으로 이동해요",
   "setupNotifyWhenDone": "완료되면 알려드릴게요",
-  "setupAwaitSignIn": "준비되면 DeepSeek 로그인 화면이 자동으로 열려요"
+  "setupAwaitSignIn": "준비되면 DeepSeek 로그인 화면이 자동으로 열려요",
+  "@setupCapsuleProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@setupCapsuleProgressSemantics": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

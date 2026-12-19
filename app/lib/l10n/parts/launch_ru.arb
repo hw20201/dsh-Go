@@ -39,5 +39,12 @@
   "iconShortcutUnsupported": "Этот главный экран не поддерживает ярлыки",
   "iconShortcutFailed": "Не удалось добавить. Повторите позже.",
   "searchKwLaunchScreen": "заставка,экран запуска,анимация запуска,приветственный экран,звук запуска,видео запуска",
-  "searchKwIconShortcut": "ярлык,своя иконка,значок на главном экране,картинка ярлыка"
+  "searchKwIconShortcut": "ярлык,своя иконка,значок на главном экране,картинка ярлыка",
+  "@launchChangedSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

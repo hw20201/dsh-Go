@@ -21,5 +21,6 @@
   "phonePrivilegedGrantSuiPermission": "先に Sui を許可してから権限を付与",
   "phonePrivilegedSuggested": "推奨",
   "phonePrivilegedRootRiskTitle": "DSH Go に root 権限を付与しますか？",
-  "phonePrivilegedRootRiskBody": "Magisk・KernelSU・APatch の承認ダイアログが表示されます。許可すると、DSH Go はバックグラウンドサービスを root 権限で実行します。\n\n「root チャンネルを維持」をオンにしている場合のみ、切断や再起動後に自動で再申請します。"
+  "phonePrivilegedRootRiskBody": "Magisk・KernelSU・APatch の承認ダイアログが表示されます。許可すると、DSH Go はバックグラウンドサービスを root 権限で実行します。\n\n「root チャンネルを維持」をオンにしている場合のみ、切断や再起動後に自動で再申請します。",
+  "@@locale": "ja"
 }

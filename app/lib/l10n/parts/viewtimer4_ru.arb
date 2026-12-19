@@ -5,5 +5,33 @@
   "viewTimerAlarmSeconds": "{count, plural, one{{count} секунда} few{{count} секунды} many{{count} секунд} other{{count} секунды}}",
   "viewTimerAlarmChannel": "Таймеры",
   "viewTimerAlarmOff": "Уведомления отключены — таймер не сможет оповестить о завершении, пока DSH Go в фоне",
-  "viewTimerAlarmSettings": "Включить"
+  "viewTimerAlarmSettings": "Включить",
+  "@viewTimerAlarmText": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewTimerAlarmHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewTimerAlarmMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewTimerAlarmSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

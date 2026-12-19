@@ -20,5 +20,36 @@
   "shellDeleteInventoryChanged": "チャット一覧が更新されました。一覧を再読み込みして選び直してください。",
   "shellDeleteProtocolError": "削除が完了したか確認できません。一覧を更新して確認してください。",
   "shellDeleteNotAttempted": "まだ削除されていません。一覧を確認してから再試行してください。",
-  "shellDeleteFailed": "ホストから削除結果を確認できませんでした。一覧を更新してから判断してください。"
+  "shellDeleteFailed": "ホストから削除結果を確認できませんでした。一覧を更新してから判断してください。",
+  "@shellDeleteChatConfirmation": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@shellDeleteChatsConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@shellChatsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@shellDeletePartial": {
+    "placeholders": {
+      "deleted": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  }
 }

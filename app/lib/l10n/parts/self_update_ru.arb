@@ -26,5 +26,29 @@
   "selfUpdateFailedMessage": "Ошибка установки. Проверьте системное сообщение и код ошибки, затем выберите способ установки и повторите.",
   "selfUpdateErrorCode": "Код ошибки: {code}",
   "selfUpdateEndWaiting": "Завершить ожидание",
-  "selfUpdateEndWaitingNote": "Нажимайте только после завершения работы системного установщика. Это сбросит статус ожидания, но не отменит установку и не запустит повтор; для новой установки потребуется подтверждение."
+  "selfUpdateEndWaitingNote": "Нажимайте только после завершения работы системного установщика. Это сбросит статус ожидания, но не отменит установку и не запустит повтор; для новой установки потребуется подтверждение.",
+  "@selfUpdateShizukuStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@selfUpdateVerifiedVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "@selfUpdateErrorCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

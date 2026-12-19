@@ -9,5 +9,19 @@
   "setupCapsuleFailed": "Error de instalación",
   "setupWaitingBody": "Continúa automáticamente al terminar",
   "setupNotifyWhenDone": "Te avisaremos cuando termine",
-  "setupAwaitSignIn": "El inicio de sesión de DeepSeek se abrirá al estar listo"
+  "setupAwaitSignIn": "El inicio de sesión de DeepSeek se abrirá al estar listo",
+  "@setupCapsuleProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@setupCapsuleProgressSemantics": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

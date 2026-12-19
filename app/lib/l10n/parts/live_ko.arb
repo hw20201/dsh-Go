@@ -55,5 +55,12 @@
   "liveIosSubtitle": "작업 중이거나 확인을 기다릴 때 다이내믹 아일랜드와 잠금 화면에 펫, 진행 상황, 경과 시간을 표시해요",
   "liveIosFooter": "iOS 16.2 이상이 필요해요(다이내믹 아일랜드 및 잠금 화면 지원, 잠금 화면에서는 제목 숨김). iOS 17 이상에서는 카드에서 바로 이번 턴을 중지할 수 있으며, 앱이 시스템에 의해 일시 정지되면 '업데이트 일시 중지'가 표시돼요.",
   "liveIosUnsupported": "iOS 16.2 이상이 필요해요",
-  "liveIosBlockedText": "'설정' → 'DSH Go'에서 '실시간 현황'을 켜 주세요"
+  "liveIosBlockedText": "'설정' → 'DSH Go'에서 '실시간 현황'을 켜 주세요",
+  "@liveRunsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

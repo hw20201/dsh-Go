@@ -9,5 +9,13 @@
   "phoneKeepWaitingPermission": "未許可です。許可すると自動で接続します",
   "phoneKeepWaitingNetwork": "Wi‑Fi 接続を待機中",
   "phoneKeepNotPaired": "未ペアリングです。先にワイヤレスデバッグのペアリングを完了してください",
-  "phoneKeepFailed": "再接続できませんでした。次にアプリを開くか操作を開始する際に再試行します"
+  "phoneKeepFailed": "再接続できませんでした。次にアプリを開くか操作を開始する際に再試行します",
+  "@@locale": "ja",
+  "@phoneKeepTitle": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  }
 }

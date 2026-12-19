@@ -5,5 +5,19 @@
   "nearbySetAsDefault": "По умолчанию для новых чатов",
   "nearbyManageModels": "Управление моделями",
   "nearbyPermissionPill": "Разрешения чата: {name}",
-  "nearbyChange": "Изменить"
+  "nearbyChange": "Изменить",
+  "@nearbyNewChatDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@nearbyPermissionPill": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

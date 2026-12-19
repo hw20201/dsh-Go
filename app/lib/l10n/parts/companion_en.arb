@@ -1271,7 +1271,7 @@
     }
   },
   "companionNoticesQuiet": "No notifications lately",
-  "companionNoticesToday": "{received} came in today · she spoke up {said, plural, =1{once} other{{said} times}}",
+  "companionNoticesToday": "今天收到 {received} 条 · 她说了 {said} 次",
   "@companionNoticesToday": {
     "placeholders": {
       "received": {
@@ -1443,5 +1443,99 @@
   "companionBindSessionDone": "Switched back to that chat.",
   "companionBindSessionUnsupported": "This host engine is too old to rebind an existing chat. Update the host first.",
   "companionBindSessionInUse": "That chat is already bound to another companion.",
-  "companionBindSessionFailed": "Couldn’t bind that chat. Try again later."
+  "companionBindSessionFailed": "Couldn’t bind that chat. Try again later.",
+  "@companionInputHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionCreditAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionFailedBody": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionGreetFirst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionMemoryScope": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionVoicePreviewFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionRenamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionVoiceKeyWhere": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionCloneReady": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionCloneSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@companionFailedMocVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "latest": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionAdaptDoneNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionAdaptFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

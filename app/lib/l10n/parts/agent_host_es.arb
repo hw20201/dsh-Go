@@ -26,5 +26,33 @@
   "agentHostOldNode": "La computadora tiene Node.js {version}; se necesita la versión 22 o superior",
   "agentHostNoShell": "No se pueden ejecutar comandos en esta computadora",
   "agentHostFailed": "No se pudo ejecutar el servicio de agentes en la computadora",
-  "agentHostChangeFailed": "No se pudo cambiar: {reason}"
+  "agentHostChangeFailed": "No se pudo cambiar: {reason}",
+  "@agentHostRunning": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHostRolledBack": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHostOldNode": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHostChangeFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

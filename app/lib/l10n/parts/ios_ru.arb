@@ -125,5 +125,30 @@
   "iosPetPipErrorClosed": "Окно «Картинка в картинке» было закрыто",
   "iosPetPipErrorOther": "«Картинка в картинке» остановлена ({code})",
   "iosPetPipChoosePetHint": "Выберите в настройках питомца",
-  "iosPetPipReopen": "Снова подготовить «Картинку в картинке»"
+  "iosPetPipReopen": "Снова подготовить «Картинку в картинке»",
+  "@@locale": "ru",
+  "@iosPhoneLinkDownloading": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "@iosPhoneLinkErrorOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@iosPetPipErrorOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

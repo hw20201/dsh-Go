@@ -19,5 +19,33 @@
   "tavernScriptSourceGlobal": "Global",
   "tavernScriptSourcePreset": "Preajuste",
   "tavernScriptSourceCard": "Tarjeta",
-  "tavernChatScriptsSkipped": "{count, plural, one{1 script no se ejecutó} other{{count} scripts no se ejecutaron}}"
+  "tavernChatScriptsSkipped": "{count, plural, one{1 script no se ejecutó} other{{count} scripts no se ejecutaron}}",
+  "@tavernScriptsImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@tavernScriptCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@tavernScriptDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@tavernChatScriptsSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -28,5 +28,52 @@
   "plugInputDatePicker": "플러그인 날짜",
   "plugInputTimePicker": "플러그인 시간",
   "plugInputChoices": "플러그인 옵션",
-  "plugInputGestureRequired": "이 효과는 사용자가 직접 탭해야 실행돼요"
+  "plugInputGestureRequired": "이 효과는 사용자가 직접 탭해야 실행돼요",
+  "@plugInputBounds": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@plugInputLength": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@plugInputDecrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@plugInputIncrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@plugInputRating": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  }
 }

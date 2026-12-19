@@ -51,5 +51,40 @@
   "remotePairSwitchFailedTitle": "Сопряжено с {name}",
   "remotePairSwitchFailedBody": "Но не удалось сразу переключиться. Попробуйте ещё раз или выберите компьютер в «Удалённых хостах».",
   "remotePairDone": "Готово",
-  "remotePairErrPinSave": "Сопряжено, но не удалось сохранить отпечаток компьютера. Создайте новый QR-код и отсканируйте снова."
+  "remotePairErrPinSave": "Сопряжено, но не удалось сохранить отпечаток компьютера. Создайте новый QR-код и отсканируйте снова.",
+  "@remotePairCodeSemantics": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairWaiting": {
+    "placeholders": {
+      "countdown": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairConnecting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairOtherServerBody": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairSwitchFailedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

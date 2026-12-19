@@ -26,5 +26,33 @@
   "agentInstructionNew": "Aún no existe; se creará al guardar",
   "agentInstructionPlaceholder": "Notas para el agente, como pasos de compilación y convenciones",
   "agentInstructionLoadFailed": "No se pudo leer este archivo",
-  "agentInstructionSaveFailed": "No se pudo guardar: {error}"
+  "agentInstructionSaveFailed": "No se pudo guardar: {error}",
+  "@agentInventoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentInventoryNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentMcpTools": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentInstructionSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

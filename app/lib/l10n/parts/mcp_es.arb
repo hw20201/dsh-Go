@@ -58,7 +58,7 @@
   "mcpImportMissing": "No existe el archivo: {path}",
   "mcpImportUnreadable": "No se pudo leer este archivo: {path}",
   "mcpImportEmpty": "No contiene servidores MCP",
-  "mcpImportAction": "{count, plural, =0{Importar} one{Importar 1} other{Importar {count}}}",
+  "mcpImportAction": "导入 {count} 个",
   "mcpImportDone": "{count, plural, one{1 servidor importado} other{{count} servidores importados}}",
   "mcpImportDisabled": "Desactivado en su origen",
   "mcpImportProject": "Solo proyecto {project}",
@@ -123,5 +123,96 @@
   "mcpAdvancedHint": "Carga de herramientas, tiempos de espera y reconexión",
   "mcpAdvancedUnavailable": "No se pueden cambiar ahora: el servidor no está en ejecución o este host aún no lo admite.",
   "mcpAdvancedReadOnly": "En este host estos ajustes solo se pueden ver, no editar desde la app.",
-  "mcpReconnectOrder": "La primera espera no puede ser mayor que la espera máxima"
+  "mcpReconnectOrder": "La primera espera no puede ser mayor que la espera máxima",
+  "@mcpArg": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "@mcpDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpImportMissing": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpImportUnreadable": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpImportAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@mcpImportDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@mcpImportProject": {
+    "placeholders": {
+      "project": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpImportFailedItem": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpBlockedTransport": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpBlockedEnvironment": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpBlockedEntry": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpBlockedNameTaken": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "@connectorStillRemoving": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

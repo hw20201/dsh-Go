@@ -27,5 +27,57 @@
   "backupOnPhone": "Backups on this phone",
   "backupEmpty": "No backups yet. They live only on this phone and are removed if you uninstall the app.",
   "backupRestore": "Restore to current workspace",
-  "backupDeleteConfirm": "Delete this local backup and its restore records? The chat on your host stays safe."
+  "backupDeleteConfirm": "Delete this local backup and its restore records? The chat on your host stays safe.",
+  "@backupPartial": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@backupSavedCloseFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@backupRestoreConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "workspace": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupRestored": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupRestoredDetached": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  }
 }

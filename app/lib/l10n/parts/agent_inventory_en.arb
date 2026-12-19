@@ -26,5 +26,33 @@
   "agentInstructionNew": "Not there yet; saving creates it",
   "agentInstructionPlaceholder": "Notes for the agent, like how to build and the conventions",
   "agentInstructionLoadFailed": "Couldn't read this file",
-  "agentInstructionSaveFailed": "Couldn't save: {error}"
+  "agentInstructionSaveFailed": "Couldn't save: {error}",
+  "@agentInventoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentInventoryNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentMcpTools": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentInstructionSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

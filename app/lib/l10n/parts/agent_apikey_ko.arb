@@ -26,5 +26,40 @@
   "agentApiKeyModel": "모델 (선택)",
   "agentApiKeyModelHint": "비워 두면 제공업체의 기본 모델을 사용해요",
   "agentApiKeySaving": "저장하는 중…",
-  "agentApiKeySaveFailed": "저장하지 못했어요: {reason}"
+  "agentApiKeySaveFailed": "저장하지 못했어요: {reason}",
+  "@agentApiKeySwitched": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentApiKeySwitchFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentApiKeyRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentApiKeyReplaces": {
+    "placeholders": {
+      "tail": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentApiKeySaveFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -51,5 +51,40 @@
   "remotePairSwitchFailedTitle": "{name} とペアリングしました",
   "remotePairSwitchFailedBody": "まだ切り替えできていません。再試行するか、「リモートホスト」から手動で選択してください",
   "remotePairDone": "完了",
-  "remotePairErrPinSave": "ペアリングは完了しましたが、パソコンのフィンガープリントを保存できませんでした。パソコンで QR コードを再生成してもう一度スキャンしてください"
+  "remotePairErrPinSave": "ペアリングは完了しましたが、パソコンのフィンガープリントを保存できませんでした。パソコンで QR コードを再生成してもう一度スキャンしてください",
+  "@remotePairCodeSemantics": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairWaiting": {
+    "placeholders": {
+      "countdown": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairConnecting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairOtherServerBody": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairSwitchFailedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

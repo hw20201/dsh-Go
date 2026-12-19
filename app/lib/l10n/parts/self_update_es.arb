@@ -26,5 +26,29 @@
   "selfUpdateFailedMessage": "La instalación falló. Revisa el aviso del sistema y el código de error, y elige manualmente una vía para reintentar.",
   "selfUpdateErrorCode": "Código de error: {code}",
   "selfUpdateEndWaiting": "Finalizar esta espera",
-  "selfUpdateEndWaitingNote": "Finaliza la espera solo cuando el sistema ya haya terminado. Esto limpia el estado de espera sin cancelar la instalación del sistema ni reintentar automáticamente; reinstalar seguirá pidiendo confirmación."
+  "selfUpdateEndWaitingNote": "Finaliza la espera solo cuando el sistema ya haya terminado. Esto limpia el estado de espera sin cancelar la instalación del sistema ni reintentar automáticamente; reinstalar seguirá pidiendo confirmación.",
+  "@selfUpdateShizukuStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@selfUpdateVerifiedVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "@selfUpdateErrorCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

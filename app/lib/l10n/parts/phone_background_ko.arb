@@ -21,5 +21,6 @@
   "phonePrivilegedGrantSuiPermission": "먼저 Sui 권한을 허용한 뒤 부여",
   "phonePrivilegedSuggested": "추천",
   "phonePrivilegedRootRiskTitle": "DSH Go에 root 권한을 부여할까요?",
-  "phonePrivilegedRootRiskBody": "Magisk, KernelSU 또는 APatch에서 권한 요청 창이 표시돼요. 허용하면 DSH Go가 root 권한으로 백그라운드 서비스를 실행해요.\n\n'root 채널 유지'가 켜져 있을 때만 연결이 끊기거나 재부팅된 뒤 자동으로 권한을 다시 요청해요."
+  "phonePrivilegedRootRiskBody": "Magisk, KernelSU 또는 APatch에서 권한 요청 창이 표시돼요. 허용하면 DSH Go가 root 권한으로 백그라운드 서비스를 실행해요.\n\n'root 채널 유지'가 켜져 있을 때만 연결이 끊기거나 재부팅된 뒤 자동으로 권한을 다시 요청해요.",
+  "@@locale": "ko"
 }

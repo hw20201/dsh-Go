@@ -68,5 +68,72 @@
   "accessFinishFailed": "설정을 완료하지 못했어요",
   "accessVoiceDownload": "음성 모델(약 {size} MB)은 엔진이 준비되면 자동으로 다운로드돼요. 진행 상황은 '설정 › 일반 › 음성 입력'에서 볼 수 있어요",
   "accessPageTitle": "시스템 권한",
-  "accessPageSubtitle": "각 기능에 필요한 시스템 권한"
+  "accessPageSubtitle": "각 기능에 필요한 시스템 권한",
+  "@@locale": "ko",
+  "@accessVoiceModel": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "@accessStepCount": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@accessWhere": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "@accessVivoAutostartPath": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@accessXiaomiAutostartPath": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@accessVivoPopupPath": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@accessXiaomiPopupPath": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@accessSummaryLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@accessVoiceDownload": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -9,5 +9,19 @@
   "setupCapsuleFailed": "Install failed",
   "setupWaitingBody": "Continues on its own when ready",
   "setupNotifyWhenDone": "We’ll notify you when it’s done",
-  "setupAwaitSignIn": "DeepSeek sign-in opens when it’s ready"
+  "setupAwaitSignIn": "DeepSeek sign-in opens when it’s ready",
+  "@setupCapsuleProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@setupCapsuleProgressSemantics": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

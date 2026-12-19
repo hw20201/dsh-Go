@@ -170,7 +170,7 @@ class HostsController extends Notifier<HostsState> {
         final list = jsonDecode(raw);
         if (list is List) hosts = list.map(SshHostConfig.fromJson).whereType<SshHostConfig>().toList();
       }
-      final directRaw = prefs.getString(directPrefsKey);
+      final directRaw = (await SharedPreferences.getInstance()).getString(directPrefsKey);
       if (directRaw != null) {
         final list = jsonDecode(directRaw);
         if (list is List) direct = list.map(DirectHostConfig.fromJson).whereType<DirectHostConfig>().toList();
@@ -300,7 +300,7 @@ class HostsController extends Notifier<HostsState> {
   /// a stale credential next to a removed Basic Auth user).
   /// Returns the preferences write result.
   Future<bool> saveDirect(DirectHostConfig config, {DirectSecrets? secrets}) async {
-    await _loaded;
+    if (!await _waitForSnapshot()) return false;
     ref.read(readListCredentialEpochProvider.notifier).advance();
     if (secrets != null) await _writeDirectSecrets(config, secrets);
     final hosts = [...state.direct];
@@ -346,7 +346,7 @@ class HostsController extends Notifier<HostsState> {
 
   /// Removes the host and its secrets; switches back to 本机 if it was active.
   Future<void> removeDirect(String id) async {
-    await _loaded;
+    if (!await _waitForSnapshot()) return;
     await _persistDirect([...state.direct.where((h) => h.id != id)]);
     for (final key in [DirectSecrets.tokenKey(id), DirectSecrets.basicAuthPasswordKey(id)]) {
       try {

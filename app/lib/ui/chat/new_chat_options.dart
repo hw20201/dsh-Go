@@ -36,23 +36,6 @@ const _itemMaxWidth = 200.0;
 
 enum _PresetPickerAction { manage }
 
-enum _PresetPickerAction { manage }
-
-/// Presets a new chat can start with, in the Host's order.
-List<AgentPresetInfo> newChatPresets(List<AgentPresetInfo>? all) => [
-  for (final preset in all ?? const <AgentPresetInfo>[])
-    if (!hiddenNewChatPresets.contains(preset.id)) preset,
-];
-
-/// The Host's default preset among [presets] (the first when none is marked,
-/// or when the marked one is hidden from new chats).
-AgentPresetInfo? defaultPreset(List<AgentPresetInfo> presets) {
-  for (final preset in presets) {
-    if (preset.isDefault) return preset;
-  }
-  return presets.isEmpty ? null : presets.first;
-}
-
 /// The preset to apply to a new session for [picked] (null: the offered
 /// default), given the Host's whole list [all]. A pick the Host no longer
 /// offers falls back to the default, as its chip already shows. When the

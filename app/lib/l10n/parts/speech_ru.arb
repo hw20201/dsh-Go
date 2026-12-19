@@ -108,5 +108,33 @@
   "speechCallVisualRing": "Кольцо",
   "speechCallVisualMono": "Линия",
   "speechCallVisualGlass": "Сфера",
-  "speechInsecure": "URL сервиса не использует HTTPS — ключ не отправляется из соображений безопасности."
+  "speechInsecure": "URL сервиса не использует HTTPS — ключ не отправляется из соображений безопасности.",
+  "@speechCallCutNote": {
+    "placeholders": {
+      "heard": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechLiveSystemFailedNote": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechLiveAbsentNote": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechLiveReadyNote": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  }
 }

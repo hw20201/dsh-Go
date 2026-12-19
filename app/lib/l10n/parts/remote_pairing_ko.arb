@@ -51,5 +51,40 @@
   "remotePairSwitchFailedTitle": "'{name}' 페어링 완료",
   "remotePairSwitchFailedBody": "하지만 아직 전환하지 못했어요. 다시 시도하거나 '원격 호스트'에서 직접 선택하세요.",
   "remotePairDone": "완료",
-  "remotePairErrPinSave": "페어링은 완료되었지만 컴퓨터 지문을 저장하지 못했어요. 컴퓨터에서 QR 코드를 새로 생성해 다시 스캔하세요."
+  "remotePairErrPinSave": "페어링은 완료되었지만 컴퓨터 지문을 저장하지 못했어요. 컴퓨터에서 QR 코드를 새로 생성해 다시 스캔하세요.",
+  "@remotePairCodeSemantics": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairWaiting": {
+    "placeholders": {
+      "countdown": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairConnecting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairOtherServerBody": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairSwitchFailedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

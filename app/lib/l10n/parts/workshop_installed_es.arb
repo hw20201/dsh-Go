@@ -43,5 +43,19 @@
   "workshopInstalledRemovedLocalIssue": "Desinstalado, pero algunas secciones no se actualizaron; vuelve a abrir la app para sincronizarlas.",
   "workshopInstalledDismissFailure": "Entendido",
   "workshopInstalledShareSetup": "Compartir mi configuración",
-  "workshopInstalledShareSetupHint": "Comparte tus obras del Taller y plugins instalados en un solo código"
+  "workshopInstalledShareSetupHint": "Comparte tus obras del Taller y plugins instalados en un solo código",
+  "@workshopInstalledRemoveFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopInstalledRemoveTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

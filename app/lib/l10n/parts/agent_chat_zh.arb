@@ -27,11 +27,23 @@
   "agentMcpEnable": "启用",
   "agentMcpDisable": "停用",
   "agentMcpActionFailed": "没能完成：{reason}",
-  "@agentMcpActionFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "@agentMcpActionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "agentContextTools": "工具",
   "agentContextDetail": "看明细",
   "agentContextMore": "另外 {count} 项",
-  "@agentContextMore": {"placeholders": {"count": {"type": "int"}}},
+  "@agentContextMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "agentRunningHintQueue": "生成中 · 发送后排队",
   "agentRunningHintInterrupt": "生成中 · 发送会打断它",
   "agentRunningHintBusy": "生成中 · 长按发送可打断",
@@ -79,14 +91,32 @@
   "agentHandoffIntro": "选一个接手的 Agent。会先给你看要带过去的内容，你确认后才发出去。",
   "agentHandoffNone": "这台主机上还没有别的可用 Agent。",
   "agentHandoffTo": "交给 {name}",
-  "@agentHandoffTo": {"placeholders": {"name": {"type": "String"}}},
+  "@agentHandoffTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "agentHandoffPreview": "会作为第一条消息放进新对话的输入框，你可以改完再发。",
   "agentHandoffStart": "在 {name} 里开始",
-  "@agentHandoffStart": {"placeholders": {"name": {"type": "String"}}},
+  "@agentHandoffStart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "agentHandoffBack": "换一个",
   "agentHandoffFailed": "没取到这次会话的记录，稍后再试。",
   "agentHandoffLead": "我们之前在 {source} 里做到一半，请接着做。下面是那边会话里原样记下的内容：",
-  "@agentHandoffLead": {"placeholders": {"source": {"type": "String"}}},
+  "@agentHandoffLead": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "agentHandoffGoal": "目标：",
   "agentHandoffAsked": "我提过的要求：",
   "agentHandoffDone": "已完成：",
@@ -94,7 +124,13 @@
   "agentHandoffFiles": "改过的文件：",
   "agentHandoffChecks": "跑过的命令：",
   "agentHandoffExit": "退出码 {code}",
-  "@agentHandoffExit": {"placeholders": {"code": {"type": "int"}}},
+  "@agentHandoffExit": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
   "agentHandoffAsk": "先看看现在的状态，再告诉我你打算怎么继续。",
   "agentAlreadyAllowed": "已经在另一台设备上允许了",
   "agentAlreadyRefused": "已经在另一台设备上拒绝了"

@@ -125,5 +125,30 @@
   "iosPetPipErrorClosed": "화면 속 화면이 닫혔어요",
   "iosPetPipErrorOther": "화면 속 화면이 중지되었어요({code})",
   "iosPetPipChoosePetHint": "펫 설정에서 선택해 주세요",
-  "iosPetPipReopen": "화면 속 화면 다시 준비"
+  "iosPetPipReopen": "화면 속 화면 다시 준비",
+  "@@locale": "ko",
+  "@iosPhoneLinkDownloading": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "@iosPhoneLinkErrorOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@iosPetPipErrorOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

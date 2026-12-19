@@ -64,5 +64,22 @@
   "androidShellErrorInvalidResponse": "유효한 네이티브 상태를 받지 못했어요. 새로고침하거나 앱을 업데이트해 주세요.",
   "androidShellErrorStopped": "이번 실행이 종료되었거나 일시 중지되었어요. 다시 켠 뒤 시도하세요.",
   "androidShellErrorStopFailed": "중지 여부를 확인하지 못했어요. 상태를 새로고침하고 다시 중지를 시도하세요.",
-  "androidShellErrorUnknown": "작업 결과를 확인하지 못했어요. 먼저 결과를 확인하세요. 이미 전송된 명령은 자동으로 재시도하지 마세요."
+  "androidShellErrorUnknown": "작업 결과를 확인하지 못했어요. 먼저 결과를 확인하세요. 이미 전송된 명령은 자동으로 재시도하지 마세요.",
+  "@androidShellErrorCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@androidShellLimits": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      },
+      "bytes": {
+        "type": "int"
+      }
+    }
+  }
 }

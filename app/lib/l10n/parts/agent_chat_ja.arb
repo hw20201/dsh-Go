@@ -67,5 +67,71 @@
   "agentHandoffExit": "終了コード {code}",
   "agentHandoffAsk": "まず現在の状況を確認し、今後どう進めるか教えてください。",
   "agentAlreadyAllowed": "別の端末ですでに許可されています",
-  "agentAlreadyRefused": "別の端末ですでに拒否されています"
+  "agentAlreadyRefused": "別の端末ですでに拒否されています",
+  "@agentCompactedTokens": {
+    "placeholders": {
+      "before": {
+        "type": "int"
+      },
+      "after": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentMcpActionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentContextMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentLaneTools": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentLaneTokens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentHandoffTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHandoffStart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHandoffLead": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHandoffExit": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  }
 }

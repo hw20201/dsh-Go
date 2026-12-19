@@ -108,5 +108,33 @@
   "speechCallVisualRing": "リング",
   "speechCallVisualMono": "ライン",
   "speechCallVisualGlass": "オーブ",
-  "speechInsecure": "サービスURLがHTTPSではないため、漏えい防止のためキーを送信しません。"
+  "speechInsecure": "サービスURLがHTTPSではないため、漏えい防止のためキーを送信しません。",
+  "@speechCallCutNote": {
+    "placeholders": {
+      "heard": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechLiveSystemFailedNote": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechLiveAbsentNote": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechLiveReadyNote": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -16,5 +16,12 @@
   "slimStepSlimDetail": "안 쓰는 기능 숨기기",
   "slimPickTitle": "어떤 기능을 숨길까요?",
   "slimPickMessage": "선택한 기능은 데이터는 유지한 채 숨겨지며, 설정 › 인터페이스에서 언제든 다시 켤 수 있어요.",
-  "slimPickConfirm": "선택 항목 숨기기"
+  "slimPickConfirm": "선택 항목 숨기기",
+  "@slimInterfaceValue": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  }
 }

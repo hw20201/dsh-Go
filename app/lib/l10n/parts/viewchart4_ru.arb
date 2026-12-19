@@ -58,5 +58,289 @@
   "viewChartCountName": "Значения",
   "viewChartQuartiles": "Квартили",
   "viewChartWhiskers": "Усы",
-  "viewChartLongTasks": "{count, plural, one{{count} задача длиннее {years} лет; отображена как {years} лет} few{{count} задачи длиннее {years} лет; отображены как {years} лет} many{{count} задач длиннее {years} лет; отображены как {years} лет} other{{count} задачи длиннее {years} лет; отображена как {years} лет}}"
+  "viewChartLongTasks": "{count, plural, one{{count} задача длиннее {years} лет; отображена как {years} лет} few{{count} задачи длиннее {years} лет; отображены как {years} лет} many{{count} задач длиннее {years} лет; отображены как {years} лет} other{{count} задачи длиннее {years} лет; отображена как {years} лет}}",
+  "@viewChartDayCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartHoursText": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartDateRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartTaskSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartProgressSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartMilestoneSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "at": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartSummaryGantt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartStageSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartStepSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartTotalSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartOutliers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartSampleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartBoxSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      },
+      "q1": {
+        "type": "String"
+      },
+      "median": {
+        "type": "String"
+      },
+      "q3": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartMedianOf": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartCandleSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "close": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartSummaryCandles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "close": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartBadTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartTaskSwapped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartItemLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartFirstItems": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartNegativeStages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartBadBoxes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartBoxOrder": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartBoxValueLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartBadCandles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartCandleRange": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartLastCandles": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartQuartiles": {
+    "description": "Box plot readout: the name of the row giving Q1–Q3."
+  },
+  "@viewChartWhiskers": {
+    "description": "Box plot readout: the name of the row giving the whiskers' ends (min–max without outliers)."
+  },
+  "@viewChartLongTasks": {
+    "description": "Gantt chart diagnostic: tasks whose given duration in days is longer than the cap are drawn at the cap.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "years": {
+        "type": "int"
+      }
+    }
+  }
 }

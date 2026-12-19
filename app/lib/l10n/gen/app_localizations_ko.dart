@@ -5827,6 +5827,23 @@ class L10nKo extends L10n {
   String get botsTeamModeUnsupported => '이 연결에서는 아직 팀 모드를 전환할 수 없어요';
 
   @override
+  String get botsBotPermissionHint => '应用于此 Bot 的对话和后续分段；已单独设置权限的群聊保留群设置。';
+
+  @override
+  String get botsRoomPermissionHint => '应用于本群全部成员及后续分段；私聊仍使用各 Bot 自己的权限。';
+
+  @override
+  String get botsPermissionInherit => '跟随每位 Bot 的权限';
+
+  @override
+  String botsAttachmentTooLarge(String name) {
+    return '$name 超出 DS Bot 单个附件 16 MB 的上限。';
+  }
+
+  @override
+  String get botsAttachmentBatchLimit => 'DS Bot 每条消息的附件总大小不能超过 32 MB。';
+
+  @override
   String get brandXiaomi => '샤오미 / Redmi';
 
   @override
@@ -6194,6 +6211,12 @@ class L10nKo extends L10n {
 
   @override
   String get diagnosticsForAiFailed => '저장하지 못했어요: 로컬 런타임이 아직 설치되지 않았어요';
+
+  @override
+  String get catalogHostsWorkspaces => '主机与工作区';
+
+  @override
+  String get catalogExtensionsSection => '插件与扩展';
 
   @override
   String get chatBackgroundTaskNotice => '백그라운드 작업 알림';
@@ -12154,36 +12177,40 @@ class L10nKo extends L10n {
   String get engineProviderHeaderLocked => '엔진이 관리하는 항목이며 기존 설정이 유지돼요';
 
   @override
-  String get engineProviderUserAgentChecking => '正在读取主机的 UA 支持情况…';
+  String get engineProviderUserAgentChecking => 'Checking Host UA support…';
 
   @override
-  String get engineProviderUserAgentSupported => '当前主机支持按渠道设置 User-Agent；保存后会核对主机生效值。';
+  String get engineProviderUserAgentSupported =>
+      'This Host supports per-provider User-Agent. Its effective value will be checked after saving.';
 
   @override
-  String get engineProviderUserAgentUnsupported => '这台主机不支持按渠道设置 User-Agent。请安装匹配的主机 UA 扩展后重试；其他请求头仍可编辑。';
+  String get engineProviderUserAgentUnsupported =>
+      'This Host does not support per-provider User-Agent. Install the matching Host UA extension and retry. Other headers remain editable.';
 
   @override
-  String get engineProviderUserAgentReadFailed => '无法读取这台主机的 UA 支持情况，请重试。';
+  String get engineProviderUserAgentReadFailed => 'Could not read UA support from this Host. Please retry.';
 
   @override
-  String get engineProviderUserAgentDefault => '使用主机默认 UA';
+  String get engineProviderUserAgentDefault => 'Using the Host default UA';
 
   @override
-  String get engineProviderUserAgentCustom => '使用渠道自定义 UA';
+  String get engineProviderUserAgentCustom => 'Using this provider’s custom UA';
 
   @override
-  String get engineProviderUserAgentEmpty => '（空值）';
+  String get engineProviderUserAgentEmpty => '(empty)';
 
   @override
   String engineProviderUserAgentEffective(String value) {
-    return '主机生效 UA：$value';
+    return 'Effective Host UA: $value';
   }
 
   @override
-  String get engineProviderUserAgentMismatch => '渠道已保存，但主机生效 UA 与填写值不同，请在渠道详情刷新后检查。';
+  String get engineProviderUserAgentMismatch =>
+      'The provider was saved, but the effective Host UA differs from your input. Refresh the provider details and check again.';
 
   @override
-  String get engineProviderUserAgentSavedReadFailed => '渠道已保存，但未能读取主机生效 UA。请在渠道详情重试。';
+  String get engineProviderUserAgentSavedReadFailed =>
+      'The provider was saved, but its effective Host UA could not be read. Retry from the provider details.';
 
   @override
   String get engineProviderHeaderDuplicate => '요청 헤더 이름이 중복되었어요(대소문자 구분 없음)';
@@ -12670,7 +12697,7 @@ class L10nKo extends L10n {
   String get engineModelThinking => '추론';
 
   @override
-  String get engineModelThinkingMode => '思考协议';
+  String get engineModelThinkingMode => 'Thinking protocol';
 
   @override
   String get engineModelThinkingModeDsh => 'DSH';
@@ -12679,19 +12706,21 @@ class L10nKo extends L10n {
   String get engineModelThinkingModeCodex => 'Codex';
 
   @override
-  String get engineModelThinkingModeAdaptive => '自适应';
+  String get engineModelThinkingModeAdaptive => 'Adaptive';
 
   @override
-  String get engineModelThinkingModeHintDsh => '沿用渠道与内置目录的默认写法。';
+  String get engineModelThinkingModeHintDsh => 'Use the provider and built-in catalog defaults.';
 
   @override
-  String get engineModelThinkingModeHintCodex => '像 Codex：档位变化作为对话中的思考更新发送，保留提示缓存。';
+  String get engineModelThinkingModeHintCodex =>
+      'Like Codex: level changes are sent as in-conversation thinking updates, keeping the prompt cache.';
 
   @override
-  String get engineModelThinkingModeHintAdaptive => '由模型自适应决定思考量；Claude 5.x 等要求这种写法。';
+  String get engineModelThinkingModeHintAdaptive =>
+      'The model decides how much to think; Claude 5.x and similar require this.';
 
   @override
-  String get engineModelThinkingModeUnsupported => '当前主机或渠道不支持这种写法，请改用 DSH。';
+  String get engineModelThinkingModeUnsupported => 'This host or provider does not support it; use DSH.';
 
   @override
   String get engineModelVision => '이미지 인식';
@@ -16196,6 +16225,18 @@ class L10nKo extends L10n {
 
   @override
   String get whaleIslandCardVerseSakuraLoft => '차가 반쯤 식어 가는 동안에도\n꽃잎은 계속 흩날려요.';
+
+  @override
+  String get hubGroupWork => '主机与工作能力';
+
+  @override
+  String get hubGroupPreferences => '界面与偏好';
+
+  @override
+  String get hubGroupMaintenance => '维护与帮助';
+
+  @override
+  String get hubBackgroundTitle => '后台连接';
 
   @override
   String get iosSaveToFiles => '\'파일\'에 저장';
@@ -21532,6 +21573,35 @@ class L10nKo extends L10n {
   String get pluginConfigNameRalphTools => 'Ralph 도구';
 
   @override
+  String get pluginPanelOpenSettings => 'Open settings panel';
+
+  @override
+  String get pluginPanelOpenSettingsSubtitle => 'Configure this plugin in the in-app web view';
+
+  @override
+  String get pluginPanelRequiresRunning => 'Start the plugin to open its settings panel';
+
+  @override
+  String get pluginPanelNotConnected => 'Not connected to a host';
+
+  @override
+  String get pluginPanelLoadFailed => 'Couldn\'t load the plugin settings panel';
+
+  @override
+  String get pluginPanelAuthExpired => 'Host session expired. Reconnect and try again';
+
+  @override
+  String get pluginPanelFallbackTitle => 'This plugin uses a web settings panel';
+
+  @override
+  String get pluginPanelFallbackDesc =>
+      'Native config fields aren\'t available for this plugin. Open its web settings panel in the app instead.';
+
+  @override
+  String get pluginPanelUseWebForRelay =>
+      'Direct panel opening isn\'t supported over relay yet. Open DSH Web to configure this plugin';
+
+  @override
   String get plugInputRequired => '이 항목을 입력해 주세요';
 
   @override
@@ -23015,6 +23085,29 @@ class L10nKo extends L10n {
   String get connectorsStateCredentials => '자격 증명 누락';
 
   @override
+  String get pluginsManagerDiscover => '发现';
+
+  @override
+  String get pluginsManagerUpdates => '更新';
+
+  @override
+  String get pluginsManagerDisabled => '已停用';
+
+  @override
+  String get pluginsManagerProblems => '需处理';
+
+  @override
+  String get pluginsManagerUpToDate => '目录内暂无可用更新';
+
+  @override
+  String get pluginsManagerUpdatesScope => '根据 DSH Go 目录检查已安装的版本；未收录的插件可在详情中查看来源。';
+
+  @override
+  String pluginsManagerUpdateVersion(String version) {
+    return '查看更新 $version';
+  }
+
+  @override
   String get plugslotsSurfaceComposerTools => '플러스 패널 도구';
 
   @override
@@ -23667,19 +23760,10 @@ class L10nKo extends L10n {
   String get remoteAttachOnly => '연결만';
 
   @override
-  String get remoteAgentsOnly => 'Agent 전용';
-
-  @override
   String get remoteManagedHelp => '앱에서 관리하는 DSH를 자동으로 시작하거나 재사용해요. 재사용할 수 없는 기존 인스턴스는 자동으로 교체하지 않아요.';
 
   @override
   String get remoteAttachOnlyHelp => '원격 127.0.0.1의 지정 포트에만 포워딩하며, DSH를 시작·중지·재시작하지 않아요.';
-
-  @override
-  String get remoteAgentsOnlyHelp => 'DSH를 건너뛰고 원격 에이전트 호스트만 사용해요(Antigravity, Codex, Claude, Hive 등). Node 22+가 필요해요.';
-
-  @override
-  String get remoteAgentsOnlyConnected => 'SSH 연결됨(Agent 전용)';
 
   @override
   String get remoteDshPort => '원격 DSH 포트';
@@ -23718,7 +23802,7 @@ class L10nKo extends L10n {
   String get remoteDshAttached => '기존 DSH에 연결됨';
 
   @override
-  String get remoteConnectionSettings => '연결 설정';
+  String get remoteStartupSection => 'On launch';
 
   @override
   String get remoteAutoConnectOnStartup => '마지막으로 사용한 호스트에 연결';
@@ -23892,6 +23976,12 @@ class L10nKo extends L10n {
 
   @override
   String get remoteErrDshSignIn => '원격 DSH에 로그인하지 못했어요';
+
+  @override
+  String get remoteErrDirectTokenMissing => 'Enter the login token first';
+
+  @override
+  String get remoteErrDirectUnreachable => 'Can’t reach the direct server';
 
   @override
   String get remoteErrDshTunnel => '터널을 통해 DSH에 연결하지 못했어요';
@@ -24531,6 +24621,51 @@ class L10nKo extends L10n {
   String get remoteSshDirect => '타사 서버를 거치지 않아요';
 
   @override
+  String get remoteDirectHosts => 'Direct';
+
+  @override
+  String get remoteDirectHostsIntro => 'Connect straight to the server (like DSH Mobile), no SSH and no relay';
+
+  @override
+  String get remoteDirectAdd => 'Add a direct host';
+
+  @override
+  String get remoteDirectEdit => 'Edit direct host';
+
+  @override
+  String get remoteDirectName => 'Name';
+
+  @override
+  String get remoteDirectServerUrl => 'Server address';
+
+  @override
+  String get remoteDirectServerUrlHint => 'e.g. https://example.com/dsh/';
+
+  @override
+  String get remoteDirectToken => 'Login token';
+
+  @override
+  String get remoteDirectTokenHint => 'The ?token= the server prints on start';
+
+  @override
+  String get remoteDirectBasicAuth => 'HTTP Basic Auth (optional)';
+
+  @override
+  String get remoteDirectBasicAuthHint => 'Fill in when the server sits behind nginx auth';
+
+  @override
+  String get remoteDirectBasicAuthUser => 'Username';
+
+  @override
+  String get remoteDirectBasicAuthPassword => 'Password';
+
+  @override
+  String get remoteDirectBadUrl => 'Enter a server address starting with http(s)';
+
+  @override
+  String get remoteOtherMethods => 'Other methods';
+
+  @override
   String get remoteWebConsole => '웹 원격 콘솔';
 
   @override
@@ -24588,11 +24723,6 @@ class L10nKo extends L10n {
 
   @override
   String get remoteSwitchWarning => '한 번에 한 호스트만 연결해요. 전환하면 이전 호스트 연결이 끊어져요.';
-
-  @override
-  String remoteHostOfflineHint(String name) {
-    return '\'$name\' 호스트가 오프라인이에요. 컴퓨터에서 DSH를 시작한 뒤 다시 시도하세요.';
-  }
 
   @override
   String get remoteRefreshHosts => '호스트 목록 새로고침';
@@ -24722,18 +24852,6 @@ class L10nKo extends L10n {
 
   @override
   String get remotePrivateKey => '개인 키';
-
-  @override
-  String get remotePrivateKeySavedKeep => '개인 키가 저장되어 있어요 (비워 두면 유지)';
-
-  @override
-  String get remotePasswordSavedKeep => '비밀번호가 저장되어 있어요 (비워 두면 유지)';
-
-  @override
-  String get remotePassphraseSavedKeep => '개인 키 암호가 저장되어 있어요 (비워 두면 유지)';
-
-  @override
-  String get remoteAttachTokenSavedKeep => '로그인 토큰이 저장되어 있어요 (비워 두면 유지)';
 
   @override
   String get remoteShow => '표시';
@@ -25213,6 +25331,9 @@ class L10nKo extends L10n {
   String get remoteNetworkIceProtocol => 'ICE 프로토콜';
 
   @override
+  String get remoteTransferSettings => 'Remote transfer';
+
+  @override
   String get remoteCompactHistory => '기록 간소화';
 
   @override
@@ -25224,6 +25345,23 @@ class L10nKo extends L10n {
 
   @override
   String get searchKwRemoteCompactHistory => '기록 간소화 히스토리 압축 경량 도구 전송 트래픽 대역폭 원격 compact slim lite';
+
+  @override
+  String get remoteAgentsOnly => 'Agent 전용';
+
+  @override
+  String get remoteAgentsOnlyHelp => 'DSH를 건너뛰고 원격 에이전트 호스트만 사용해요(Antigravity, Codex, Claude, Hive 등). Node 22+가 필요해요.';
+
+  @override
+  String get remoteAgentsOnlyConnected => 'SSH 연결됨(Agent 전용)';
+
+  @override
+  String get remoteConnectionSettings => '연결 설정';
+
+  @override
+  String remoteHostOfflineHint(String name) {
+    return '\'$name\' 호스트가 오프라인이에요. 컴퓨터에서 DSH를 시작한 뒤 다시 시도하세요.';
+  }
 
   @override
   String get devicesTitle => '로그인된 기기';
@@ -25514,6 +25652,18 @@ class L10nKo extends L10n {
 
   @override
   String get execHostErrUnavailable => '이 컴퓨터에 연결할 수 없어요';
+
+  @override
+  String get remotePrivateKeySavedKeep => '개인 키가 저장되어 있어요 (비워 두면 유지)';
+
+  @override
+  String get remotePasswordSavedKeep => '비밀번호가 저장되어 있어요 (비워 두면 유지)';
+
+  @override
+  String get remotePassphraseSavedKeep => '개인 키 암호가 저장되어 있어요 (비워 두면 유지)';
+
+  @override
+  String get remoteAttachTokenSavedKeep => '로그인 토큰이 저장되어 있어요 (비워 두면 유지)';
 
   @override
   String get remotePairEntry => 'QR 코드로 컴퓨터 페어링';
@@ -26274,6 +26424,15 @@ class L10nKo extends L10n {
 
   @override
   String get searchKwAgentChannels => '사용자 지정 채널,서드파티 채널,릴레이,집계 서비스,API 키,공식 로그인,OAuth,로컬 게이트웨이,채널 전환';
+
+  @override
+  String get searchSuggestRemote => '远程主机';
+
+  @override
+  String get searchSuggestWorkspaces => '工作区';
+
+  @override
+  String get searchSuggestTeam => '智能体团队';
 
   @override
   String get selfUpdateTransport => '설치 경로';
@@ -28915,17 +29074,6 @@ class L10nKo extends L10n {
   String get stateChatForkUnavailable => '여기서는 분기할 수 없어요';
 
   @override
-  String get stateChatPresetBroken => '현재 프리셋의 플러그인 중 로드에 실패한 항목이 있어요';
-
-  @override
-  String get stateChatPresetMissing => '현재 프리셋을 찾을 수 없어요';
-
-  @override
-  String stateChatPresetGone(String preset) {
-    return '\'$preset\' 프리셋을 찾을 수 없어요. 이를 제공하는 플러그인이 제거되었거나 현재 엔진 버전과 호환되지 않을 수 있어요';
-  }
-
-  @override
   String get stateChatImagesTooLarge => '이미지가 너무 커요. 개수를 줄여서 다시 보내 주세요';
 
   @override
@@ -29215,6 +29363,12 @@ class L10nKo extends L10n {
 
   @override
   String get stateSshHost => 'SSH 호스트';
+
+  @override
+  String get stateDirectHost => 'Direct host';
+
+  @override
+  String get stateDirect => 'Direct';
 
   @override
   String get stateHostBrowserFailed => '브라우저를 열지 못했어요. 로그인 링크를 복사해 직접 열어 주세요.';
@@ -29855,6 +30009,17 @@ class L10nKo extends L10n {
 
   @override
   String get statePasteFailed => '클립보드를 읽지 못했어요. 다시 시도하거나 직접 입력해 주세요';
+
+  @override
+  String get stateChatPresetBroken => '현재 프리셋의 플러그인 중 로드에 실패한 항목이 있어요';
+
+  @override
+  String get stateChatPresetMissing => '현재 프리셋을 찾을 수 없어요';
+
+  @override
+  String stateChatPresetGone(String preset) {
+    return '\'$preset\' 프리셋을 찾을 수 없어요. 이를 제공하는 플러그인이 제거되었거나 현재 엔진 버전과 호환되지 않을 수 있어요';
+  }
 
   @override
   String get systemActionsTitle => '시스템 작업';
@@ -34950,6 +35115,9 @@ class L10nKo extends L10n {
   String get viewNewChatPresetTitle => '이 채팅의 프리셋';
 
   @override
+  String get viewNewChatManagePresets => 'Manage presets';
+
+  @override
   String get viewNewChatPermissionTitle => '이 채팅의 권한';
 
   @override
@@ -36709,6 +36877,63 @@ class L10nKo extends L10n {
   String get voiceCloudModelHelper => '예: whisper-1, FunAudioLLM/SenseVoiceSmall';
 
   @override
+  String get voiceCloudBaseLabel => '接口地址';
+
+  @override
+  String get voiceCloudModelLabel => '识别模型';
+
+  @override
+  String get voiceLiveSection => '输入实时预览';
+
+  @override
+  String get voiceLiveName => '流式识别模型';
+
+  @override
+  String get voiceLiveSystemName => '系统流式识别';
+
+  @override
+  String get voiceLiveSystemReadyNote => '由系统提供，语音输入时显示识别中的文字，无需下载模型';
+
+  @override
+  String get voiceLiveSystemBusy => '使用中';
+
+  @override
+  String get voiceLiveSystemBusyNote => '语音输入或另一项识别正在使用，用完后点重试';
+
+  @override
+  String voiceLiveSystemFailedNote(String reason) {
+    return '这台设备暂时无法使用系统识别：$reason';
+  }
+
+  @override
+  String get voiceLiveSystemFooter => '输入预览由系统在本机识别。最终转写仍使用上方所选方式，选择云端时会上传录音。';
+
+  @override
+  String voiceLiveAbsentNote(String mb) {
+    return '下载约 $mb，在手机上边说边显示文字';
+  }
+
+  @override
+  String voiceLiveReadyNote(String mb) {
+    return '已占用 $mb，语音输入时自动使用';
+  }
+
+  @override
+  String get voiceLiveBlocked => '已停用';
+
+  @override
+  String get voiceLiveBlockedNote => '流式识别运行异常，输入预览已停用，不影响最终转写。可删除后重新下载。';
+
+  @override
+  String get voiceLiveFooter => '输入预览在手机上运行。最终转写仍使用上方所选方式，选择云端时会上传录音。';
+
+  @override
+  String get voiceLiveDeleteTitle => '删除流式识别模型？';
+
+  @override
+  String get voiceLiveDeleteBody => '删除后语音输入不再显示实时预览，最终转写仍可使用，随时可以重新下载。';
+
+  @override
   String get voiceScribeReadFailed => '음성 설정을 불러오지 못했어요. 다시 시도해 주세요.';
 
   @override
@@ -38181,31 +38406,4 @@ class L10nKo extends L10n {
 
   @override
   String get workspaceRecoveryFailed => '작업을 완료하지 못했어요. 엔진 상태와 로그를 확인해 주세요. 현재 적용된 모드는 이 페이지 표시를 기준으로 해요.';
-
-  @override
-  String get pluginPanelOpenSettings => '打开设置面板';
-
-  @override
-  String get pluginPanelOpenSettingsSubtitle => '在应用内网页视图中配置此插件';
-
-  @override
-  String get pluginPanelRequiresRunning => '插件运行后才能打开设置面板';
-
-  @override
-  String get pluginPanelNotConnected => '当前未连接到主机';
-
-  @override
-  String get pluginPanelLoadFailed => '无法加载插件设置面板';
-
-  @override
-  String get pluginPanelAuthExpired => '主机登录状态已失效，请重新连接后重试';
-
-  @override
-  String get pluginPanelFallbackTitle => '此插件使用网页设置面板';
-
-  @override
-  String get pluginPanelFallbackDesc => '当前插件未提供原生配置表单，可在应用内直接打开其网页设置面板。';
-
-  @override
-  String get pluginPanelUseWebForRelay => '远程中继连接暂不支持直开面板，请从「网页版」进入插件设置';
 }

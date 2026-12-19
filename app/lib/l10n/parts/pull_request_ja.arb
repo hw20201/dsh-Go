@@ -48,5 +48,95 @@
   "pullRequestAnonymous": "GitHub未ログイン：公開リポジトリのみ閲覧可能（同一ネットワークで1時間60回まで）",
   "pullRequestSignOut": "ログアウト",
   "pullRequestSignInTitle": "GitHubにログインしてPRを確認",
-  "pullRequestSignInLead": "ログインすると非公開リポジトリのPRとCIも表示されます。GitHubのrepoスコープには書き込み権限も含まれますが、本アプリはPR・チェック・レビューの読み取りのみに使用します。トークンはこの端末にのみ保存され、api.github.com以外へは送信されません。不要になったらGitHubの「Settings › Applications」からいつでも取り消せます。"
+  "pullRequestSignInLead": "ログインすると非公開リポジトリのPRとCIも表示されます。GitHubのrepoスコープには書き込み権限も含まれますが、本アプリはPR・チェック・レビューの読み取りのみに使用します。トークンはこの端末にのみ保存され、api.github.com以外へは送信されません。不要になったらGitHubの「Settings › Applications」からいつでも取り消せます。",
+  "@pullRequestChecksShort": {
+    "placeholders": {
+      "passed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksPassed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksCancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksShowRest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestMergeBehind": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      }
+    }
+  },
+  "@pullRequestRateLimited": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@pullRequestSignInNeeded": {
+    "placeholders": {
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "@pullRequestNoAccess": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      },
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "@pullRequestSignedIn": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      }
+    }
+  }
 }

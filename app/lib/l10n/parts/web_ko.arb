@@ -40,5 +40,12 @@
   "webTargetNewChatFailed": "새 채팅을 만들지 못해 DSH Web 홈 화면에 머물렀어요",
   "webTargetPageFailed": "이 페이지를 바로 열지 못해 DSH Web 홈 화면에 머물렀어요",
   "webConnectHostFirst": "아직 '{name}'에 연결되지 않았어요. 연결한 뒤 DSH Web을 열어 주세요",
-  "webTargetTabMissing": "이 탭을 찾지 못했어요. 관련 플러그인이 꺼져 있을 수 있어요"
+  "webTargetTabMissing": "이 탭을 찾지 못했어요. 관련 플러그인이 꺼져 있을 수 있어요",
+  "@webConnectHostFirst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

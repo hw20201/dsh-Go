@@ -114,5 +114,20 @@
   "harmonyRemindersNoDevice": "На этом устройстве нет системных напоминаний",
   "harmonyReminderSet": "Напоминание установлено",
   "harmonyReminderRefused": "Система отклонила напоминание — ничего не задано (возможно, достигнут лимит или функция недоступна в этой сборке).",
-  "harmonyPluginVoiceUnavailable": "Это устройство не может вас слушать"
+  "harmonyPluginVoiceUnavailable": "Это устройство не может вас слушать",
+  "@@locale": "ru",
+  "@harmonyUnknownResultsBody": {
+    "placeholders": {
+      "tools": {
+        "type": "String"
+      }
+    }
+  },
+  "@harmonySafeRepairPrompt": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  }
 }

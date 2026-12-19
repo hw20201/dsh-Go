@@ -26,5 +26,33 @@
   "agentHostOldNode": "На компьютере установлен Node.js {version}; требуется версия 22 или новее",
   "agentHostNoShell": "На этом компьютере нельзя запускать команды",
   "agentHostFailed": "Не удалось запустить службу агентов на компьютере",
-  "agentHostChangeFailed": "Не удалось изменить: {reason}"
+  "agentHostChangeFailed": "Не удалось изменить: {reason}",
+  "@agentHostRunning": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHostRolledBack": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHostOldNode": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHostChangeFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

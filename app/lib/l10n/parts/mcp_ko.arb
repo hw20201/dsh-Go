@@ -123,5 +123,96 @@
   "mcpAdvancedHint": "도구 로딩, 시간 초과 및 자동 재연결",
   "mcpAdvancedUnavailable": "지금은 이 설정을 변경할 수 없어요. 서버가 실행 중이 아니거나 이 호스트에서 아직 지원하지 않아요.",
   "mcpAdvancedReadOnly": "이 호스트에서는 앱에서 이 설정을 볼 수만 있고 변경할 수 없어요.",
-  "mcpReconnectOrder": "첫 대기 시간은 최대 대기 시간보다 길 수 없어요"
+  "mcpReconnectOrder": "첫 대기 시간은 최대 대기 시간보다 길 수 없어요",
+  "@mcpArg": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "@mcpDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpImportMissing": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpImportUnreadable": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpImportAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@mcpImportDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@mcpImportProject": {
+    "placeholders": {
+      "project": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpImportFailedItem": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpBlockedTransport": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpBlockedEnvironment": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpBlockedEntry": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "@mcpBlockedNameTaken": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "@connectorStillRemoving": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

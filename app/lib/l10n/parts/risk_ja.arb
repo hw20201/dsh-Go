@@ -27,5 +27,40 @@
   "askAiQuestionPhoneFiles": "「スマホのファイルにアクセス」をオンにすると、AIはどのファイルを読み書きできますか？どうやってオフにしますか？",
   "askAiQuestionAllowForChat": "「このチャットではすべて許可」ではどの操作が許可されますか？どうやってオフにしますか？",
   "askAiQuestionPlugins": "プラグインで何ができますか？サードパーティ製プラグインを入れる際の注意点は？",
-  "askAiQuestionRemote": "自分のPCやサーバーにはどうやって接続しますか？スマホ単体で使う場合とどう違いますか？"
+  "askAiQuestionRemote": "自分のPCやサーバーにはどうやって接続しますか？スマホ単体で使う場合とどう違いますか？",
+  "@riskAllowForRoomTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@riskAllowForRoomBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@riskAllowForRoomAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@askAiAboutApp": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "@askAiWithGuide": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  }
 }

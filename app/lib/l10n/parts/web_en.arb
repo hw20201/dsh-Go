@@ -40,5 +40,12 @@
   "webTargetNewChatFailed": "Couldn’t start a chat. You’re on the DSH Web home page.",
   "webTargetPageFailed": "Couldn’t open this page. You’re on the DSH Web home page.",
   "webConnectHostFirst": "Connect to “{name}” to open DSH Web",
-  "webTargetTabMissing": "Couldn’t find this tab. Its plugin may be off."
+  "webTargetTabMissing": "Couldn’t find this tab. Its plugin may be off.",
+  "@webConnectHostFirst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

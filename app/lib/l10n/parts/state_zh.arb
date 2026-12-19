@@ -791,5 +791,15 @@
   "statePasteEmpty": "剪贴板中没有可粘贴的文本。",
   "statePasteDenied": "系统未授予粘贴权限，请重新点击粘贴按钮。",
   "statePasteBusy": "粘贴窗口尚未结束或仍在关闭，请完成或取消后重试。",
-  "statePasteFailed": "无法读取剪贴板，请重试或手动输入。"
+  "statePasteFailed": "无法读取剪贴板，请重试或手动输入。",
+  "stateChatPresetBroken": "현재 프리셋의 플러그인 중 로드에 실패한 항목이 있어요",
+  "stateChatPresetMissing": "현재 프리셋을 찾을 수 없어요",
+  "stateChatPresetGone": "'{preset}' 프리셋을 찾을 수 없어요. 이를 제공하는 플러그인이 제거되었거나 현재 엔진 버전과 호환되지 않을 수 있어요",
+  "@stateChatPresetGone": {
+    "placeholders": {
+      "preset": {
+        "type": "String"
+      }
+    }
+  }
 }

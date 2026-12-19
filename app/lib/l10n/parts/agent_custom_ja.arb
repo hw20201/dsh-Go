@@ -13,5 +13,19 @@
   "agentCustomRemoveTitle": "「{name}」を削除しますか？",
   "agentCustomRemoveBody": "このホストのエージェント一覧から外すだけで、プログラム自体はアンインストールされません。",
   "agentCustomRemoveFailed": "削除できませんでした：{detail}",
-  "agentCustomEntryHint": "ACP に対応したコマンドラインエージェントを追加"
+  "agentCustomEntryHint": "ACP に対応したコマンドラインエージェントを追加",
+  "@agentCustomRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentCustomRemoveFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  }
 }

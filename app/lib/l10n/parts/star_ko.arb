@@ -16,5 +16,27 @@
   "starSettingsTitle": "DSH Go에 Star 보내기",
   "starMonthTitle": "DSH Go가 한 달이 되었어요⁠~",
   "starMonthBody": "공개 베타 한 달 동안 20번 넘게 업데이트하며 수많은 기능을 더했고, 여전히 무료 오픈소스예요. Star가 많을수록 더 많은 사람이 알게 돼요. 한 달 생일을 맞아 별 하나 보내 주실래요?",
-  "starMonthPlea": "벌써 3.5만 명 넘는 분들이 별을 밝혀 주셨어요. 이제 당신의 별 하나만 남았어요⁠~ 모두를 위한 AI를 함께 만들어요!"
+  "starMonthPlea": "벌써 3.5만 명 넘는 분들이 별을 밝혀 주셨어요. 이제 당신의 별 하나만 남았어요⁠~ 모두를 위한 AI를 함께 만들어요!",
+  "@starPromptTitle": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "@starPromptBody2": {
+    "description": "The star prompt's second ask (2 hours of use, after 下次再说), in place of starPromptBody."
+  },
+  "@starPromptBody3": {
+    "description": "The third ask (5 hours)."
+  },
+  "@starPromptBody4": {
+    "description": "The fourth ask (10 hours)."
+  },
+  "@starPromptBody5": {
+    "description": "The fifth and last ask (20 hours): it says so."
+  },
+  "@starMonthTitle": {
+    "description": "The one-month anniversary ask's title (shown once to everyone, the public beta's first month). The word joiner keeps the ~ with the word before it."
+  }
 }

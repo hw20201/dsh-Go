@@ -67,5 +67,71 @@
   "agentHandoffExit": "종료 코드 {code}",
   "agentHandoffAsk": "먼저 현재 상태를 확인하고 어떻게 이어서 진행할지 알려 주세요.",
   "agentAlreadyAllowed": "이미 다른 기기에서 허용했어요",
-  "agentAlreadyRefused": "이미 다른 기기에서 거부했어요"
+  "agentAlreadyRefused": "이미 다른 기기에서 거부했어요",
+  "@agentCompactedTokens": {
+    "placeholders": {
+      "before": {
+        "type": "int"
+      },
+      "after": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentMcpActionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentContextMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentLaneTools": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentLaneTokens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentHandoffTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHandoffStart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHandoffLead": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHandoffExit": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  }
 }

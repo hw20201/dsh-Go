@@ -27,5 +27,40 @@
   "askAiQuestionPhoneFiles": "With “Access phone files” on, which files can AI read and change, and how do I turn it off?",
   "askAiQuestionAllowForChat": "What does “Allow for chat” let through, and how do I turn it off?",
   "askAiQuestionPlugins": "What can plugins do, and what should I watch for with third-party ones?",
-  "askAiQuestionRemote": "How do I connect my own computer or server, and how is that different from this phone?"
+  "askAiQuestionRemote": "How do I connect my own computer or server, and how is that different from this phone?",
+  "@riskAllowForRoomTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@riskAllowForRoomBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@riskAllowForRoomAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@askAiAboutApp": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "@askAiWithGuide": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  }
 }

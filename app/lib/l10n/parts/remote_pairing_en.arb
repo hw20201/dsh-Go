@@ -51,5 +51,40 @@
   "remotePairSwitchFailedTitle": "Paired with {name}",
   "remotePairSwitchFailedBody": "Couldn’t switch to it yet. Retry or select it under “Remote hosts”.",
   "remotePairDone": "Done",
-  "remotePairErrPinSave": "Paired, but couldn’t save the computer’s fingerprint. Generate a new QR code and scan again."
+  "remotePairErrPinSave": "Paired, but couldn’t save the computer’s fingerprint. Generate a new QR code and scan again.",
+  "@remotePairCodeSemantics": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairWaiting": {
+    "placeholders": {
+      "countdown": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairConnecting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairOtherServerBody": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairSwitchFailedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

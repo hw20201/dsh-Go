@@ -125,5 +125,30 @@
   "iosPetPipErrorClosed": "ピクチャ・イン・ピクチャが閉じられました",
   "iosPetPipErrorOther": "ピクチャ・イン・ピクチャが停止しました（{code}）",
   "iosPetPipChoosePetHint": "ペット設定から1体選んでください",
-  "iosPetPipReopen": "ピクチャ・イン・ピクチャを再準備"
+  "iosPetPipReopen": "ピクチャ・イン・ピクチャを再準備",
+  "@@locale": "ja",
+  "@iosPhoneLinkDownloading": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "@iosPhoneLinkErrorOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@iosPetPipErrorOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

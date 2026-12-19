@@ -15,5 +15,109 @@
   "companionHiveHelpersAllAbout": "현재 사용 중인 기기 기준",
   "companionHiveHelpersCount": "{count}명",
   "companionHiveHelpersNotHere": "이 기기에 없음",
-  "companionHiveHelpersNobody": "에이전트가 있는 기기를 연결하면 여기서 선택할 수 있어요."
+  "companionHiveHelpersNobody": "에이전트가 있는 기기를 연결하면 여기서 선택할 수 있어요.",
+  "@companionHiveLineDecide": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLineChoose": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "question": {
+        "type": "String"
+      },
+      "options": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLineAllow": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLineTrouble": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "agent": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLineStuck": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLinePaused": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLineDone": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveLineDonePlain": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveAway": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveCard": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@companionHiveHelpersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

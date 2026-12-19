@@ -24,5 +24,69 @@
   "peersWorkTake": "タスクを引き受けました",
   "peersWorkAdd": "タスクを追加しました",
   "peersWorkStep": "進捗を報告しました",
-  "peersWorkLook": "ルームのタスクを確認しました"
+  "peersWorkLook": "ルームのタスクを確認しました",
+  "@peersAsk": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "@peersTell": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "@peersTalk": {
+    "placeholders": {
+      "agents": {
+        "type": "String"
+      }
+    }
+  },
+  "@peersWaiting": {
+    "placeholders": {
+      "agents": {
+        "type": "String"
+      }
+    }
+  },
+  "@peersSays": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "@peersReplyTo": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "@peersCut": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "@peersWhole": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  }
 }

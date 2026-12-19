@@ -16,5 +16,12 @@
   "slimStepSlimDetail": "使わない機能を選んで非表示",
   "slimPickTitle": "どの機能を使いませんか？",
   "slimPickMessage": "チェックした機能は非表示になりますが、データはそのまま残ります。設定 › インターフェース からいつでも戻せます。",
-  "slimPickConfirm": "選択した機能を非表示"
+  "slimPickConfirm": "選択した機能を非表示",
+  "@slimInterfaceValue": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  }
 }

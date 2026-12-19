@@ -69,5 +69,6 @@
   "systemActionsResultNotRun": "실행되지 않았어요.",
   "catalogSystemActions": "시스템 작업",
   "catalogSystemActionsSummary": "앱 및 시스템 페이지 열기",
-  "searchKwSystemActions": "휴대폰 제어,폰 제어,앱 열기,링크 열기,캘린더,전화,공유,내비게이션,알림,클립보드,인계,알람,타이머,system actions"
+  "searchKwSystemActions": "휴대폰 제어,폰 제어,앱 열기,링크 열기,캘린더,전화,공유,내비게이션,알림,클립보드,인계,알람,타이머,system actions",
+  "@@locale": "ko"
 }

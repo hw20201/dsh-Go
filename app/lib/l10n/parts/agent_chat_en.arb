@@ -27,11 +27,23 @@
   "agentMcpEnable": "Turn on",
   "agentMcpDisable": "Turn off",
   "agentMcpActionFailed": "That did not work: {reason}",
-  "@agentMcpActionFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "@agentMcpActionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "agentContextTools": "Tools",
   "agentContextDetail": "Details",
   "agentContextMore": "{count} more",
-  "@agentContextMore": {"placeholders": {"count": {"type": "int"}}},
+  "@agentContextMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "agentRunningHintQueue": "Working · your message will wait",
   "agentRunningHintInterrupt": "Working · sending interrupts it",
   "agentRunningHintBusy": "Working · hold send to interrupt",
@@ -79,14 +91,32 @@
   "agentHandoffIntro": "Pick the agent that takes over. You'll see what goes along, and nothing is sent until you confirm.",
   "agentHandoffNone": "No other agent is ready on this Host yet.",
   "agentHandoffTo": "Hand over to {name}",
-  "@agentHandoffTo": {"placeholders": {"name": {"type": "String"}}},
+  "@agentHandoffTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "agentHandoffPreview": "This goes into the new chat's composer as the first message; edit it before sending if you like.",
   "agentHandoffStart": "Start in {name}",
-  "@agentHandoffStart": {"placeholders": {"name": {"type": "String"}}},
+  "@agentHandoffStart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "agentHandoffBack": "Pick another",
   "agentHandoffFailed": "Couldn't read this session's log. Try again in a moment.",
   "agentHandoffLead": "We got partway through this in {source}; please carry on. Here is what that session recorded, as is:",
-  "@agentHandoffLead": {"placeholders": {"source": {"type": "String"}}},
+  "@agentHandoffLead": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "agentHandoffGoal": "Goal: ",
   "agentHandoffAsked": "What I asked for:",
   "agentHandoffDone": "Done:",
@@ -94,7 +124,13 @@
   "agentHandoffFiles": "Files changed:",
   "agentHandoffChecks": "Commands run:",
   "agentHandoffExit": "exit code {code}",
-  "@agentHandoffExit": {"placeholders": {"code": {"type": "int"}}},
+  "@agentHandoffExit": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
   "agentHandoffAsk": "First look at where things stand, then tell me how you plan to continue.",
   "agentAlreadyAllowed": "Already allowed on another device",
   "agentAlreadyRefused": "Already declined on another device"

@@ -48,5 +48,95 @@
   "pullRequestAnonymous": "Sin sesión en GitHub: solo repositorios públicos, con un límite de 60 solicitudes por hora por red",
   "pullRequestSignOut": "Cerrar sesión",
   "pullRequestSignInTitle": "Inicia sesión en GitHub para ver PR",
-  "pullRequestSignInLead": "Al iniciar sesión también verás PR y CI de repositorios privados. El permiso repo de GitHub incluye escritura, pero la app solo lo usa para leer PR, comprobaciones y revisiones. El token se guarda solo en este dispositivo y solo se envía a api.github.com. Puedes revocarlo en cualquier momento desde Settings › Applications en GitHub."
+  "pullRequestSignInLead": "Al iniciar sesión también verás PR y CI de repositorios privados. El permiso repo de GitHub incluye escritura, pero la app solo lo usa para leer PR, comprobaciones y revisiones. El token se guarda solo en este dispositivo y solo se envía a api.github.com. Puedes revocarlo en cualquier momento desde Settings › Applications en GitHub.",
+  "@pullRequestChecksShort": {
+    "placeholders": {
+      "passed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksPassed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksCancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksShowRest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestMergeBehind": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      }
+    }
+  },
+  "@pullRequestRateLimited": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@pullRequestSignInNeeded": {
+    "placeholders": {
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "@pullRequestNoAccess": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      },
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "@pullRequestSignedIn": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      }
+    }
+  }
 }

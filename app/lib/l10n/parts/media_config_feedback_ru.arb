@@ -18,5 +18,22 @@
   "mediaConfigPreviewUnavailable": "Путь запроса отсутствует в каталоге этого хоста.",
   "mediaConfigTargetTitle": "Использовать ключ с другим адресом?",
   "mediaConfigTargetBody": "Адрес изменится с {before} на {after}, и последующие запросы будут отправлять выбранный ключ туда.\n\nПродолжайте, только если доверяете новому адресу; окончательную проверку выполнит хост.",
-  "mediaConfigTargetConfirm": "Доверять адресу и продолжить"
+  "mediaConfigTargetConfirm": "Доверять адресу и продолжить",
+  "@mediaConfigConsumers": {
+    "placeholders": {
+      "services": {
+        "type": "String"
+      }
+    }
+  },
+  "@mediaConfigTargetBody": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  }
 }

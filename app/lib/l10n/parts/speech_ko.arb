@@ -108,5 +108,33 @@
   "speechCallVisualRing": "링",
   "speechCallVisualMono": "라인",
   "speechCallVisualGlass": "오브",
-  "speechInsecure": "서비스 URL이 HTTPS가 아니라 유출 방지를 위해 키를 전송하지 않아요."
+  "speechInsecure": "서비스 URL이 HTTPS가 아니라 유출 방지를 위해 키를 전송하지 않아요.",
+  "@speechCallCutNote": {
+    "placeholders": {
+      "heard": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechLiveSystemFailedNote": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechLiveAbsentNote": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechLiveReadyNote": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  }
 }

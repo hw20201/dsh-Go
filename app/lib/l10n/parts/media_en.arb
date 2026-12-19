@@ -240,5 +240,19 @@
   "mediaSettingsNoImageService": "No image service is ready yet (add one and enter its key)",
   "mediaSettingsNoVideoService": "No video service is ready yet (add one and enter its key)",
   "mediaSettingsKeyExternal": "Managed by another setting; only referenced here",
-  "mediaSettingsEnabledHint": "Turns this service off for generation"
+  "mediaSettingsEnabledHint": "Turns this service off for generation",
+  "@mediaSettingsServiceLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@mediaSettingsDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

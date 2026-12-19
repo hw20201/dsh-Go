@@ -45,5 +45,31 @@
   "pluginConfigNameWorktree": "워크트리 관리",
   "pluginConfigNameWorktreeTools": "워크트리 도구",
   "pluginConfigNameRalphWorkflow": "워크플로 엔진",
-  "pluginConfigNameRalphTools": "Ralph 도구"
+  "pluginConfigNameRalphTools": "Ralph 도구",
+  "@pluginConfigChanges": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pluginConfigEntryTitle": {
+    "placeholders": {
+      "bundle": {
+        "type": "String"
+      },
+      "entry": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginPanelOpenSettings": "Open settings panel",
+  "pluginPanelOpenSettingsSubtitle": "Configure this plugin in the in-app web view",
+  "pluginPanelRequiresRunning": "Start the plugin to open its settings panel",
+  "pluginPanelNotConnected": "Not connected to a host",
+  "pluginPanelLoadFailed": "Couldn't load the plugin settings panel",
+  "pluginPanelAuthExpired": "Host session expired. Reconnect and try again",
+  "pluginPanelFallbackTitle": "This plugin uses a web settings panel",
+  "pluginPanelFallbackDesc": "Native config fields aren't available for this plugin. Open its web settings panel in the app instead.",
+  "pluginPanelUseWebForRelay": "Direct panel opening isn't supported over relay yet. Open DSH Web to configure this plugin"
 }

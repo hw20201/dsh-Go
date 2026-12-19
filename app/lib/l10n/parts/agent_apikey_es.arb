@@ -26,5 +26,40 @@
   "agentApiKeyModel": "Modelo (opcional)",
   "agentApiKeyModelHint": "Déjalo vacío para usar el modelo predeterminado del proveedor",
   "agentApiKeySaving": "Guardando…",
-  "agentApiKeySaveFailed": "No se pudo guardar: {reason}"
+  "agentApiKeySaveFailed": "No se pudo guardar: {reason}",
+  "@agentApiKeySwitched": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentApiKeySwitchFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentApiKeyRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentApiKeyReplaces": {
+    "placeholders": {
+      "tail": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentApiKeySaveFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

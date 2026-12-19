@@ -31,5 +31,187 @@
   "viewChartBadBands": "bands에서 to 또는 tone이 없는 항목 {count}개를 무시했어요",
   "viewChartExpectedMatrix": "각 행이 숫자 배열인 2차원 배열이어야 해요",
   "viewChartHeatLimit": "히트맵은 최대 {maxRows}행, {maxColumns}열, 총 {max}칸까지 지원해 앞 {rows}행 {columns}열만 표시해요",
-  "viewChartFirstCells": "앞 {rows}행 × {columns}열만 표시해요"
+  "viewChartFirstCells": "앞 {rows}행 × {columns}열만 표시해요",
+  "@viewChartUnitRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartAxisTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartTarget": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartPointsSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "xLow": {
+        "type": "String"
+      },
+      "xHigh": {
+        "type": "String"
+      },
+      "yLow": {
+        "type": "String"
+      },
+      "yHigh": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartTrendSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartGaugeSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartHeatSemantics": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      },
+      "high": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartSummaryPoints": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartSummaryHeat": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      },
+      "where": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartUnknownKind": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartRadarAxes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartBadPoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartPointLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartGaugeRange": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartBadBands": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartHeatLimit": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "maxRows": {
+        "type": "int"
+      },
+      "maxColumns": {
+        "type": "int"
+      },
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartFirstCells": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      }
+    }
+  }
 }

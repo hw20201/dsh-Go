@@ -74,5 +74,23 @@
   "commonUpdate": "Update",
   "commonViewLogs": "View logs",
   "commonItemCount": "{count, plural, =1{1 item} other{{count} items}}",
-  "commonMonthDay": "{month, select, 1{Jan} 2{Feb} 3{Mar} 4{Apr} 5{May} 6{Jun} 7{Jul} 8{Aug} 9{Sep} 10{Oct} 11{Nov} 12{Dec} other{{month}}} {day}"
+  "commonMonthDay": "{month}月{day}日",
+  "@commonItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@commonMonthDay": {
+    "description": "Short date (month 1–12).",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  }
 }

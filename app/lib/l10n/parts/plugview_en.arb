@@ -159,5 +159,19 @@
   },
   "plugViewRichLimit": "Rich text exceeds the limit; truncated",
   "plugViewBadTrend": "trend takes 2–{max} numbers (nulls allowed); ignored",
-  "plugViewGalleryPicture": "Picture {index}"
+  "plugViewGalleryPicture": "Picture {index}",
+  "@plugViewBadTrend": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@plugViewGalleryPicture": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  }
 }

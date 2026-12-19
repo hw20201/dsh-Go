@@ -26,5 +26,29 @@
   "selfUpdateFailedMessage": "이번 설치에 실패했어요. 시스템 안내와 오류 코드를 확인한 뒤 설치 경로를 직접 골라 다시 시도해 주세요.",
   "selfUpdateErrorCode": "오류 코드: {code}",
   "selfUpdateEndWaiting": "대기 종료",
-  "selfUpdateEndWaitingNote": "시스템 설치가 끝난 것을 확인한 뒤 종료해 주세요. 대기 상태만 지우며 시스템 설치를 취소하거나 자동 재시도하지 않아요. 다시 설치하려면 시스템 확인이 필요해요."
+  "selfUpdateEndWaitingNote": "시스템 설치가 끝난 것을 확인한 뒤 종료해 주세요. 대기 상태만 지우며 시스템 설치를 취소하거나 자동 재시도하지 않아요. 다시 설치하려면 시스템 확인이 필요해요.",
+  "@selfUpdateShizukuStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@selfUpdateVerifiedVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "@selfUpdateErrorCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

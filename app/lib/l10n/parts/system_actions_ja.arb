@@ -69,5 +69,6 @@
   "systemActionsResultNotRun": "実行されませんでした。",
   "catalogSystemActions": "システム操作",
   "catalogSystemActionsSummary": "アプリやシステム画面を開く",
-  "searchKwSystemActions": "スマホ操作,システム操作,アプリを開く,リンクを開く,カレンダー,電話,共有,ナビ,通知,クリップボード,引き継ぎ,アラーム,タイマー"
+  "searchKwSystemActions": "スマホ操作,システム操作,アプリを開く,リンクを開く,カレンダー,電話,共有,ナビ,通知,クリップボード,引き継ぎ,アラーム,タイマー",
+  "@@locale": "ja"
 }

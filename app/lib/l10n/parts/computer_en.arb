@@ -22,5 +22,40 @@
   "computerRemoveTitle": "Remove {name}?",
   "computerRemoveBody": "This device will no longer connect to it; pair again to reconnect. The record on the computer is not deleted for you.",
   "computerRemove": "Remove",
-  "computerRename": "Name"
+  "computerRename": "Name",
+  "@computerErrUnknown": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerErrVersion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerErrUnreachable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerDshFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

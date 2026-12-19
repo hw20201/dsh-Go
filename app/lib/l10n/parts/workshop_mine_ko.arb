@@ -63,5 +63,39 @@
   "workshopReportUnknownTitle": "접수 여부를 확인할 수 없어요",
   "workshopReportUnknownMessage": "이전 신고가 접수되었는지 확인할 수 없어요. 다시 보내면 중복 신고가 될 수 있어요.",
   "workshopReportUnknownOther": "당시 신고한 대상은 {id} {version} 버전이에요.",
-  "workshopReportUnknownAgain": "중복될 수 있음을 확인했어요, 다시 작성하기"
+  "workshopReportUnknownAgain": "중복될 수 있음을 확인했어요, 다시 작성하기",
+  "@workshopMineWithdrawConfirmMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopMineReasonTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopReportTarget": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopReportUnknownOther": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

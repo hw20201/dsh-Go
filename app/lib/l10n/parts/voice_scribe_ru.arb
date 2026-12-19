@@ -14,5 +14,12 @@
   "voiceScribeKeySet": "Ключ задан",
   "voiceScribeNoKey": "Нет ключа",
   "voiceScribeHotwords": "Ключевые слова",
-  "voiceScribeHotwordRules": "{count, plural, one{{count} правило} few{{count} правила} many{{count} правил} other{{count} правила}}"
+  "voiceScribeHotwordRules": "{count, plural, one{{count} правило} few{{count} правила} many{{count} правил} other{{count} правила}}",
+  "@voiceScribeHotwordRules": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

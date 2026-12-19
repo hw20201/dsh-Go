@@ -9,5 +9,19 @@
   "setupCapsuleFailed": "インストールに失敗しました",
   "setupWaitingBody": "完了すると自動で進みます",
   "setupNotifyWhenDone": "完了時にお知らせします",
-  "setupAwaitSignIn": "準備ができたら自動でDeepSeekログインを開きます"
+  "setupAwaitSignIn": "準備ができたら自動でDeepSeekログインを開きます",
+  "@setupCapsuleProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@setupCapsuleProgressSemantics": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

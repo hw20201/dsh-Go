@@ -9,5 +9,13 @@
   "phoneKeepWaitingPermission": "Sin autorización; se reconectará en cuanto la concedas",
   "phoneKeepWaitingNetwork": "Esperando conexión Wi-Fi",
   "phoneKeepNotPaired": "Sin emparejar; completa primero el emparejamiento de depuración inalámbrica",
-  "phoneKeepFailed": "No se pudo reconectar; volverá a intentarlo al abrir la app o iniciar una tarea"
+  "phoneKeepFailed": "No se pudo reconectar; volverá a intentarlo al abrir la app o iniciar una tarea",
+  "@@locale": "es",
+  "@phoneKeepTitle": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  }
 }

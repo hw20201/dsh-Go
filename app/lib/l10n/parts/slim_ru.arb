@@ -16,5 +16,12 @@
   "slimStepSlimDetail": "Скрыть ненужные функции",
   "slimPickTitle": "Что скрыть?",
   "slimPickMessage": "Отмеченное будет скрыто с сохранением данных. Вернуть можно в любой момент в Настройках › Интерфейс.",
-  "slimPickConfirm": "Скрыть выбранное"
+  "slimPickConfirm": "Скрыть выбранное",
+  "@slimInterfaceValue": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  }
 }

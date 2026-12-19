@@ -106,5 +106,28 @@
   "diagnosticsForAi": "Let the AI read diagnostics",
   "diagnosticsForAiHint": "Write the snapshot where the engine can read it",
   "diagnosticsForAiDone": "Written — ask the AI to \"check the diagnostics\"",
-  "diagnosticsForAiFailed": "Not written: the local runtime is not installed"
+  "diagnosticsForAiFailed": "Not written: the local runtime is not installed",
+  "@catalogCordisRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@catalogCordisRemoveVersions": {
+    "placeholders": {
+      "versions": {
+        "type": "int"
+      }
+    }
+  },
+  "@catalogCordisVersionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogHostsWorkspaces": "Hosts and workspaces",
+  "catalogExtensionsSection": "Plugins and extensions"
 }

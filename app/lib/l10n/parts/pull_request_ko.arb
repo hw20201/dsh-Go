@@ -48,5 +48,95 @@
   "pullRequestAnonymous": "GitHub 미로그인: 공개 저장소만 볼 수 있으며 네트워크당 시간당 60회로 제한돼요",
   "pullRequestSignOut": "로그아웃",
   "pullRequestSignInTitle": "GitHub에 로그인하여 PR 보기",
-  "pullRequestSignInLead": "로그인하면 비공개 저장소의 PR과 CI도 볼 수 있어요. GitHub의 repo 권한에는 쓰기도 포함되지만 이 앱은 PR, 검사, 리뷰 읽기만 사용해요. 토큰은 이 기기에만 저장되며 api.github.com으로만 전송돼요. 원할 때 GitHub의 'Settings › Applications'에서 해지할 수 있어요."
+  "pullRequestSignInLead": "로그인하면 비공개 저장소의 PR과 CI도 볼 수 있어요. GitHub의 repo 권한에는 쓰기도 포함되지만 이 앱은 PR, 검사, 리뷰 읽기만 사용해요. 토큰은 이 기기에만 저장되며 api.github.com으로만 전송돼요. 원할 때 GitHub의 'Settings › Applications'에서 해지할 수 있어요.",
+  "@pullRequestChecksShort": {
+    "placeholders": {
+      "passed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksPassed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksCancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestChecksShowRest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pullRequestMergeBehind": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      }
+    }
+  },
+  "@pullRequestRateLimited": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@pullRequestSignInNeeded": {
+    "placeholders": {
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "@pullRequestNoAccess": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      },
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "@pullRequestSignedIn": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      }
+    }
+  }
 }

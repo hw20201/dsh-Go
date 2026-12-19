@@ -31,5 +31,187 @@
   "viewChartBadBands": "{count, plural, one{В {count} полосе bands не хватает to или tone} few{В {count} полосах bands не хватает to или tone} many{В {count} полосах bands не хватает to или tone} other{В {count} полосе bands не хватает to или tone}}; проигнорировано",
   "viewChartExpectedMatrix": "Ожидались строки чисел (массив массивов)",
   "viewChartHeatLimit": "Тепловая карта вмещает не более {maxRows} строк, {maxColumns} столбцов и {max} ячеек; показаны только первые {rows} × {columns}",
-  "viewChartFirstCells": "Показаны только первые {rows} × {columns} ячеек"
+  "viewChartFirstCells": "Показаны только первые {rows} × {columns} ячеек",
+  "@viewChartUnitRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartAxisTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartTarget": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartPointsSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "xLow": {
+        "type": "String"
+      },
+      "xHigh": {
+        "type": "String"
+      },
+      "yLow": {
+        "type": "String"
+      },
+      "yHigh": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartTrendSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartGaugeSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartHeatSemantics": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      },
+      "high": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartSummaryPoints": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartSummaryHeat": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      },
+      "where": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartUnknownKind": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartRadarAxes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartBadPoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartPointLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartGaugeRange": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewChartBadBands": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartHeatLimit": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "maxRows": {
+        "type": "int"
+      },
+      "maxColumns": {
+        "type": "int"
+      },
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewChartFirstCells": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      }
+    }
+  }
 }

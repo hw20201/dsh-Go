@@ -63,5 +63,39 @@
   "workshopReportUnknownTitle": "No está seguro si llegó",
   "workshopReportUnknownMessage": "El último reporte puede haber llegado o no, y ahora no se puede comprobar. Enviarlo otra vez podría duplicarlo.",
   "workshopReportUnknownOther": "Ese reporte era sobre {id} {version}.",
-  "workshopReportUnknownAgain": "Entendido, redactarlo de nuevo"
+  "workshopReportUnknownAgain": "Entendido, redactarlo de nuevo",
+  "@workshopMineWithdrawConfirmMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopMineReasonTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopReportTarget": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopReportUnknownOther": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

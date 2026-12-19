@@ -65,5 +65,102 @@
   "agentModelLater": "{name} と一度チャットすると、利用可能なモデルと思考レベルがここに表示されます。それまでは新しいチャットでデフォルト設定が使用されます。",
   "agentModelOwn": "{name} は選択可能なモデルを提供していないため、独自の設定を使用します。",
   "agentImagesUnsupported": "{name} とのこのチャットは画像に対応していません",
-  "agentImagesTooLarge": "画像のサイズまたは枚数が大きすぎるため一度に送信できません。枚数を減らしてお試しください"
+  "agentImagesTooLarge": "画像のサイズまたは枚数が大きすぎるため一度に送信できません。枚数を減らしてお試しください",
+  "@agentControlModeSemantics": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentControlLimitResets": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentControlLimitUsed": {
+    "placeholders": {
+      "window": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentControlLimitReached": {
+    "placeholders": {
+      "window": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentControlInit": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentControlTasksRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentControlTasksEnded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentControlGoalBudget": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentAccountViaKeyNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentContextDeferred": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentModelLater": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentModelOwn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentImagesUnsupported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

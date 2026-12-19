@@ -5,5 +5,19 @@
   "nearbySetAsDefault": "新しいチャットの既定にする",
   "nearbyManageModels": "モデルを管理",
   "nearbyPermissionPill": "このチャットの権限：{name}",
-  "nearbyChange": "変更"
+  "nearbyChange": "変更",
+  "@nearbyNewChatDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@nearbyPermissionPill": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -22,5 +22,40 @@
   "computerRemoveTitle": "Удалить {name}?",
   "computerRemoveBody": "Это устройство перестанет подключаться к нему; для повторного подключения потребуется новое сопряжение. Запись на компьютере при этом не удаляется.",
   "computerRemove": "Удалить",
-  "computerRename": "Название"
+  "computerRename": "Название",
+  "@computerErrUnknown": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerErrVersion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerErrUnreachable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerDshFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

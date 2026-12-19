@@ -38,5 +38,50 @@
   "marketInstallRefused": "このエンジンではマーケットプラグインをインストールできません",
   "localEnvChooseUseTitle": "DSH Goをどのように使いますか？",
   "localEnvTavernTitle": "キャラクターと話す",
-  "localEnvTavernDetail": "DeepSeekのチャット引き継ぎもこちら · インストール不要"
+  "localEnvTavernDetail": "DeepSeekのチャット引き継ぎもこちら · インストール不要",
+  "@localEnvThisPhoneDetail": {
+    "placeholders": {
+      "storage": {
+        "type": "int"
+      },
+      "memory": {
+        "type": "int"
+      }
+    }
+  },
+  "@localEnvThisPhoneDetailShort": {
+    "placeholders": {
+      "memory": {
+        "type": "int"
+      }
+    }
+  },
+  "@localEnvLowStorage": {
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
+  "@localEnvFactStorage": {
+    "placeholders": {
+      "storage": {
+        "type": "int"
+      }
+    }
+  },
+  "@localEnvFactMemory": {
+    "placeholders": {
+      "memory": {
+        "type": "int"
+      }
+    }
+  },
+  "@engineCapShellBuiltin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

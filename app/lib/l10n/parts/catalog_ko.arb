@@ -106,5 +106,28 @@
   "diagnosticsForAi": "AI에게 진단 보여주기",
   "diagnosticsForAiHint": "환경 스냅샷을 엔진에 저장해 AI가 직접 읽게 해요",
   "diagnosticsForAiDone": "진단 정보를 저장했어요. AI에게 '진단 확인해 줘'라고 물어보세요",
-  "diagnosticsForAiFailed": "저장하지 못했어요: 로컬 런타임이 아직 설치되지 않았어요"
+  "diagnosticsForAiFailed": "저장하지 못했어요: 로컬 런타임이 아직 설치되지 않았어요",
+  "@catalogCordisRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@catalogCordisRemoveVersions": {
+    "placeholders": {
+      "versions": {
+        "type": "int"
+      }
+    }
+  },
+  "@catalogCordisVersionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogHostsWorkspaces": "主机与工作区",
+  "catalogExtensionsSection": "插件与扩展"
 }

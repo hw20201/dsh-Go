@@ -26,5 +26,33 @@
   "agentHostOldNode": "컴퓨터에 설치된 Node.js는 {version} 버전이에요. 22 이상이 필요해요",
   "agentHostNoShell": "컴퓨터에서 명령어를 실행할 수 없어요",
   "agentHostFailed": "컴퓨터에서 에이전트 서비스를 실행하지 못했어요",
-  "agentHostChangeFailed": "변경하지 못했어요: {reason}"
+  "agentHostChangeFailed": "변경하지 못했어요: {reason}",
+  "@agentHostRunning": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHostRolledBack": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHostOldNode": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHostChangeFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

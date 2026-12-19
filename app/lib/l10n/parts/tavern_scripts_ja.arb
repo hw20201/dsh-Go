@@ -19,5 +19,33 @@
   "tavernScriptSourceGlobal": "グローバル",
   "tavernScriptSourcePreset": "プリセット",
   "tavernScriptSourceCard": "カード",
-  "tavernChatScriptsSkipped": "{count}件のスクリプトが実行されませんでした"
+  "tavernChatScriptsSkipped": "{count}件のスクリプトが実行されませんでした",
+  "@tavernScriptsImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@tavernScriptCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@tavernScriptDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@tavernChatScriptsSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

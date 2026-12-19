@@ -106,5 +106,28 @@
   "diagnosticsForAi": "Dejar que la IA lea el diagnóstico",
   "diagnosticsForAiHint": "Escribe la instantánea donde el motor pueda leerla",
   "diagnosticsForAiDone": "Escrito; pide a la IA que \"revise el diagnóstico\"",
-  "diagnosticsForAiFailed": "No se pudo escribir: el entorno local aún no está instalado"
+  "diagnosticsForAiFailed": "No se pudo escribir: el entorno local aún no está instalado",
+  "@catalogCordisRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@catalogCordisRemoveVersions": {
+    "placeholders": {
+      "versions": {
+        "type": "int"
+      }
+    }
+  },
+  "@catalogCordisVersionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogHostsWorkspaces": "主机与工作区",
+  "catalogExtensionsSection": "插件与扩展"
 }

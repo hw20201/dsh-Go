@@ -28,5 +28,52 @@
   "plugInputDatePicker": "プラグイン日付",
   "plugInputTimePicker": "プラグイン時刻",
   "plugInputChoices": "プラグイン選択肢",
-  "plugInputGestureRequired": "この効果にはユーザーのタップが必要です"
+  "plugInputGestureRequired": "この効果にはユーザーのタップが必要です",
+  "@plugInputBounds": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@plugInputLength": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@plugInputDecrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@plugInputIncrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@plugInputRating": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  }
 }

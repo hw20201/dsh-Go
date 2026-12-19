@@ -86,7 +86,7 @@
     }
   },
   "mcpImportEmpty": "It holds no MCP servers",
-  "mcpImportAction": "{count, plural, =0{Import} =1{Import 1} other{Import {count}}}",
+  "mcpImportAction": "导入 {count} 个",
   "@mcpImportAction": {
     "placeholders": {
       "count": {

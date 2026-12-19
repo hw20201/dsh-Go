@@ -58,5 +58,26 @@
   "phoneUnlockHoldHint": "ボタンを約 1.5 秒間長押ししてください",
   "phoneUnlockOnNotice": "「{name}」をオンにしました",
   "phoneUnlockOffNotice": "「{name}」をオフにしました",
-  "searchKwPhoneUnlock": "制限解除,制限を解除,パスワード,認証コード,システム設定,DSH Go 自身,リスク,免責"
+  "searchKwPhoneUnlock": "制限解除,制限を解除,パスワード,認証コード,システム設定,DSH Go 自身,リスク,免責",
+  "@phoneUnlockCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneUnlockOnNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneUnlockOffNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

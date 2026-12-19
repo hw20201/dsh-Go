@@ -18,5 +18,46 @@
   "viewAppFixMessage": "La miniaplicación \"{title}\" tuvo errores al ejecutarse:\n{errors}\nCorrígelos y vuelve a enviar el bloque dsh-app completo.",
   "viewAppOpenLink": "¿Abrir {host} en el navegador?",
   "viewAppOk": "Aceptar",
-  "viewAppLeft": "La miniaplicación intentó salir de su página y se volvió a cargar"
+  "viewAppLeft": "La miniaplicación intentó salir de su página y se volvió a cargar",
+  "@viewAppLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewAppTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewAppErrors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewAppFixMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "errors": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewAppOpenLink": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  }
 }

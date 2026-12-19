@@ -58,5 +58,26 @@
   "phoneUnlockHoldHint": "버튼을 약 1.5초간 길게 누르세요",
   "phoneUnlockOnNotice": "'{name}' 항목이 켜졌어요",
   "phoneUnlockOffNotice": "'{name}' 항목이 꺼졌어요",
-  "searchKwPhoneUnlock": "제한 해제,잠금 해제,비밀번호,인증 코드,시스템 설정,자체 화면,위험,면책,unlock,lift limits"
+  "searchKwPhoneUnlock": "제한 해제,잠금 해제,비밀번호,인증 코드,시스템 설정,자체 화면,위험,면책,unlock,lift limits",
+  "@phoneUnlockCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneUnlockOnNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneUnlockOffNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

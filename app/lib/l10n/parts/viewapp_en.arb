@@ -18,5 +18,46 @@
   "viewAppFixMessage": "The mini app “{title}” ran into errors:\n{errors}\nPlease fix them and send the complete dsh-app again.",
   "viewAppOpenLink": "Open {host} in the browser?",
   "viewAppOk": "OK",
-  "viewAppLeft": "The app tried to leave its page and was loaded again"
+  "viewAppLeft": "The app tried to leave its page and was loaded again",
+  "@viewAppLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewAppTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewAppErrors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewAppFixMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "errors": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewAppOpenLink": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  }
 }

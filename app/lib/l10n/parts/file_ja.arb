@@ -6,5 +6,25 @@
   "fileUploadToHostHint": "このチャットのPC側ワークスペースに無圧縮のまま保存します",
   "fileUploadProgress": "送信中 {done}/{total}：{name}",
   "fileUploadDone": "PCに送信しました：{names}",
-  "fileUploadFailed": "PCに送信できませんでした"
+  "fileUploadFailed": "PCに送信できませんでした",
+  "@fileUploadProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@fileUploadDone": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -5,5 +5,33 @@
   "viewTimerAlarmSeconds": "{count, plural, one{1 segundo} other{{count} segundos}}",
   "viewTimerAlarmChannel": "Temporizadores",
   "viewTimerAlarmOff": "Las notificaciones están desactivadas, así que los temporizadores no pueden avisarte cuando DSH Go está en segundo plano",
-  "viewTimerAlarmSettings": "Activar"
+  "viewTimerAlarmSettings": "Activar",
+  "@viewTimerAlarmText": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewTimerAlarmHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewTimerAlarmMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewTimerAlarmSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

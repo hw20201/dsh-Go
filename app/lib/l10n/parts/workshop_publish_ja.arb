@@ -120,5 +120,26 @@
   "workshopPublishLetGoConfirm": "記録を手放す",
   "workshopPublishLetGoDone": "端末内の記録を手放しました",
   "workshopPublishLetGoStale": "記録が先ほど変更されました。もう一度タップして再確認してください。",
-  "workshopPublishLetGoUnsupported": "このバージョンではここから記録を手放せません。"
+  "workshopPublishLetGoUnsupported": "このバージョンではここから記録を手放せません。",
+  "@workshopPublishReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopPublishLetGoAccount": {
+    "placeholders": {
+      "worker": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopPublishLetGoAll": {
+    "placeholders": {
+      "worker": {
+        "type": "String"
+      }
+    }
+  }
 }

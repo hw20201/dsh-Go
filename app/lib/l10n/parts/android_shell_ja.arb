@@ -64,5 +64,22 @@
   "androidShellErrorInvalidResponse": "有効なネイティブ状態を受信できませんでした。更新するかアプリをアップデートしてください。",
   "androidShellErrorStopped": "このラウンドは終了または一時停止しています。再度有効化してからお試しください。",
   "androidShellErrorStopFailed": "停止を確認できませんでした。状態を更新して再度停止してください。",
-  "androidShellErrorUnknown": "操作結果を確認できませんでした。先に結果を確認し、送信済みコマンドを自動で再試行しないでください。"
+  "androidShellErrorUnknown": "操作結果を確認できませんでした。先に結果を確認し、送信済みコマンドを自動で再試行しないでください。",
+  "@androidShellErrorCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@androidShellLimits": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      },
+      "bytes": {
+        "type": "int"
+      }
+    }
+  }
 }

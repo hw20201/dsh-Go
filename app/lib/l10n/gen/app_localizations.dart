@@ -10639,6 +10639,36 @@ abstract class L10n {
   /// **'这条连接还切换不了团队模式'**
   String get botsTeamModeUnsupported;
 
+  /// No description provided for @botsBotPermissionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用于此 Bot 的对话和后续分段；已单独设置权限的群聊保留群设置。'**
+  String get botsBotPermissionHint;
+
+  /// No description provided for @botsRoomPermissionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用于本群全部成员及后续分段；私聊仍使用各 Bot 自己的权限。'**
+  String get botsRoomPermissionHint;
+
+  /// No description provided for @botsPermissionInherit.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随每位 Bot 的权限'**
+  String get botsPermissionInherit;
+
+  /// No description provided for @botsAttachmentTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 超出 DS Bot 单个附件 16 MB 的上限。'**
+  String botsAttachmentTooLarge(String name);
+
+  /// No description provided for @botsAttachmentBatchLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'DS Bot 每条消息的附件总大小不能超过 32 MB。'**
+  String get botsAttachmentBatchLimit;
+
   /// No description provided for @brandXiaomi.
   ///
   /// In zh, this message translates to:
@@ -11352,6 +11382,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'写不进去：本机运行时还没装好'**
   String get diagnosticsForAiFailed;
+
+  /// No description provided for @catalogHostsWorkspaces.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机与工作区'**
+  String get catalogHostsWorkspaces;
+
+  /// No description provided for @catalogExtensionsSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件与扩展'**
+  String get catalogExtensionsSection;
 
   /// No description provided for @chatBackgroundTaskNotice.
   ///
@@ -14485,55 +14527,55 @@ abstract class L10n {
   /// **'{month}月{day}日'**
   String commonMonthDay(String month, int day);
 
-  /// No description provided for @companionPhoneConnectionReplaced.
+  /// A newer callback owner replaced this pending phone connection.
   ///
   /// In zh, this message translates to:
   /// **'另一个手机连接接手了这个会话，请回到当前伙伴会话再试。'**
   String get companionPhoneConnectionReplaced;
 
-  /// No description provided for @companionPhoneSessionUnavailable.
+  /// The current session no longer resolves to the selected companion.
   ///
   /// In zh, this message translates to:
   /// **'主机找不到当前伙伴会话（或预设已变），请重新打开伙伴小屋。'**
   String get companionPhoneSessionUnavailable;
 
-  /// No description provided for @companionPhoneToolsConflict.
+  /// An older host rejected the companion phone connection without a specific reason code.
   ///
   /// In zh, this message translates to:
   /// **'这一轮没接上手机工具，请重进当前伙伴会话再试。'**
   String get companionPhoneToolsConflict;
 
-  /// No description provided for @companionHostSelectionChanged.
+  /// Companion session status displayed in the room.
   ///
   /// In zh, this message translates to:
   /// **'主机上的模型选变了，确认一下当前会话再发吧。'**
   String get companionHostSelectionChanged;
 
-  /// No description provided for @companionLocalDisconnected.
+  /// Companion session status displayed in the room.
   ///
   /// In zh, this message translates to:
   /// **'还没连上本机引擎，检查一下它在不在跑。'**
   String get companionLocalDisconnected;
 
-  /// No description provided for @companionLocalUnavailable.
+  /// Companion session status displayed in the room.
   ///
   /// In zh, this message translates to:
   /// **'本机引擎暂时打不开伙伴会话，请检查引擎和伙伴预设。'**
   String get companionLocalUnavailable;
 
-  /// No description provided for @companionLocalModelUnavailable.
+  /// Companion session status displayed in the room.
   ///
   /// In zh, this message translates to:
   /// **'本机引擎用不了她之前选的模型，去检查一下模型设置。'**
   String get companionLocalModelUnavailable;
 
-  /// No description provided for @companionContinuedOnPhone.
+  /// One-turn phone fallback after confirming the host prompt was never dispatched.
   ///
   /// In zh, this message translates to:
   /// **'主机没收到这句，这一轮先用轻量模式接上了。'**
   String get companionContinuedOnPhone;
 
-  /// No description provided for @companionLogOnDevice.
+  /// Open this companion's local SQLite and earlier phone conversations.
   ///
   /// In zh, this message translates to:
   /// **'手机上的记录'**
@@ -15145,7 +15187,7 @@ abstract class L10n {
   /// **'再摇我要吐泡泡了！'**
   String get companionShake3;
 
-  /// No description provided for @companionShakeDizzy.
+  /// What she says when the phone is shaken, for any character.
   ///
   /// In zh, this message translates to:
   /// **'头好晕……世界在转。'**
@@ -19007,25 +19049,25 @@ abstract class L10n {
   /// **'多陪你聊几句'**
   String get companionScreenChattyHint;
 
-  /// No description provided for @companionScreenLive.
+  /// Highest screen-watching frequency: she keeps watching and may speak several times a minute.
   ///
   /// In zh, this message translates to:
   /// **'实时'**
   String get companionScreenLive;
 
-  /// No description provided for @companionScreenLiveHint.
+  /// Subtitle of the Live frequency option.
   ///
   /// In zh, this message translates to:
   /// **'一直跟着看，一分钟能说好几句，花费也最多'**
   String get companionScreenLiveHint;
 
-  /// No description provided for @companionScreenPerHour.
+  /// Caption above the choices for how many times an hour she may speak while watching the screen; quips count too.
   ///
   /// In zh, this message translates to:
   /// **'每小时最多说几句'**
   String get companionScreenPerHour;
 
-  /// No description provided for @companionScreenPerHourNone.
+  /// Default choice: no hourly limit on what she says while watching the screen.
   ///
   /// In zh, this message translates to:
   /// **'不限'**
@@ -19313,37 +19355,37 @@ abstract class L10n {
   /// **'这次来不及了，原话还留着。'**
   String get companionRawEraseGone;
 
-  /// No description provided for @companionSetupWorkshop.
+  /// On the companion setup screen: open the Workshop on its companions to download one.
   ///
   /// In zh, this message translates to:
   /// **'去创意工坊找一位'**
   String get companionSetupWorkshop;
 
-  /// No description provided for @companionRosterTitle.
+  /// Her page's group listing every companion installed on the phone.
   ///
   /// In zh, this message translates to:
   /// **'伙伴'**
   String get companionRosterTitle;
 
-  /// No description provided for @companionRosterHere.
+  /// Under the companion who is in the room now.
   ///
   /// In zh, this message translates to:
   /// **'正在小屋里'**
   String get companionRosterHere;
 
-  /// No description provided for @companionRosterAdd.
+  /// Row that adds another companion (from a file or the Workshop).
   ///
   /// In zh, this message translates to:
   /// **'添加伙伴'**
   String get companionRosterAdd;
 
-  /// No description provided for @companionRosterBring.
+  /// Switch to this companion: she moves into the room, the current one is kept.
   ///
   /// In zh, this message translates to:
   /// **'请她进小屋'**
   String get companionRosterBring;
 
-  /// No description provided for @companionRosterRemove.
+  /// Delete a kept (not active) companion from the phone.
   ///
   /// In zh, this message translates to:
   /// **'从手机上移除'**
@@ -29579,6 +29621,30 @@ abstract class L10n {
   /// **'茶凉了一半，\n花还在落。'**
   String get whaleIslandCardVerseSakuraLoft;
 
+  /// No description provided for @hubGroupWork.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机与工作能力'**
+  String get hubGroupWork;
+
+  /// No description provided for @hubGroupPreferences.
+  ///
+  /// In zh, this message translates to:
+  /// **'界面与偏好'**
+  String get hubGroupPreferences;
+
+  /// No description provided for @hubGroupMaintenance.
+  ///
+  /// In zh, this message translates to:
+  /// **'维护与帮助'**
+  String get hubGroupMaintenance;
+
+  /// No description provided for @hubBackgroundTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'后台连接'**
+  String get hubBackgroundTitle;
+
   /// No description provided for @iosSaveToFiles.
   ///
   /// In zh, this message translates to:
@@ -39347,6 +39413,60 @@ abstract class L10n {
   /// **'Ralph 工具'**
   String get pluginConfigNameRalphTools;
 
+  /// No description provided for @pluginPanelOpenSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开设置面板'**
+  String get pluginPanelOpenSettings;
+
+  /// No description provided for @pluginPanelOpenSettingsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在应用内网页视图中配置此插件'**
+  String get pluginPanelOpenSettingsSubtitle;
+
+  /// No description provided for @pluginPanelRequiresRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件运行后才能打开设置面板'**
+  String get pluginPanelRequiresRunning;
+
+  /// No description provided for @pluginPanelNotConnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前未连接到主机'**
+  String get pluginPanelNotConnected;
+
+  /// No description provided for @pluginPanelLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法加载插件设置面板'**
+  String get pluginPanelLoadFailed;
+
+  /// No description provided for @pluginPanelAuthExpired.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机登录状态已失效，请重新连接后重试'**
+  String get pluginPanelAuthExpired;
+
+  /// No description provided for @pluginPanelFallbackTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'此插件使用网页设置面板'**
+  String get pluginPanelFallbackTitle;
+
+  /// No description provided for @pluginPanelFallbackDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前插件未提供原生配置表单，可在应用内直接打开其网页设置面板。'**
+  String get pluginPanelFallbackDesc;
+
+  /// No description provided for @pluginPanelUseWebForRelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'远程中继连接暂不支持直开面板，请从「网页版」进入插件设置'**
+  String get pluginPanelUseWebForRelay;
+
   /// No description provided for @plugInputRequired.
   ///
   /// In zh, this message translates to:
@@ -42005,6 +42125,48 @@ abstract class L10n {
   /// **'缺少凭据'**
   String get connectorsStateCredentials;
 
+  /// No description provided for @pluginsManagerDiscover.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现'**
+  String get pluginsManagerDiscover;
+
+  /// No description provided for @pluginsManagerUpdates.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get pluginsManagerUpdates;
+
+  /// No description provided for @pluginsManagerDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get pluginsManagerDisabled;
+
+  /// No description provided for @pluginsManagerProblems.
+  ///
+  /// In zh, this message translates to:
+  /// **'需处理'**
+  String get pluginsManagerProblems;
+
+  /// No description provided for @pluginsManagerUpToDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录内暂无可用更新'**
+  String get pluginsManagerUpToDate;
+
+  /// No description provided for @pluginsManagerUpdatesScope.
+  ///
+  /// In zh, this message translates to:
+  /// **'根据 DSH Go 目录检查已安装的版本；未收录的插件可在详情中查看来源。'**
+  String get pluginsManagerUpdatesScope;
+
+  /// No description provided for @pluginsManagerUpdateVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看更新 {version}'**
+  String pluginsManagerUpdateVersion(String version);
+
   /// No description provided for @plugslotsSurfaceComposerTools.
   ///
   /// In zh, this message translates to:
@@ -43103,35 +43265,17 @@ abstract class L10n {
   /// **'只连接'**
   String get remoteAttachOnly;
 
-  /// No description provided for @remoteAgentsOnly.
-  ///
-  /// In zh, this message translates to:
-  /// **'仅 Agent'**
-  String get remoteAgentsOnly;
-
   /// No description provided for @remoteManagedHelp.
   ///
   /// In zh, this message translates to:
-  /// **'自动启动或复用托管 DSH；若已有实例无法复用，不会自动替换。'**
+  /// **'自动启动或复用 App 托管的 DSH；不会自动替换存活但无法复用的实例。'**
   String get remoteManagedHelp;
 
   /// No description provided for @remoteAttachOnlyHelp.
   ///
   /// In zh, this message translates to:
-  /// **'仅转发到远端 127.0.0.1 指定端口，不启停或重启 DSH。'**
+  /// **'只转发到远端 127.0.0.1 的固定端口；不启动、停止或重启 DSH。'**
   String get remoteAttachOnlyHelp;
-
-  /// No description provided for @remoteAgentsOnlyHelp.
-  ///
-  /// In zh, this message translates to:
-  /// **'跳过 DSH，仅连接远端 Agent 主机（Antigravity、Codex、Claude、蜂群等），需要 Node 22+。'**
-  String get remoteAgentsOnlyHelp;
-
-  /// No description provided for @remoteAgentsOnlyConnected.
-  ///
-  /// In zh, this message translates to:
-  /// **'已连接 SSH（仅 Agent）'**
-  String get remoteAgentsOnlyConnected;
 
   /// No description provided for @remoteDshPort.
   ///
@@ -43148,13 +43292,13 @@ abstract class L10n {
   /// No description provided for @remoteDshTokenHelp.
   ///
   /// In zh, this message translates to:
-  /// **'填入既有实例启动链接中的 token，仅存于本机安全存储。'**
+  /// **'填写既有实例启动链接中的 token，仅保存在这台手机的安全存储中。'**
   String get remoteDshTokenHelp;
 
   /// No description provided for @remoteAttachWorkingDirectoryHelp.
   ///
   /// In zh, this message translates to:
-  /// **'既有实例不自动探测目录；请填远端绝对路径，留空则用 DSH 默认目录。'**
+  /// **'既有实例不执行目录探测；请填写远端绝对路径，留空使用 DSH 默认目录。'**
   String get remoteAttachWorkingDirectoryHelp;
 
   /// No description provided for @remoteSshCompression.
@@ -43166,7 +43310,7 @@ abstract class L10n {
   /// No description provided for @remoteSshCompressionHelp.
   ///
   /// In zh, this message translates to:
-  /// **'默认开启；认证后协商压缩，服务器不支持时自动回退无压缩。'**
+  /// **'默认开启；与服务器协商认证后压缩，不支持时使用未压缩传输。'**
   String get remoteSshCompressionHelp;
 
   /// No description provided for @remoteRestartManaged.
@@ -43178,13 +43322,13 @@ abstract class L10n {
   /// No description provided for @remoteRestartManagedWarning.
   ///
   /// In zh, this message translates to:
-  /// **'将停止并重启 App 记录的远端 DSH，可能中断其他客户端和进行中的对话。\n\n请确认无人使用后再继续。普通测试连接不会触发此操作。'**
+  /// **'这会停止 App 记录的远端 DSH 并重新启动，可能中断其他客户端和进行中的对话。确认没有其他人在使用后再继续。普通测试连接不会执行此操作。'**
   String get remoteRestartManagedWarning;
 
   /// No description provided for @remoteErrSharedInstance.
   ///
   /// In zh, this message translates to:
-  /// **'远端托管 DSH 仍在运行，但启动命令不一致或缺少启动日志。\n\n为保护共享实例未自动重启。请核对配置、改用「只连接」，或在「编辑主机」中手动选择「重启托管 DSH」。'**
+  /// **'远端托管 DSH 仍在运行，但启动命令不同或缺少有效启动日志。为保护共享实例，未自动重启；请检查配置，改用“只连接”，或在编辑主机中明确选择“重启托管 DSH”。'**
   String get remoteErrSharedInstance;
 
   /// No description provided for @remoteErrAttachSettings.
@@ -43199,11 +43343,11 @@ abstract class L10n {
   /// **'已连接既有 DSH'**
   String get remoteDshAttached;
 
-  /// No description provided for @remoteConnectionSettings.
+  /// No description provided for @remoteStartupSection.
   ///
   /// In zh, this message translates to:
-  /// **'连接设置'**
-  String get remoteConnectionSettings;
+  /// **'启动'**
+  String get remoteStartupSection;
 
   /// No description provided for @remoteAutoConnectOnStartup.
   ///
@@ -43298,7 +43442,7 @@ abstract class L10n {
   /// No description provided for @remoteErrHostRemoved.
   ///
   /// In zh, this message translates to:
-  /// **'{name} 已不在你的 DSH Remote 账号下'**
+  /// **'{name}已不在你的 DSH Remote 账号下'**
   String remoteErrHostRemoved(String name);
 
   /// No description provided for @remoteErrRelaySignInExpired.
@@ -43436,7 +43580,7 @@ abstract class L10n {
   /// No description provided for @remoteErrDshMissing.
   ///
   /// In zh, this message translates to:
-  /// **'主机未安装 dsh，请安装后重试，或在启动命令填完整路径'**
+  /// **'主机上没有 dsh，装好后重试，或在启动命令里填完整路径'**
   String get remoteErrDshMissing;
 
   /// No description provided for @remoteStartCommandExample.
@@ -43472,7 +43616,7 @@ abstract class L10n {
   /// No description provided for @remoteErrNoShell.
   ///
   /// In zh, this message translates to:
-  /// **'主机上没有可用的 sh。Windows 主机要先装 Git for Windows'**
+  /// **'主机上没有 sh，只支持 Linux 和 macOS'**
   String get remoteErrNoShell;
 
   /// No description provided for @remoteErrFingerprintChanged.
@@ -43520,7 +43664,7 @@ abstract class L10n {
   /// No description provided for @remoteErrDshTokenRejected.
   ///
   /// In zh, this message translates to:
-  /// **'远端 DSH 拒绝了登录令牌，未自动重启。请检查令牌，或在「编辑主机」中手动重启托管实例'**
+  /// **'远端 DSH 拒绝了登录令牌，未自动重启；请检查令牌，或在编辑主机中明确重启托管实例'**
   String get remoteErrDshTokenRejected;
 
   /// No description provided for @remoteErrDshSignIn.
@@ -43528,6 +43672,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'没能登录远端 DSH'**
   String get remoteErrDshSignIn;
+
+  /// No description provided for @remoteErrDirectTokenMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有填写登录令牌'**
+  String get remoteErrDirectTokenMissing;
+
+  /// No description provided for @remoteErrDirectUnreachable.
+  ///
+  /// In zh, this message translates to:
+  /// **'直连服务器没有响应'**
+  String get remoteErrDirectUnreachable;
 
   /// No description provided for @remoteErrDshTunnel.
   ///
@@ -44438,7 +44594,7 @@ abstract class L10n {
   /// No description provided for @remoteHostKeyFirstConnection.
   ///
   /// In zh, this message translates to:
-  /// **'首次连接「{name}」（{address}），请核对指纹确认是你的主机。'**
+  /// **'首次连接「{name}」（{address}）。核对指纹，确认是你自己的主机。'**
   String remoteHostKeyFirstConnection(String name, String address);
 
   /// No description provided for @remoteHostKeyTrustConnect.
@@ -44456,13 +44612,13 @@ abstract class L10n {
   /// No description provided for @remoteRelayKeyChangedBody.
   ///
   /// In zh, this message translates to:
-  /// **'「{name}」的身份密钥已变化。\n\n仅在确认主机重装过远程插件时继续，否则可能存在冒充风险。'**
+  /// **'「{name}」的身份密钥和上次不一样。只在确认这台主机重装过远程插件时继续，否则可能有人冒充它。'**
   String remoteRelayKeyChangedBody(String name);
 
   /// No description provided for @remoteRelayKeyFirstBody.
   ///
   /// In zh, this message translates to:
-  /// **'首次连接「{name}」，请核对指纹与主机远程插件上一致再继续。'**
+  /// **'首次连接「{name}」。核对身份指纹，与主机上远程插件显示的一致再继续。'**
   String remoteRelayKeyFirstBody(String name);
 
   /// No description provided for @remoteHostKeyChangeWarning.
@@ -44558,7 +44714,7 @@ abstract class L10n {
   /// No description provided for @remoteSelfHostedSignInHelp.
   ///
   /// In zh, this message translates to:
-  /// **'填入服务器地址后，可直接用邮箱密码登录，或先切到该服务器再选其他登录方式。'**
+  /// **'填写服务器地址，可用邮箱密码登录，也可先使用此服务器再选择其他登录方式。'**
   String get remoteSelfHostedSignInHelp;
 
   /// No description provided for @remoteUseServer.
@@ -44626,6 +44782,96 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'不经过第三方服务器'**
   String get remoteSshDirect;
+
+  /// No description provided for @remoteDirectHosts.
+  ///
+  /// In zh, this message translates to:
+  /// **'直连'**
+  String get remoteDirectHosts;
+
+  /// No description provided for @remoteDirectHostsIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'直接连服务器（和 DSH Mobile 一样），不用 SSH 也不走中继'**
+  String get remoteDirectHostsIntro;
+
+  /// No description provided for @remoteDirectAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加直连主机'**
+  String get remoteDirectAdd;
+
+  /// No description provided for @remoteDirectEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑直连主机'**
+  String get remoteDirectEdit;
+
+  /// No description provided for @remoteDirectName.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称'**
+  String get remoteDirectName;
+
+  /// No description provided for @remoteDirectServerUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器地址'**
+  String get remoteDirectServerUrl;
+
+  /// No description provided for @remoteDirectServerUrlHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如 https://example.com/dsh/'**
+  String get remoteDirectServerUrlHint;
+
+  /// No description provided for @remoteDirectToken.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录令牌'**
+  String get remoteDirectToken;
+
+  /// No description provided for @remoteDirectTokenHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器启动时打印的 ?token='**
+  String get remoteDirectTokenHint;
+
+  /// No description provided for @remoteDirectBasicAuth.
+  ///
+  /// In zh, this message translates to:
+  /// **'HTTP Basic 认证（可选）'**
+  String get remoteDirectBasicAuth;
+
+  /// No description provided for @remoteDirectBasicAuthHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器前面有 nginx 认证时填写'**
+  String get remoteDirectBasicAuthHint;
+
+  /// No description provided for @remoteDirectBasicAuthUser.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户名'**
+  String get remoteDirectBasicAuthUser;
+
+  /// No description provided for @remoteDirectBasicAuthPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'密码'**
+  String get remoteDirectBasicAuthPassword;
+
+  /// No description provided for @remoteDirectBadUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 http(s) 开头的服务器地址'**
+  String get remoteDirectBadUrl;
+
+  /// No description provided for @remoteOtherMethods.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他方式'**
+  String get remoteOtherMethods;
 
   /// No description provided for @remoteWebConsole.
   ///
@@ -44729,12 +44975,6 @@ abstract class L10n {
   /// **'一次只连一台主机，切换会断开上一台'**
   String get remoteSwitchWarning;
 
-  /// No description provided for @remoteHostOfflineHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'「{name}」离线中，请在电脑上启动 DSH 后重试'**
-  String remoteHostOfflineHint(String name);
-
   /// No description provided for @remoteRefreshHosts.
   ///
   /// In zh, this message translates to:
@@ -44774,7 +45014,7 @@ abstract class L10n {
   /// No description provided for @remoteRelaySignOutBody.
   ///
   /// In zh, this message translates to:
-  /// **'将从账号移除这台手机；主机上的 DSH 和对话不受影响，随时可重登。'**
+  /// **'这台手机会从账号中移除。主机上的 DSH 和对话不受影响，随时可以重新登录。'**
   String get remoteRelaySignOutBody;
 
   /// No description provided for @remoteRelaySignInTitle.
@@ -44858,7 +45098,7 @@ abstract class L10n {
   /// No description provided for @remoteHostKeyResetBody.
   ///
   /// In zh, this message translates to:
-  /// **'仅在主机重装或更换后使用；下次连接将重新核对指纹。'**
+  /// **'只在确认这台主机重装或更换过时才这么做。下次连接会重新请你核对指纹。'**
   String get remoteHostKeyResetBody;
 
   /// No description provided for @remoteReset.
@@ -44876,7 +45116,7 @@ abstract class L10n {
   /// No description provided for @remoteDeleteHostBody.
   ///
   /// In zh, this message translates to:
-  /// **'将删除这台主机的配置及手机上保存的密码与私钥；主机上的 DSH 和对话不受影响。'**
+  /// **'这台主机的设置和保存在手机上的密码、私钥都会删除。主机上的 DSH 和对话不受影响。'**
   String get remoteDeleteHostBody;
 
   /// No description provided for @remoteErrReadKey.
@@ -44980,30 +45220,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'私钥'**
   String get remotePrivateKey;
-
-  /// No description provided for @remotePrivateKeySavedKeep.
-  ///
-  /// In zh, this message translates to:
-  /// **'已保存私钥（留空保持不变）'**
-  String get remotePrivateKeySavedKeep;
-
-  /// No description provided for @remotePasswordSavedKeep.
-  ///
-  /// In zh, this message translates to:
-  /// **'已保存密码（留空保持不变）'**
-  String get remotePasswordSavedKeep;
-
-  /// No description provided for @remotePassphraseSavedKeep.
-  ///
-  /// In zh, this message translates to:
-  /// **'已保存私钥密码（留空保持不变）'**
-  String get remotePassphraseSavedKeep;
-
-  /// No description provided for @remoteAttachTokenSavedKeep.
-  ///
-  /// In zh, this message translates to:
-  /// **'已保存登录令牌（留空保持不变）'**
-  String get remoteAttachTokenSavedKeep;
 
   /// No description provided for @remoteShow.
   ///
@@ -45602,7 +45818,7 @@ abstract class L10n {
   /// No description provided for @remoteHostKeyVerifyCommand.
   ///
   /// In zh, this message translates to:
-  /// **'在主机运行 {command} 可核对同一指纹。此后指纹若有变化，App 会拒绝连接。'**
+  /// **'在那台主机上运行 {command} 能看到同样的指纹。之后指纹一旦变化，App 会拒绝连接。'**
   String remoteHostKeyVerifyCommand(String command);
 
   /// No description provided for @remoteSshInstallCommand.
@@ -45728,7 +45944,7 @@ abstract class L10n {
   /// No description provided for @remoteNetworkFallbackUnknown.
   ///
   /// In zh, this message translates to:
-  /// **'直连未成功，已自动切到可用路径'**
+  /// **'直连未能建立，已自动使用可用路径'**
   String get remoteNetworkFallbackUnknown;
 
   /// No description provided for @remoteNetworkFallbackWebrtcUnavailable.
@@ -45740,19 +45956,19 @@ abstract class L10n {
   /// No description provided for @remoteNetworkFallbackDirectFailed.
   ///
   /// In zh, this message translates to:
-  /// **'LAN / P2P 直连失败，已尝试备用路径'**
+  /// **'LAN / P2P 直连未成功，已自动尝试后续路径'**
   String get remoteNetworkFallbackDirectFailed;
 
   /// No description provided for @remoteNetworkFallbackDirectTimeout.
   ///
   /// In zh, this message translates to:
-  /// **'LAN / P2P 直连超时，已尝试备用路径'**
+  /// **'LAN / P2P 直连超时，已自动尝试后续路径'**
   String get remoteNetworkFallbackDirectTimeout;
 
   /// No description provided for @remoteNetworkFallbackDirectRecentlyFailed.
   ///
   /// In zh, this message translates to:
-  /// **'近期直连失败，本次先走可用中继'**
+  /// **'近期直连未成功，本次先使用可用中继'**
   String get remoteNetworkFallbackDirectRecentlyFailed;
 
   /// No description provided for @remoteNetworkFallbackTurnUnavailable.
@@ -45782,7 +45998,7 @@ abstract class L10n {
   /// No description provided for @remoteNetworkSnapshotHint.
   ///
   /// In zh, this message translates to:
-  /// **'显示上次检测的路径与延迟，刷新可重测'**
+  /// **'显示最近一次确认的路径与延迟，刷新可重新检测。'**
   String get remoteNetworkSnapshotHint;
 
   /// No description provided for @remoteNetworkObservedAt.
@@ -45794,43 +46010,43 @@ abstract class L10n {
   /// No description provided for @remoteHostedLoadFailed.
   ///
   /// In zh, this message translates to:
-  /// **'读不到已保存的分享链接，请重试'**
+  /// **'无法读取已保存的分享链接，请重试。'**
   String get remoteHostedLoadFailed;
 
   /// No description provided for @remoteHostedSaveFailed.
   ///
   /// In zh, this message translates to:
-  /// **'分享链接改动未保存，请重试'**
+  /// **'分享链接的更改尚未保存，请重试。'**
   String get remoteHostedSaveFailed;
 
   /// No description provided for @remoteHostedDeleteSaveFailed.
   ///
   /// In zh, this message translates to:
-  /// **'删除未生效，链接依然有效，请重试'**
+  /// **'删除未完成，链接仍然有效。请重试。'**
   String get remoteHostedDeleteSaveFailed;
 
   /// No description provided for @remoteHostedUndoUnsaved.
   ///
   /// In zh, this message translates to:
-  /// **'本次删除已取消，但撤销未保存，重启后可能继续删除。请到「我的分享链接」重试保存。'**
+  /// **'本次删除已取消，但撤销尚未保存。重启后可能继续删除，请到“我的分享链接”重试保存。'**
   String get remoteHostedUndoUnsaved;
 
   /// No description provided for @remoteHostedUndoFailed.
   ///
   /// In zh, this message translates to:
-  /// **'无法恢复分享，删除可能已启动，请查看「我的分享链接」。'**
+  /// **'无法恢复分享，删除可能已开始。请检查“我的分享链接”。'**
   String get remoteHostedUndoFailed;
 
   /// No description provided for @remoteHostedCreatedUnsaved.
   ///
   /// In zh, this message translates to:
-  /// **'链接已生成可用，但未存入本机。请先保存好链接，并到「我的分享链接」重试保存。'**
+  /// **'链接已创建，可以复制使用，但尚未保存到本机。请保留链接，并到“我的分享链接”重试保存。'**
   String get remoteHostedCreatedUnsaved;
 
   /// No description provided for @remoteHostedStopFailed.
   ///
   /// In zh, this message translates to:
-  /// **'没能停止分享，链接依然有效，请重试'**
+  /// **'未能停止分享，链接仍然有效。请重试。'**
   String get remoteHostedStopFailed;
 
   /// No description provided for @remoteNetworkLocalIpVersion.
@@ -45851,6 +46067,12 @@ abstract class L10n {
   /// **'ICE 协议'**
   String get remoteNetworkIceProtocol;
 
+  /// No description provided for @remoteTransferSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'远程传输'**
+  String get remoteTransferSettings;
+
   /// No description provided for @remoteCompactHistory.
   ///
   /// In zh, this message translates to:
@@ -45860,13 +46082,13 @@ abstract class L10n {
   /// No description provided for @remoteErrHistoryModeChanged.
   ///
   /// In zh, this message translates to:
-  /// **'主机不再支持精简历史。请切到别的主机再切回，或重启 App 重新加载'**
+  /// **'主机已不支持精简历史，请切换到其他主机后再连回来，或重启 App，重新加载历史'**
   String get remoteErrHistoryModeChanged;
 
   /// No description provided for @remoteCompactHistoryHint.
   ///
   /// In zh, this message translates to:
-  /// **'精简历史消息里的工具详情，实时回复和审批不受影响。\n\n切换主机或重启 App 后生效；旧版主机仍传完整历史。'**
+  /// **'支持的 DSH Remote 主机会精简历史工具详情，实时回复和审批不变。切换主机或重启 App 后生效；旧主机仍传输完整历史。'**
   String get remoteCompactHistoryHint;
 
   /// No description provided for @searchKwRemoteCompactHistory.
@@ -45875,533 +46097,587 @@ abstract class L10n {
   /// **'精简 简洁 历史 工具 传输 流量 远程 compact slim lite'**
   String get searchKwRemoteCompactHistory;
 
+  /// No description provided for @remoteAgentsOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'Агенты'**
+  String get remoteAgentsOnly;
+
+  /// No description provided for @remoteAgentsOnlyHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'Пропускает DSH и использует только удалённый хост агентов (Antigravity, Codex, Claude, Hive и др.). Требуется Node 22+.'**
+  String get remoteAgentsOnlyHelp;
+
+  /// No description provided for @remoteAgentsOnlyConnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'Подключено по SSH (только Agent)'**
+  String get remoteAgentsOnlyConnected;
+
+  /// No description provided for @remoteConnectionSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'Настройки подключения'**
+  String get remoteConnectionSettings;
+
+  /// No description provided for @remoteHostOfflineHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'«{name}» не в сети. Запустите DSH на этом компьютере и попробуйте снова.'**
+  String remoteHostOfflineHint(String name);
+
   /// No description provided for @devicesTitle.
   ///
   /// In zh, this message translates to:
-  /// **'已登录的设备'**
+  /// **'Авторизованные устройства'**
   String get devicesTitle;
 
   /// No description provided for @devicesHint.
   ///
   /// In zh, this message translates to:
-  /// **'登录过这台主机的手机、电脑和浏览器。不认识的设备可以让它退出。'**
+  /// **'Телефоны, компьютеры и браузеры, входившие на этот хост. Незнакомые устройства можно отключить.'**
   String get devicesHint;
 
   /// No description provided for @devicesEntryHint.
   ///
   /// In zh, this message translates to:
-  /// **'看看哪些设备连着这台主机'**
+  /// **'Посмотреть устройства, подключённые к этому хосту'**
   String get devicesEntryHint;
 
   /// No description provided for @devicesLoadFailed.
   ///
   /// In zh, this message translates to:
-  /// **'没能读取设备列表'**
+  /// **'Не удалось загрузить список устройств'**
   String get devicesLoadFailed;
 
   /// No description provided for @devicesUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'这台主机不提供设备列表'**
+  /// **'Этот хост не предоставляет список устройств'**
   String get devicesUnavailable;
 
   /// No description provided for @devicesThisDevice.
   ///
   /// In zh, this message translates to:
-  /// **'当前设备'**
+  /// **'Это устройство'**
   String get devicesThisDevice;
 
   /// No description provided for @devicesOnline.
   ///
   /// In zh, this message translates to:
-  /// **'在线'**
+  /// **'В сети'**
   String get devicesOnline;
 
   /// No description provided for @devicesLastSignIn.
   ///
   /// In zh, this message translates to:
-  /// **'{when}登录'**
+  /// **'Вход: {when}'**
   String devicesLastSignIn(String when);
 
   /// No description provided for @devicesInsecure.
   ///
   /// In zh, this message translates to:
-  /// **'未加密'**
+  /// **'Без шифрования'**
   String get devicesInsecure;
 
   /// No description provided for @devicesKindPhone.
   ///
   /// In zh, this message translates to:
-  /// **'手机'**
+  /// **'Телефон'**
   String get devicesKindPhone;
 
   /// No description provided for @devicesKindDesktop.
   ///
   /// In zh, this message translates to:
-  /// **'桌面版'**
+  /// **'Приложение для ПК'**
   String get devicesKindDesktop;
 
   /// No description provided for @devicesKindBrowser.
   ///
   /// In zh, this message translates to:
-  /// **'浏览器'**
+  /// **'Браузер'**
   String get devicesKindBrowser;
 
   /// No description provided for @devicesKindOther.
   ///
   /// In zh, this message translates to:
-  /// **'其他设备'**
+  /// **'Другое устройство'**
   String get devicesKindOther;
 
   /// No description provided for @devicesSignOut.
   ///
   /// In zh, this message translates to:
-  /// **'退出登录'**
+  /// **'Выйти'**
   String get devicesSignOut;
 
   /// No description provided for @devicesSignOutTitle.
   ///
   /// In zh, this message translates to:
-  /// **'让「{name}」退出登录？'**
+  /// **'Отключить «{name}»?'**
   String devicesSignOutTitle(String name);
 
   /// No description provided for @devicesSignOutBody.
   ///
   /// In zh, this message translates to:
-  /// **'它要重新登录才能再连这台主机。'**
+  /// **'Для повторного подключения к этому хосту устройству придётся снова войти.'**
   String get devicesSignOutBody;
 
   /// No description provided for @devicesSignedOut.
   ///
   /// In zh, this message translates to:
-  /// **'「{name}」已退出登录'**
+  /// **'Устройство «{name}» отключено'**
   String devicesSignedOut(String name);
 
   /// No description provided for @devicesSignOutUnconfirmed.
   ///
   /// In zh, this message translates to:
-  /// **'没能确认「{name}」已完全退出，部分登录可能已失效，稍后再看看'**
+  /// **'Не удалось подтвердить полный выход «{name}». Часть сессий уже могла быть отозвана — проверьте чуть позже.'**
   String devicesSignOutUnconfirmed(String name);
 
   /// No description provided for @devicesSignOutNotFound.
   ///
   /// In zh, this message translates to:
-  /// **'找不到这台设备，它可能已经退出了'**
+  /// **'Это устройство не найдено — возможно, оно уже вышло.'**
   String get devicesSignOutNotFound;
 
   /// No description provided for @devicesSignOutInProgress.
   ///
   /// In zh, this message translates to:
-  /// **'正在退出，稍等再看'**
+  /// **'Выполняется выход. Проверьте через мгновение.'**
   String get devicesSignOutInProgress;
 
   /// No description provided for @devicesSignOutUnsupported.
   ///
   /// In zh, this message translates to:
-  /// **'这台设备的登录方式不能远程退出'**
+  /// **'Вход этого устройства нельзя отозвать удалённо'**
   String get devicesSignOutUnsupported;
 
   /// No description provided for @devicesSignOutFailed.
   ///
   /// In zh, this message translates to:
-  /// **'没能退出，请重试'**
+  /// **'Не удалось выполнить выход. Попробуйте снова.'**
   String get devicesSignOutFailed;
 
   /// No description provided for @dsImportTitle.
   ///
   /// In zh, this message translates to:
-  /// **'从 DeepSeek 导入对话'**
+  /// **'Импорт чатов из DeepSeek'**
   String get dsImportTitle;
 
   /// No description provided for @dsImportHint.
   ///
   /// In zh, this message translates to:
-  /// **'DeepSeek 里的历史对话会导进这个工作区，每段成为一个会话，一次最多 {max} 段。'**
+  /// **'История чатов DeepSeek импортируется в эту рабочую область — по сессии на чат, до {max} за раз.'**
   String dsImportHint(int max);
 
   /// No description provided for @dsImportUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'这台主机不支持导入 DeepSeek 对话'**
+  /// **'Этот хост не поддерживает импорт чатов DeepSeek'**
   String get dsImportUnavailable;
 
   /// No description provided for @dsImportFromAccount.
   ///
   /// In zh, this message translates to:
-  /// **'从主机登录的 DeepSeek 账号导入'**
+  /// **'Из аккаунта DeepSeek на хосте'**
   String get dsImportFromAccount;
 
   /// No description provided for @dsImportFromAccountHint.
   ///
   /// In zh, this message translates to:
-  /// **'主机会请 DeepSeek 打包导出，再下载导入，可能要等几分钟'**
+  /// **'Хост запросит экспорт у DeepSeek, затем скачает и импортирует его — это может занять несколько минут'**
   String get dsImportFromAccountHint;
 
   /// No description provided for @dsImportFromArchive.
   ///
   /// In zh, this message translates to:
-  /// **'选择导出的 ZIP'**
+  /// **'Выбрать ZIP-архив экспорта'**
   String get dsImportFromArchive;
 
   /// No description provided for @dsImportFromArchiveHint.
   ///
   /// In zh, this message translates to:
-  /// **'在 DeepSeek 设置里「导出所有历史对话」得到的文件'**
+  /// **'Файл из пункта «Экспортировать все чаты» в настройках DeepSeek'**
   String get dsImportFromArchiveHint;
 
   /// No description provided for @dsImportStarting.
   ///
   /// In zh, this message translates to:
-  /// **'正在开始…'**
+  /// **'Запуск…'**
   String get dsImportStarting;
 
   /// No description provided for @dsImportExporting.
   ///
   /// In zh, this message translates to:
-  /// **'DeepSeek 正在准备导出…'**
+  /// **'DeepSeek готовит экспорт…'**
   String get dsImportExporting;
 
   /// No description provided for @dsImportDownloading.
   ///
   /// In zh, this message translates to:
-  /// **'正在下载导出 {received} / {total} MB'**
+  /// **'Загрузка экспорта {received} / {total} МБ'**
   String dsImportDownloading(String received, String total);
 
   /// No description provided for @dsImportProgress.
   ///
   /// In zh, this message translates to:
-  /// **'正在导入 {done} / {total}'**
+  /// **'Импорт {done} / {total}'**
   String dsImportProgress(int done, int total);
 
   /// No description provided for @dsImportKeepsWritten.
   ///
   /// In zh, this message translates to:
-  /// **'中途取消或断开，已导入的对话会保留'**
+  /// **'При отмене или обрыве связи уже импортированные чаты сохранятся'**
   String get dsImportKeepsWritten;
 
   /// No description provided for @dsImportDone.
   ///
   /// In zh, this message translates to:
-  /// **'导入了 {count} 段对话'**
+  /// **'{count, plural, one{Импортирован {count} чат} few{Импортированы {count} чата} many{Импортировано {count} чатов} other{Импортировано {count} чатов}}'**
   String dsImportDone(int count);
 
   /// No description provided for @dsImportSkipped.
   ///
   /// In zh, this message translates to:
-  /// **'{count} 段没能导入'**
+  /// **'{count, plural, one{Не удалось импортировать {count} чат} few{Не удалось импортировать {count} чата} many{Не удалось импортировать {count} чатов} other{Не удалось импортировать {count} чатов}}'**
   String dsImportSkipped(int count);
 
   /// No description provided for @dsImportOmitted.
   ///
   /// In zh, this message translates to:
-  /// **'超过一次的上限，还有 {count} 段没导入'**
+  /// **'{count, plural, one{Превышен лимит за один раз: ещё {count} чат не импортирован} few{Превышен лимит за один раз: ещё {count} чата не импортированы} many{Превышен лимит за один раз: ещё {count} чатов не импортировано} other{Превышен лимит за один раз: ещё {count} чатов не импортировано}}'**
   String dsImportOmitted(int count);
 
   /// No description provided for @dsImportOpen.
   ///
   /// In zh, this message translates to:
-  /// **'打开第一段'**
+  /// **'Открыть первый'**
   String get dsImportOpen;
 
   /// No description provided for @dsImportCancelled.
   ///
   /// In zh, this message translates to:
-  /// **'已取消，已导入的对话会保留'**
+  /// **'Отменено. Уже импортированные чаты сохранены.'**
   String get dsImportCancelled;
 
   /// No description provided for @dsImportInterrupted.
   ///
   /// In zh, this message translates to:
-  /// **'连接断了，已导入的对话会保留，可以再导一次'**
+  /// **'Соединение прервалось. Уже импортированные чаты сохранены — импорт можно запустить снова.'**
   String get dsImportInterrupted;
 
   /// No description provided for @dsImportFailed.
   ///
   /// In zh, this message translates to:
-  /// **'导入失败，请重试'**
+  /// **'Ошибка импорта. Попробуйте снова.'**
   String get dsImportFailed;
 
   /// No description provided for @dsImportBusy.
   ///
   /// In zh, this message translates to:
-  /// **'主机上已经有一个导入在进行，稍后再试'**
+  /// **'На хосте уже идёт другой импорт. Попробуйте позже.'**
   String get dsImportBusy;
 
   /// No description provided for @dsImportSignedOut.
   ///
   /// In zh, this message translates to:
-  /// **'主机上没有登录 DeepSeek 账号，或这个账号没有对话'**
+  /// **'На хосте не выполнен вход в DeepSeek, либо в аккаунте нет чатов'**
   String get dsImportSignedOut;
 
   /// No description provided for @dsImportExportTimeout.
   ///
   /// In zh, this message translates to:
-  /// **'DeepSeek 导出太久没完成，请稍后再试'**
+  /// **'Экспорт из DeepSeek занял слишком много времени. Попробуйте позже.'**
   String get dsImportExportTimeout;
 
   /// No description provided for @dsImportExportFailed.
   ///
   /// In zh, this message translates to:
-  /// **'没能从 DeepSeek 拿到导出，请稍后再试'**
+  /// **'Не удалось получить экспорт из DeepSeek. Попробуйте позже.'**
   String get dsImportExportFailed;
 
   /// No description provided for @dsImportTooLarge.
   ///
   /// In zh, this message translates to:
-  /// **'文件太大，超过了主机允许的上限'**
+  /// **'Файл превышает допустимый лимит хоста'**
   String get dsImportTooLarge;
 
   /// No description provided for @dsImportNotExport.
   ///
   /// In zh, this message translates to:
-  /// **'这不是 DeepSeek 导出的 ZIP，或者文件损坏了'**
+  /// **'Это не ZIP-архив экспорта DeepSeek, либо файл повреждён'**
   String get dsImportNotExport;
 
   /// No description provided for @dsImportEmpty.
   ///
   /// In zh, this message translates to:
-  /// **'导出里没有对话'**
+  /// **'В экспорте нет чатов'**
   String get dsImportEmpty;
 
   /// No description provided for @dsImportNoWorkspace.
   ///
   /// In zh, this message translates to:
-  /// **'这个工作区已经不在了'**
+  /// **'Эта рабочая область больше не существует'**
   String get dsImportNoWorkspace;
 
   /// No description provided for @dsImportPhaseExport.
   ///
   /// In zh, this message translates to:
-  /// **'导出'**
+  /// **'Экспорт'**
   String get dsImportPhaseExport;
 
   /// No description provided for @dsImportPhaseDownload.
   ///
   /// In zh, this message translates to:
-  /// **'下载'**
+  /// **'Загрузка'**
   String get dsImportPhaseDownload;
 
   /// No description provided for @dsImportPhaseWrite.
   ///
   /// In zh, this message translates to:
-  /// **'写入'**
+  /// **'Запись'**
   String get dsImportPhaseWrite;
 
   /// No description provided for @dsImportWriting.
   ///
   /// In zh, this message translates to:
-  /// **'正在写入会话'**
+  /// **'Запись сессий'**
   String get dsImportWriting;
 
   /// No description provided for @devicesSignOutShort.
   ///
   /// In zh, this message translates to:
-  /// **'退出'**
+  /// **'Выйти'**
   String get devicesSignOutShort;
 
   /// No description provided for @execHostTitle.
   ///
   /// In zh, this message translates to:
-  /// **'执行在'**
+  /// **'Выполняется на'**
   String get execHostTitle;
 
   /// No description provided for @execHostLocal.
   ///
   /// In zh, this message translates to:
-  /// **'这台主机'**
+  /// **'Этот хост'**
   String get execHostLocal;
 
   /// No description provided for @execHostLocalHint.
   ///
   /// In zh, this message translates to:
-  /// **'命令和文件读写都在 DSH 所在的机器上'**
+  /// **'Команды и файлы остаются на машине, где запущен DSH'**
   String get execHostLocalHint;
 
   /// No description provided for @execHostHint.
   ///
   /// In zh, this message translates to:
-  /// **'这个会话的命令和文件读写在哪台机器上进行。其他电脑通过 SSH 连接，选好电脑再选目录。'**
+  /// **'Где выполняются команды и работа с файлами этой сессии. Другие компьютеры подключаются по SSH: выберите компьютер, затем папку.'**
   String get execHostHint;
 
   /// No description provided for @execHostPickFolder.
   ///
   /// In zh, this message translates to:
-  /// **'选一个目录'**
+  /// **'Выбрать папку'**
   String get execHostPickFolder;
 
   /// No description provided for @execHostFailed.
   ///
   /// In zh, this message translates to:
-  /// **'没换成，请重试'**
+  /// **'Не удалось переключить. Попробуйте снова'**
   String get execHostFailed;
 
   /// No description provided for @execHostListFailed.
   ///
   /// In zh, this message translates to:
-  /// **'读不了这台电脑的目录'**
+  /// **'Не удалось прочитать папки на этом компьютере'**
   String get execHostListFailed;
 
   /// No description provided for @execHostNoFolders.
   ///
   /// In zh, this message translates to:
-  /// **'这里没有子目录'**
+  /// **'Здесь нет подпапок'**
   String get execHostNoFolders;
 
   /// No description provided for @execHostTruncated.
   ///
   /// In zh, this message translates to:
-  /// **'目录太多，只列出了一部分'**
+  /// **'Слишком много папок — показана только часть'**
   String get execHostTruncated;
 
   /// No description provided for @execHostRunHere.
   ///
   /// In zh, this message translates to:
-  /// **'在「{folder}」执行'**
+  /// **'Выполнять в «{folder}»'**
   String execHostRunHere(String folder);
 
   /// No description provided for @execHostRunHereEmpty.
   ///
   /// In zh, this message translates to:
-  /// **'在这里执行'**
+  /// **'Выполнять здесь'**
   String get execHostRunHereEmpty;
 
   /// No description provided for @execHostLocalPhone.
   ///
   /// In zh, this message translates to:
-  /// **'这台手机'**
+  /// **'Этот телефон'**
   String get execHostLocalPhone;
 
   /// No description provided for @execHostLocalPhoneHint.
   ///
   /// In zh, this message translates to:
-  /// **'命令和文件读写都在这台手机上'**
+  /// **'Команды и файлы остаются на этом телефоне'**
   String get execHostLocalPhoneHint;
 
   /// No description provided for @execHostEmptyTitle.
   ///
   /// In zh, this message translates to:
-  /// **'还没有可以用来执行的电脑'**
+  /// **'Пока нет компьютеров для выполнения'**
   String get execHostEmptyTitle;
 
   /// No description provided for @execHostEmptyRemote.
   ///
   /// In zh, this message translates to:
-  /// **'在 DSH 所在电脑的 ~/.ssh/config 里写一个 Host，它就会出现在这里。'**
+  /// **'Добавьте Host в ~/.ssh/config на компьютере с DSH, и он появится здесь.'**
   String get execHostEmptyRemote;
 
   /// No description provided for @execHostEmptyLocal.
   ///
   /// In zh, this message translates to:
-  /// **'在「远程」里添加的电脑会出现在这里。选中之后，命令在那台电脑上跑，对话还留在手机上。'**
+  /// **'Здесь появятся компьютеры, добавленные в «Удалённых хостах». После выбора команды выполняются там, а чат остаётся на телефоне.'**
   String get execHostEmptyLocal;
 
   /// No description provided for @execHostAdd.
   ///
   /// In zh, this message translates to:
-  /// **'添加电脑'**
+  /// **'Добавить компьютер'**
   String get execHostAdd;
 
   /// No description provided for @execHostConnecting.
   ///
   /// In zh, this message translates to:
-  /// **'正在连接 {host}…'**
+  /// **'Подключение к {host}…'**
   String execHostConnecting(String host);
 
   /// No description provided for @execHostPreparing.
   ///
   /// In zh, this message translates to:
-  /// **'第一次连接要在这台电脑上准备执行环境，可能要半分钟'**
+  /// **'При первом подключении на компьютере готовится среда выполнения — это может занять полминуты'**
   String get execHostPreparing;
 
   /// No description provided for @execHostHome.
   ///
   /// In zh, this message translates to:
-  /// **'主目录'**
+  /// **'Домашняя папка'**
   String get execHostHome;
 
   /// No description provided for @execHostEnterPath.
   ///
   /// In zh, this message translates to:
-  /// **'输入路径'**
+  /// **'Ввести путь'**
   String get execHostEnterPath;
 
   /// No description provided for @execHostPathHint.
   ///
   /// In zh, this message translates to:
-  /// **'完整路径'**
+  /// **'Полный путь'**
   String get execHostPathHint;
 
   /// No description provided for @execHostHiddenCount.
   ///
   /// In zh, this message translates to:
-  /// **'还有 {count} 个隐藏文件夹'**
+  /// **'{count, plural, one{Ещё {count} скрытая папка} few{Ещё {count} скрытые папки} many{Ещё {count} скрытых папок} other{Ещё {count} скрытых папок}}'**
   String execHostHiddenCount(int count);
 
   /// No description provided for @execHostShowHidden.
   ///
   /// In zh, this message translates to:
-  /// **'显示'**
+  /// **'Показать'**
   String get execHostShowHidden;
 
   /// No description provided for @execHostErrNoFolder.
   ///
   /// In zh, this message translates to:
-  /// **'这台电脑上没有这个目录'**
+  /// **'На этом компьютере нет такой папки'**
   String get execHostErrNoFolder;
 
   /// No description provided for @execHostErrUnknownHost.
   ///
   /// In zh, this message translates to:
-  /// **'这台电脑已经不在可选列表里了'**
+  /// **'Этого компьютера больше нет в списке'**
   String get execHostErrUnknownHost;
 
   /// No description provided for @execHostErrRefused.
   ///
   /// In zh, this message translates to:
-  /// **'这个会话现在不能换执行的地方'**
+  /// **'Сейчас нельзя сменить место выполнения для этой сессии'**
   String get execHostErrRefused;
 
   /// No description provided for @execHostErrHostKey.
   ///
   /// In zh, this message translates to:
-  /// **'这台电脑的主机指纹和记下的对不上，没有连接'**
+  /// **'Отпечаток хоста не совпадает с сохранённым, подключение не выполнено'**
   String get execHostErrHostKey;
 
   /// No description provided for @execHostErrAuth.
   ///
   /// In zh, this message translates to:
-  /// **'登录被拒绝，检查用户名和密钥'**
+  /// **'Вход отклонён. Проверьте имя пользователя и ключ'**
   String get execHostErrAuth;
 
   /// No description provided for @execHostErrNoHost.
   ///
   /// In zh, this message translates to:
-  /// **'找不到这台电脑，检查地址'**
+  /// **'Не удалось найти этот компьютер. Проверьте адрес'**
   String get execHostErrNoHost;
 
   /// No description provided for @execHostErrConnRefused.
   ///
   /// In zh, this message translates to:
-  /// **'这台电脑拒绝了连接，确认 SSH 服务开着'**
+  /// **'Компьютер отклонил подключение. Убедитесь, что SSH включён'**
   String get execHostErrConnRefused;
 
   /// No description provided for @execHostErrNetwork.
   ///
   /// In zh, this message translates to:
-  /// **'连不上这台电脑，检查网络'**
+  /// **'Нет связи с этим компьютером. Проверьте сеть'**
   String get execHostErrNetwork;
 
   /// No description provided for @execHostErrPrepare.
   ///
   /// In zh, this message translates to:
-  /// **'没能在这台电脑上准备好执行环境'**
+  /// **'Не удалось подготовить среду выполнения на этом компьютере'**
   String get execHostErrPrepare;
 
   /// No description provided for @execHostErrUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'连不上这台电脑'**
+  /// **'Не удаётся связаться с этим компьютером'**
   String get execHostErrUnavailable;
+
+  /// No description provided for @remotePrivateKeySavedKeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'Закрытый ключ сохранён (оставьте пустым, чтобы сохранить)'**
+  String get remotePrivateKeySavedKeep;
+
+  /// No description provided for @remotePasswordSavedKeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'Пароль сохранён (оставьте пустым, чтобы сохранить)'**
+  String get remotePasswordSavedKeep;
+
+  /// No description provided for @remotePassphraseSavedKeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'Парольная фраза сохранена (оставьте пустой, чтобы сохранить)'**
+  String get remotePassphraseSavedKeep;
+
+  /// No description provided for @remoteAttachTokenSavedKeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'Токен входа сохранён (оставьте пустым, чтобы сохранить)'**
+  String get remoteAttachTokenSavedKeep;
 
   /// No description provided for @remotePairEntry.
   ///
@@ -47854,6 +48130,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'自定义渠道,第三方渠道,第三方中转,中转站,聚合站,API Key,官方登录,OAuth,本地网关,切换渠道'**
   String get searchKwAgentChannels;
+
+  /// No description provided for @searchSuggestRemote.
+  ///
+  /// In zh, this message translates to:
+  /// **'远程主机'**
+  String get searchSuggestRemote;
+
+  /// No description provided for @searchSuggestWorkspaces.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区'**
+  String get searchSuggestWorkspaces;
+
+  /// No description provided for @searchSuggestTeam.
+  ///
+  /// In zh, this message translates to:
+  /// **'智能体团队'**
+  String get searchSuggestTeam;
 
   /// No description provided for @selfUpdateTransport.
   ///
@@ -52202,7 +52496,7 @@ abstract class L10n {
   /// No description provided for @stateAlertEngineRestarted.
   ///
   /// In zh, this message translates to:
-  /// **'已中断 · 本轮未正常结束'**
+  /// **'已中断 · 引擎重启过'**
   String get stateAlertEngineRestarted;
 
   /// No description provided for @stateAlertMissingKey.
@@ -52661,24 +52955,6 @@ abstract class L10n {
   /// **'这里不能分叉'**
   String get stateChatForkUnavailable;
 
-  /// No description provided for @stateChatPresetBroken.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前预设里有插件没加载成功'**
-  String get stateChatPresetBroken;
-
-  /// No description provided for @stateChatPresetMissing.
-  ///
-  /// In zh, this message translates to:
-  /// **'找不到当前预设'**
-  String get stateChatPresetMissing;
-
-  /// No description provided for @stateChatPresetGone.
-  ///
-  /// In zh, this message translates to:
-  /// **'找不到预设「{preset}」，提供它的插件可能已移除，或和当前引擎版本不兼容'**
-  String stateChatPresetGone(String preset);
-
   /// No description provided for @stateChatImagesTooLarge.
   ///
   /// In zh, this message translates to:
@@ -52736,7 +53012,7 @@ abstract class L10n {
   /// No description provided for @stateChatTextOnlyModel.
   ///
   /// In zh, this message translates to:
-  /// **'模型未声明识图，已按文件发送。可换模型，或将其输入设为「文本和图片」'**
+  /// **'当前模型未声明支持图片，已按文件发送。可换模型，或把自定义模型的输入类型设为「文本和图片」'**
   String get stateChatTextOnlyModel;
 
   /// No description provided for @stateAttachmentUploadFailed.
@@ -52748,7 +53024,7 @@ abstract class L10n {
   /// No description provided for @stateChatImageModelRequired.
   ///
   /// In zh, this message translates to:
-  /// **'模型未声明识图。请换模型，或将其输入设为「文本和图片」后再发'**
+  /// **'当前模型未声明支持图片。请换模型，或把自定义模型的输入类型设为「文本和图片」再发'**
   String get stateChatImageModelRequired;
 
   /// No description provided for @stateSendFailed.
@@ -52814,7 +53090,7 @@ abstract class L10n {
   /// No description provided for @stateChatBranchLastReply.
   ///
   /// In zh, this message translates to:
-  /// **'只能从已完成轮次的最后一条回复分叉'**
+  /// **'只能从已完成的一轮的最后一条回复分叉'**
   String get stateChatBranchLastReply;
 
   /// No description provided for @stateChatBranchFailed.
@@ -52832,7 +53108,7 @@ abstract class L10n {
   /// No description provided for @stateChatNoEarlierHistory.
   ///
   /// In zh, this message translates to:
-  /// **'缺少这条消息之前的记录，无法继续此操作'**
+  /// **'这条消息之前没有能保留的记录，直接新建对话就好'**
   String get stateChatNoEarlierHistory;
 
   /// No description provided for @stateCommandNewDescription.
@@ -53066,7 +53342,7 @@ abstract class L10n {
   /// No description provided for @stateChatFormatUnsupported.
   ///
   /// In zh, this message translates to:
-  /// **'当前引擎不兼容此对话格式，请导出诊断包排查'**
+  /// **'当前引擎无法读取此对话的日志格式，请导出诊断包排查'**
   String get stateChatFormatUnsupported;
 
   /// No description provided for @stateEngineUnsupported.
@@ -53078,13 +53354,13 @@ abstract class L10n {
   /// No description provided for @stateEngineServiceUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'引擎服务未就绪，请查看日志或导出诊断包'**
+  /// **'所需的引擎服务未就绪，请查看引擎日志或导出诊断包'**
   String get stateEngineServiceUnavailable;
 
   /// No description provided for @stateEngineOperationUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'引擎暂无法执行此操作，请查看日志'**
+  /// **'引擎当前无法执行此操作，请查看引擎日志'**
   String get stateEngineOperationUnavailable;
 
   /// No description provided for @stateSettingsRefreshed.
@@ -53096,7 +53372,7 @@ abstract class L10n {
   /// No description provided for @stateCredentialFromEnvironment.
   ///
   /// In zh, this message translates to:
-  /// **'该 Key 由引擎启动环境提供，此处不可修改'**
+  /// **'引擎的启动环境已提供这个 Key，无法在这里修改'**
   String get stateCredentialFromEnvironment;
 
   /// No description provided for @stateSettingsFromFile.
@@ -53261,10 +53537,22 @@ abstract class L10n {
   /// **'SSH 主机'**
   String get stateSshHost;
 
+  /// No description provided for @stateDirectHost.
+  ///
+  /// In zh, this message translates to:
+  /// **'直连主机'**
+  String get stateDirectHost;
+
+  /// No description provided for @stateDirect.
+  ///
+  /// In zh, this message translates to:
+  /// **'直连'**
+  String get stateDirect;
+
   /// No description provided for @stateHostBrowserFailed.
   ///
   /// In zh, this message translates to:
-  /// **'打不开浏览器，请复制登录链接后手动打开。'**
+  /// **'没能打开浏览器，可以复制登录链接到浏览器里完成。'**
   String get stateHostBrowserFailed;
 
   /// No description provided for @stateSignInFailed.
@@ -53726,7 +54014,7 @@ abstract class L10n {
   /// No description provided for @stateProviderModelsMissing.
   ///
   /// In zh, this message translates to:
-  /// **'未找到模型列表。请检查 Base URL，若服务不提供列表可手动添加'**
+  /// **'找不到模型列表，检查 Base URL'**
   String get stateProviderModelsMissing;
 
   /// No description provided for @stateProviderRateLimited.
@@ -53900,7 +54188,7 @@ abstract class L10n {
   /// No description provided for @stateTerminalDisabledOnHost.
   ///
   /// In zh, this message translates to:
-  /// **'电脑关闭了远程终端。请在电脑 Remote 设置里开启「终端」后重试'**
+  /// **'这台电脑关掉了远程终端。在电脑上打开 Remote 设置里的「终端」，再回来重试'**
   String get stateTerminalDisabledOnHost;
 
   /// No description provided for @stateTileDuotone.
@@ -54194,7 +54482,7 @@ abstract class L10n {
   /// No description provided for @statePluginRegistryProgress.
   ///
   /// In zh, this message translates to:
-  /// **'改用「{registry}」下载（第 {attempt}/{attempts} 个源）'**
+  /// **'换用{registry}下载（第 {attempt}/{attempts} 个源）'**
   String statePluginRegistryProgress(String registry, int attempt, int attempts);
 
   /// No description provided for @stateProviderServiceUnavailable.
@@ -54290,7 +54578,7 @@ abstract class L10n {
   /// No description provided for @statePluginRegistryProgressUnknown.
   ///
   /// In zh, this message translates to:
-  /// **'改用「{registry}」下载（第 {attempt} 个源）'**
+  /// **'换用{registry}下载（第 {attempt}/null 个源）'**
   String statePluginRegistryProgressUnknown(String registry, int attempt);
 
   /// No description provided for @stateProviderTokenCountInvalid.
@@ -54308,26 +54596,44 @@ abstract class L10n {
   /// No description provided for @statePasteEmpty.
   ///
   /// In zh, this message translates to:
-  /// **'剪贴板里没有可粘贴的文字'**
+  /// **'剪贴板中没有可粘贴的文本。'**
   String get statePasteEmpty;
 
   /// No description provided for @statePasteDenied.
   ///
   /// In zh, this message translates to:
-  /// **'未获粘贴权限，请再点一次「粘贴」'**
+  /// **'系统未授予粘贴权限，请重新点击粘贴按钮。'**
   String get statePasteDenied;
 
   /// No description provided for @statePasteBusy.
   ///
   /// In zh, this message translates to:
-  /// **'粘贴弹窗还没关好，请先完成或取消再试'**
+  /// **'粘贴窗口尚未结束或仍在关闭，请完成或取消后重试。'**
   String get statePasteBusy;
 
   /// No description provided for @statePasteFailed.
   ///
   /// In zh, this message translates to:
-  /// **'读不到剪贴板，请重试或手动输入'**
+  /// **'无法读取剪贴板，请重试或手动输入。'**
   String get statePasteFailed;
+
+  /// No description provided for @stateChatPresetBroken.
+  ///
+  /// In zh, this message translates to:
+  /// **'현재 프리셋의 플러그인 중 로드에 실패한 항목이 있어요'**
+  String get stateChatPresetBroken;
+
+  /// No description provided for @stateChatPresetMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'현재 프리셋을 찾을 수 없어요'**
+  String get stateChatPresetMissing;
+
+  /// No description provided for @stateChatPresetGone.
+  ///
+  /// In zh, this message translates to:
+  /// **'\'{preset}\' 프리셋을 찾을 수 없어요. 이를 제공하는 플러그인이 제거되었거나 현재 엔진 버전과 호환되지 않을 수 있어요'**
+  String stateChatPresetGone(String preset);
 
   /// No description provided for @systemActionsTitle.
   ///
@@ -66337,6 +66643,108 @@ abstract class L10n {
   /// **'例如 whisper-1、FunAudioLLM/SenseVoiceSmall'**
   String get voiceCloudModelHelper;
 
+  /// No description provided for @voiceCloudBaseLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'接口地址'**
+  String get voiceCloudBaseLabel;
+
+  /// No description provided for @voiceCloudModelLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'识别模型'**
+  String get voiceCloudModelLabel;
+
+  /// No description provided for @voiceLiveSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入实时预览'**
+  String get voiceLiveSection;
+
+  /// No description provided for @voiceLiveName.
+  ///
+  /// In zh, this message translates to:
+  /// **'流式识别模型'**
+  String get voiceLiveName;
+
+  /// No description provided for @voiceLiveSystemName.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统流式识别'**
+  String get voiceLiveSystemName;
+
+  /// No description provided for @voiceLiveSystemReadyNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'由系统提供，语音输入时显示识别中的文字，无需下载模型'**
+  String get voiceLiveSystemReadyNote;
+
+  /// No description provided for @voiceLiveSystemBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用中'**
+  String get voiceLiveSystemBusy;
+
+  /// No description provided for @voiceLiveSystemBusyNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'语音输入或另一项识别正在使用，用完后点重试'**
+  String get voiceLiveSystemBusyNote;
+
+  /// No description provided for @voiceLiveSystemFailedNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台设备暂时无法使用系统识别：{reason}'**
+  String voiceLiveSystemFailedNote(String reason);
+
+  /// No description provided for @voiceLiveSystemFooter.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入预览由系统在本机识别。最终转写仍使用上方所选方式，选择云端时会上传录音。'**
+  String get voiceLiveSystemFooter;
+
+  /// No description provided for @voiceLiveAbsentNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载约 {mb}，在手机上边说边显示文字'**
+  String voiceLiveAbsentNote(String mb);
+
+  /// No description provided for @voiceLiveReadyNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'已占用 {mb}，语音输入时自动使用'**
+  String voiceLiveReadyNote(String mb);
+
+  /// No description provided for @voiceLiveBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get voiceLiveBlocked;
+
+  /// No description provided for @voiceLiveBlockedNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'流式识别运行异常，输入预览已停用，不影响最终转写。可删除后重新下载。'**
+  String get voiceLiveBlockedNote;
+
+  /// No description provided for @voiceLiveFooter.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入预览在手机上运行。最终转写仍使用上方所选方式，选择云端时会上传录音。'**
+  String get voiceLiveFooter;
+
+  /// No description provided for @voiceLiveDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除流式识别模型？'**
+  String get voiceLiveDeleteTitle;
+
+  /// No description provided for @voiceLiveDeleteBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后语音输入不再显示实时预览，最终转写仍可使用，随时可以重新下载。'**
+  String get voiceLiveDeleteBody;
+
   /// No description provided for @voiceScribeReadFailed.
   ///
   /// In zh, this message translates to:
@@ -69186,60 +69594,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'操作未完成，请查看引擎状态和日志；当前模式以本页为准。'**
   String get workspaceRecoveryFailed;
-
-  /// No description provided for @pluginPanelOpenSettings.
-  ///
-  /// In zh, this message translates to:
-  /// **'打开设置面板'**
-  String get pluginPanelOpenSettings;
-
-  /// No description provided for @pluginPanelOpenSettingsSubtitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'在应用内网页视图中配置此插件'**
-  String get pluginPanelOpenSettingsSubtitle;
-
-  /// No description provided for @pluginPanelRequiresRunning.
-  ///
-  /// In zh, this message translates to:
-  /// **'插件运行后才能打开设置面板'**
-  String get pluginPanelRequiresRunning;
-
-  /// No description provided for @pluginPanelNotConnected.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前未连接到主机'**
-  String get pluginPanelNotConnected;
-
-  /// No description provided for @pluginPanelLoadFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'无法加载插件设置面板'**
-  String get pluginPanelLoadFailed;
-
-  /// No description provided for @pluginPanelAuthExpired.
-  ///
-  /// In zh, this message translates to:
-  /// **'主机登录状态已失效，请重新连接后重试'**
-  String get pluginPanelAuthExpired;
-
-  /// No description provided for @pluginPanelFallbackTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'此插件使用网页设置面板'**
-  String get pluginPanelFallbackTitle;
-
-  /// No description provided for @pluginPanelFallbackDesc.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前插件未提供原生配置表单，可在应用内直接打开其网页设置面板。'**
-  String get pluginPanelFallbackDesc;
-
-  /// No description provided for @pluginPanelUseWebForRelay.
-  ///
-  /// In zh, this message translates to:
-  /// **'远程中继连接暂不支持直开面板，请从「网页版」进入插件设置'**
-  String get pluginPanelUseWebForRelay;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

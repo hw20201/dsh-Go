@@ -16,5 +16,12 @@
   "slimStepSlimDetail": "Oculta lo que no vayas a usar",
   "slimPickTitle": "¿Qué prefieres ocultar?",
   "slimPickMessage": "Lo marcado se ocultará conservando tus datos. Puedes volver a mostrarlo en Ajustes › Interfaz.",
-  "slimPickConfirm": "Ocultar selección"
+  "slimPickConfirm": "Ocultar selección",
+  "@slimInterfaceValue": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  }
 }

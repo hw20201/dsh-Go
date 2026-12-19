@@ -106,5 +106,28 @@
   "diagnosticsForAi": "AIに診断を見せる",
   "diagnosticsForAiHint": "環境スナップショットをエンジンに書き出し、AIが直接読めるようにします",
   "diagnosticsForAiDone": "診断を書き出しました。AIに「診断を確認して」と伝えてください",
-  "diagnosticsForAiFailed": "書き込めませんでした：ローカルランタイムがまだインストールされていません"
+  "diagnosticsForAiFailed": "書き込めませんでした：ローカルランタイムがまだインストールされていません",
+  "@catalogCordisRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@catalogCordisRemoveVersions": {
+    "placeholders": {
+      "versions": {
+        "type": "int"
+      }
+    }
+  },
+  "@catalogCordisVersionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogHostsWorkspaces": "主机与工作区",
+  "catalogExtensionsSection": "插件与扩展"
 }

@@ -20,6 +20,7 @@ import '../../state/easter_egg_state.dart';
 import '../../state/engine_settings_state.dart';
 import '../../state/features_state.dart';
 import '../../state/hosts_state.dart';
+import '../../state/phone_state.dart';
 import '../../state/plugins_state.dart';
 import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
@@ -32,8 +33,10 @@ import '../account/account_widgets.dart';
 import '../chat/balance_widgets.dart' show formatMoney;
 import '../common/ask_ai.dart';
 import '../common/overview_card.dart';
-import '../common/status_dot.dart';
 import '../common/search_capsule.dart';
+import '../common/status_chip.dart';
+import '../engine/engine_screen.dart';
+import '../engine/engine_status.dart';
 import '../engine_settings/engine_settings_hub.dart';
 import '../engine_settings/web_search_page.dart';
 import 'media_settings_page.dart';
@@ -43,6 +46,8 @@ import '../features/feature_format.dart' show permissionName;
 import '../features/permission_page.dart';
 import '../onboarding/api_key_page.dart' show maskApiKey;
 import '../pets/pet_settings_page.dart';
+import '../phone/phone_control_screen.dart';
+import '../phone/system_actions_page.dart';
 import '../plugins/plugins_screen.dart';
 import '../plugins/seats/plugin_settings_tiles.dart';
 import '../plugins/seats/seat_probe.dart';
@@ -116,6 +121,14 @@ class SettingsScreen extends ConsumerWidget {
         ? (replyPrefsSummary(ref) == null ? l10n.commonNotSet : l10n.hubValueSet)
         : null;
     // 能力.
+    final phone = android || ios ? ref.watch(phoneProvider) : null;
+    final phoneValue = phone == null || !phone.loaded || !phone.status.ready
+        ? null
+        : !phone.status.enabled
+        ? l10n.hubValueOff
+        : (ios ? phone.status.bridgeListening : phone.status.a11y.ok)
+        ? l10n.pluginsTurnedOn
+        : l10n.hubValueOneStep;
     final plugins = ref.watch(installedPluginsProvider.select((s) => s.value?.length));
     // Read only once the host's settings are at hand: the hub asks for nothing.
     final search = ref.exists(engineSettingsProvider) ? ref.watch(engineSettingsProvider).value : null;
@@ -126,7 +139,6 @@ class SettingsScreen extends ConsumerWidget {
     final exempt = android ? ref.watch(batteryExemptProvider).value : null;
     // 主机.
     final ssh = ref.watch(hostsProvider.select((s) => s.ssh.length));
-    final savedHosts = ref.watch(hostsProvider.select((s) => s.ssh.length + s.direct.length));
     final hostName = host.isLocal
         ? (desktop ? l10n.desktopThisComputer : l10n.commonThisPhone)
         : ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
@@ -349,7 +361,7 @@ class SettingsScreen extends ConsumerWidget {
               icon: AppIcons.remoteHosts,
               tint: SettingsHues.hosts,
               spot: SettingsIndex.entry(SettingsPageId.remote),
-              value: savedHosts == 0 ? null : Text(l10n.hubValueHosts(savedHosts)),
+              value: ssh == 0 ? null : Text(l10n.hubValueHosts(ssh)),
               onTap: () => _push(context, const RemoteScreen()),
             ),
             SettingsTile(
@@ -474,6 +486,7 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
     final balance = ref.watch(balanceProvider);
     final wallets = ref.watch(accountWalletBalanceProvider);
     final runtime = ref.watch(localRuntimeProvider);
+    final engine = EngineStatusView.of(runtime);
     final colors = DshColors.of(context);
     final active = ref.watch(activeHostProvider);
     final remoteOnly = runtime.status.runtimeMissing && !active.isLocal;
@@ -530,6 +543,7 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
         title = l10n.hubSettingsSignInAccount;
         subtitle = l10n.hubSettingsOrApiKey;
     }
+    final dsh = runtime.status.dshVersion;
     // The card is 账号's way in (its title is whoever is signed in).
     return SpotAnchor(
       spot: SettingsIndex.entry(SettingsPageId.account),

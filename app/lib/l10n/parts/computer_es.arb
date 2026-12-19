@@ -22,5 +22,40 @@
   "computerRemoveTitle": "¿Eliminar {name}?",
   "computerRemoveBody": "Este dispositivo dejará de conectarse a él; vuelve a vincularlo para reconectar. El registro en el equipo no se elimina automáticamente.",
   "computerRemove": "Eliminar",
-  "computerRename": "Nombre"
+  "computerRename": "Nombre",
+  "@computerErrUnknown": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerErrVersion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerErrUnreachable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerDshFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@computerRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

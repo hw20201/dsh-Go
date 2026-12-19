@@ -65,7 +65,13 @@
   "engineReopenFailed": "引擎要重新打开 App 才能再启动，请手动重开一次。",
   "engineCapShell": "命令行",
   "engineCapShellBuiltin": "内置 {count} 个命令",
-  "@engineCapShellBuiltin": {"placeholders": {"count": {"type": "int"}}},
+  "@engineCapShellBuiltin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "engineCapShellSystem": "系统",
   "engineCapNodeScripts": "Node 脚本",
   "engineCapMarket": "安装市场插件",

@@ -3,5 +3,19 @@
   "schemaDocumentationOverview": "Resumen",
   "schemaDocumentationEach": "Cada elemento",
   "schemaDocumentationPosition": "Elemento {position}",
-  "schemaDocumentationOption": "Opción {option}"
+  "schemaDocumentationOption": "Opción {option}",
+  "@schemaDocumentationPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "@schemaDocumentationOption": {
+    "placeholders": {
+      "option": {
+        "type": "int"
+      }
+    }
+  }
 }

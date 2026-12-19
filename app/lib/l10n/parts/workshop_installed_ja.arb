@@ -43,5 +43,19 @@
   "workshopInstalledRemovedLocalIssue": "アンインストールしましたが一部画面に反映されませんでした。アプリを開き直すと最新になります。",
   "workshopInstalledDismissFailure": "了解",
   "workshopInstalledShareSetup": "マイセットアップを共有",
-  "workshopInstalledShareSetupHint": "導入済みのワークショップ作品とプラグインを共有コードにまとめます"
+  "workshopInstalledShareSetupHint": "導入済みのワークショップ作品とプラグインを共有コードにまとめます",
+  "@workshopInstalledRemoveFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopInstalledRemoveTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

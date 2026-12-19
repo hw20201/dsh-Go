@@ -104,27 +104,63 @@
   "agentSubmitUnsure": "不确定这条消息有没有送到。先看一下对话里有没有它，没有再发一次",
   "agentProvidersNone": "还没有连接任何模型服务",
   "agentProvidersReadyCount": "已连接 {count} 个服务",
-  "@agentProvidersReadyCount": {"placeholders": {"count": {"type": "int"}}},
+  "@agentProvidersReadyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "agentProvidersConnected": "已连接",
   "agentProvidersAccounts": "用账号登录",
   "agentProvidersPlan": "用你已经订阅的套餐，不另外按量计费",
   "agentProvidersKeys": "用 API Key",
   "agentProvidersAll": "全部服务商（{count}）",
-  "@agentProvidersAll": {"placeholders": {"count": {"type": "int"}}},
+  "@agentProvidersAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "agentProvidersCustom": "自定义地址",
   "agentProvidersCustomHint": "填 URL 和 Key，接兼容 OpenAI 或 Anthropic 接口的服务",
   "agentProvidersNote": "登录和 Key 都保存在主机上，新对话生效",
   "agentProvidersViaAccount": "账号",
   "agentProvidersViaHost": "由主机配置",
   "agentProvidersFromHost": "来自主机的 {source}",
-  "@agentProvidersFromHost": {"placeholders": {"source": {"type": "String"}}},
+  "@agentProvidersFromHost": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "agentProvidersDisconnectTitle": "断开 {name}？",
-  "@agentProvidersDisconnectTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@agentProvidersDisconnectTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "agentProvidersDisconnectBody": "会删掉主机上为它保存的登录或 Key。",
   "agentProvidersUnavailable": "读不到 {name} 的登录信息，先在 Agent 页安装或更新它",
-  "@agentProvidersUnavailable": {"placeholders": {"name": {"type": "String"}}},
+  "@agentProvidersUnavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "agentProviderLoginTitle": "连接 {name}",
-  "@agentProviderLoginTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@agentProviderLoginTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "agentProviderStarting": "正在准备…",
   "agentProviderWorking": "正在处理…",
   "agentProviderOpen": "打开登录页",
@@ -132,7 +168,13 @@
   "agentProviderBrowserHint": "在浏览器里完成登录，然后回到这里",
   "agentProviderPasteHint": "登录完成后，把浏览器地址栏里的地址或页面给的代码粘贴到这里",
   "agentProviderDone": "{name} 已连接",
-  "@agentProviderDone": {"placeholders": {"name": {"type": "String"}}},
+  "@agentProviderDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "agentProviderFailed": "没连上",
   "agentEndpointsTitle": "自定义地址",
   "agentEndpointsSaved": "已添加的地址",
@@ -146,11 +188,23 @@
   "agentEndpointModelsHint": "服务商文档里的模型名；多个用逗号隔开",
   "agentEndpointModelsMissing": "至少填一个模型名",
   "agentEndpointSaved": "已保存 {name}",
-  "@agentEndpointSaved": {"placeholders": {"name": {"type": "String"}}},
+  "@agentEndpointSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "modelChannelsTitle": "模型渠道",
   "modelChannelsSubtitle": "Key 只填一次，能用它的 Agent 共用",
   "modelChannelsOf": "{name} 的模型渠道",
-  "@modelChannelsOf": {"placeholders": {"name": {"type": "String"}}},
+  "@modelChannelsOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "modelChannelsOneHint": "新对话走账号，或下面的一条渠道",
   "modelChannelsManyHint": "可以同时挂多条渠道，模型在对话里选",
   "modelChannelsKeys": "API 渠道",
@@ -163,32 +217,74 @@
   "modelChannelsAll": "管理全部渠道",
   "modelChannelsDshHint": "DSH 自己的渠道和订阅",
   "modelChannelsRunsOn": "走 {name} 渠道",
-  "@modelChannelsRunsOn": {"placeholders": {"name": {"type": "String"}}},
+  "@modelChannelsRunsOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "modelChannelsCount": "{count} 条渠道",
-  "@modelChannelsCount": {"placeholders": {"count": {"type": "int"}}},
+  "@modelChannelsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "modelChannelsLoadFailed": "读不到模型渠道",
   "modelChannelsUnsupported": "这台主机还不支持模型渠道，先更新它",
   "modelChannelAddresses": "地址",
   "modelChannelOfficial": "官方地址",
   "modelChannelGeminiUrlHint": "留空用 Google 官方地址",
   "modelChannelKeyKeep": "留空保持现在的 Key（{tail}）；填新的会同步给正在用它的 Agent",
-  "@modelChannelKeyKeep": {"placeholders": {"tail": {"type": "String"}}},
+  "@modelChannelKeyKeep": {
+    "placeholders": {
+      "tail": {
+        "type": "String"
+      }
+    }
+  },
   "modelChannelUsers": "给谁用",
   "modelChannelNoUsers": "按现在填的，还没有 Agent 能用这条渠道",
   "modelChannelSwitches": "打开后，它的新对话改走这条渠道",
   "modelChannelDshNote": "DSH 自己保管 Key：要打开，先在上面再填一次这个 Key",
   "modelChannelDshNeedsKey": "给 DSH 用需要再填一次这个 Key",
   "modelChannelGiveFailed": "渠道已保存，但没能交给 {names}",
-  "@modelChannelGiveFailed": {"placeholders": {"names": {"type": "String"}}},
+  "@modelChannelGiveFailed": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "modelChannelModelsWait": "填好地址和 Key 后自动获取",
   "modelChannelModelsFound": "找到 {count} 个模型，点「选择」挑要用的",
-  "@modelChannelModelsFound": {"placeholders": {"count": {"type": "int"}}},
+  "@modelChannelModelsFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "modelChannelModelsChoose": "选择",
   "modelChannelModelsUse": "用这 {count} 个",
-  "@modelChannelModelsUse": {"placeholders": {"count": {"type": "int"}}},
+  "@modelChannelModelsUse": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "modelChannelModelsDefaultHint": "亮着的是默认模型，点别的可以换",
   "modelChannelModelsManual": "没能自动获取（{reason}），可以手动填模型名，多个用逗号隔开",
-  "@modelChannelModelsManual": {"placeholders": {"reason": {"type": "String"}}},
+  "@modelChannelModelsManual": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "modelChannelModelsPick": "选一下要用的模型",
   "modelChannelRemove": "删除渠道",
   "modelChannelRemoveBody": "会从正在用它的 Agent 那里一并拿走，它们回到账号登录。",

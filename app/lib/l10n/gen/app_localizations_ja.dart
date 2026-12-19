@@ -5817,6 +5817,23 @@ class L10nJa extends L10n {
   String get botsTeamModeUnsupported => 'この接続ではまだチームモードを切り替えられません';
 
   @override
+  String get botsBotPermissionHint => '应用于此 Bot 的对话和后续分段；已单独设置权限的群聊保留群设置。';
+
+  @override
+  String get botsRoomPermissionHint => '应用于本群全部成员及后续分段；私聊仍使用各 Bot 自己的权限。';
+
+  @override
+  String get botsPermissionInherit => '跟随每位 Bot 的权限';
+
+  @override
+  String botsAttachmentTooLarge(String name) {
+    return '$name 超出 DS Bot 单个附件 16 MB 的上限。';
+  }
+
+  @override
+  String get botsAttachmentBatchLimit => 'DS Bot 每条消息的附件总大小不能超过 32 MB。';
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -6178,6 +6195,12 @@ class L10nJa extends L10n {
 
   @override
   String get diagnosticsForAiFailed => '書き込めませんでした：ローカルランタイムがまだインストールされていません';
+
+  @override
+  String get catalogHostsWorkspaces => '主机与工作区';
+
+  @override
+  String get catalogExtensionsSection => '插件与扩展';
 
   @override
   String get chatBackgroundTaskNotice => 'バックグラウンドタスク通知';
@@ -12127,36 +12150,40 @@ class L10nJa extends L10n {
   String get engineProviderHeaderLocked => 'エンジンが管理しているため既存の設定を保持します';
 
   @override
-  String get engineProviderUserAgentChecking => '正在读取主机的 UA 支持情况…';
+  String get engineProviderUserAgentChecking => 'Checking Host UA support…';
 
   @override
-  String get engineProviderUserAgentSupported => '当前主机支持按渠道设置 User-Agent；保存后会核对主机生效值。';
+  String get engineProviderUserAgentSupported =>
+      'This Host supports per-provider User-Agent. Its effective value will be checked after saving.';
 
   @override
-  String get engineProviderUserAgentUnsupported => '这台主机不支持按渠道设置 User-Agent。请安装匹配的主机 UA 扩展后重试；其他请求头仍可编辑。';
+  String get engineProviderUserAgentUnsupported =>
+      'This Host does not support per-provider User-Agent. Install the matching Host UA extension and retry. Other headers remain editable.';
 
   @override
-  String get engineProviderUserAgentReadFailed => '无法读取这台主机的 UA 支持情况，请重试。';
+  String get engineProviderUserAgentReadFailed => 'Could not read UA support from this Host. Please retry.';
 
   @override
-  String get engineProviderUserAgentDefault => '使用主机默认 UA';
+  String get engineProviderUserAgentDefault => 'Using the Host default UA';
 
   @override
-  String get engineProviderUserAgentCustom => '使用渠道自定义 UA';
+  String get engineProviderUserAgentCustom => 'Using this provider’s custom UA';
 
   @override
-  String get engineProviderUserAgentEmpty => '（空值）';
+  String get engineProviderUserAgentEmpty => '(empty)';
 
   @override
   String engineProviderUserAgentEffective(String value) {
-    return '主机生效 UA：$value';
+    return 'Effective Host UA: $value';
   }
 
   @override
-  String get engineProviderUserAgentMismatch => '渠道已保存，但主机生效 UA 与填写值不同，请在渠道详情刷新后检查。';
+  String get engineProviderUserAgentMismatch =>
+      'The provider was saved, but the effective Host UA differs from your input. Refresh the provider details and check again.';
 
   @override
-  String get engineProviderUserAgentSavedReadFailed => '渠道已保存，但未能读取主机生效 UA。请在渠道详情重试。';
+  String get engineProviderUserAgentSavedReadFailed =>
+      'The provider was saved, but its effective Host UA could not be read. Retry from the provider details.';
 
   @override
   String get engineProviderHeaderDuplicate => 'ヘッダー名が重複しています（大文字・小文字を区別しません）';
@@ -12643,7 +12670,7 @@ class L10nJa extends L10n {
   String get engineModelThinking => '思考';
 
   @override
-  String get engineModelThinkingMode => '思考协议';
+  String get engineModelThinkingMode => 'Thinking protocol';
 
   @override
   String get engineModelThinkingModeDsh => 'DSH';
@@ -12652,19 +12679,21 @@ class L10nJa extends L10n {
   String get engineModelThinkingModeCodex => 'Codex';
 
   @override
-  String get engineModelThinkingModeAdaptive => '自适应';
+  String get engineModelThinkingModeAdaptive => 'Adaptive';
 
   @override
-  String get engineModelThinkingModeHintDsh => '沿用渠道与内置目录的默认写法。';
+  String get engineModelThinkingModeHintDsh => 'Use the provider and built-in catalog defaults.';
 
   @override
-  String get engineModelThinkingModeHintCodex => '像 Codex：档位变化作为对话中的思考更新发送，保留提示缓存。';
+  String get engineModelThinkingModeHintCodex =>
+      'Like Codex: level changes are sent as in-conversation thinking updates, keeping the prompt cache.';
 
   @override
-  String get engineModelThinkingModeHintAdaptive => '由模型自适应决定思考量；Claude 5.x 等要求这种写法。';
+  String get engineModelThinkingModeHintAdaptive =>
+      'The model decides how much to think; Claude 5.x and similar require this.';
 
   @override
-  String get engineModelThinkingModeUnsupported => '当前主机或渠道不支持这种写法，请改用 DSH。';
+  String get engineModelThinkingModeUnsupported => 'This host or provider does not support it; use DSH.';
 
   @override
   String get engineModelVision => '画像認識';
@@ -16166,6 +16195,18 @@ class L10nJa extends L10n {
 
   @override
   String get whaleIslandCardVerseSakuraLoft => 'お茶がぬるくなっても、\n花びらはまだ舞っている。';
+
+  @override
+  String get hubGroupWork => '主机与工作能力';
+
+  @override
+  String get hubGroupPreferences => '界面与偏好';
+
+  @override
+  String get hubGroupMaintenance => '维护与帮助';
+
+  @override
+  String get hubBackgroundTitle => '后台连接';
 
   @override
   String get iosSaveToFiles => '「ファイル」に保存';
@@ -21491,6 +21532,35 @@ class L10nJa extends L10n {
   String get pluginConfigNameRalphTools => 'Ralph ツール';
 
   @override
+  String get pluginPanelOpenSettings => 'Open settings panel';
+
+  @override
+  String get pluginPanelOpenSettingsSubtitle => 'Configure this plugin in the in-app web view';
+
+  @override
+  String get pluginPanelRequiresRunning => 'Start the plugin to open its settings panel';
+
+  @override
+  String get pluginPanelNotConnected => 'Not connected to a host';
+
+  @override
+  String get pluginPanelLoadFailed => 'Couldn\'t load the plugin settings panel';
+
+  @override
+  String get pluginPanelAuthExpired => 'Host session expired. Reconnect and try again';
+
+  @override
+  String get pluginPanelFallbackTitle => 'This plugin uses a web settings panel';
+
+  @override
+  String get pluginPanelFallbackDesc =>
+      'Native config fields aren\'t available for this plugin. Open its web settings panel in the app instead.';
+
+  @override
+  String get pluginPanelUseWebForRelay =>
+      'Direct panel opening isn\'t supported over relay yet. Open DSH Web to configure this plugin';
+
+  @override
   String get plugInputRequired => 'この項目を入力してください';
 
   @override
@@ -22974,6 +23044,29 @@ class L10nJa extends L10n {
   String get connectorsStateCredentials => '認証情報が不足しています';
 
   @override
+  String get pluginsManagerDiscover => '发现';
+
+  @override
+  String get pluginsManagerUpdates => '更新';
+
+  @override
+  String get pluginsManagerDisabled => '已停用';
+
+  @override
+  String get pluginsManagerProblems => '需处理';
+
+  @override
+  String get pluginsManagerUpToDate => '目录内暂无可用更新';
+
+  @override
+  String get pluginsManagerUpdatesScope => '根据 DSH Go 目录检查已安装的版本；未收录的插件可在详情中查看来源。';
+
+  @override
+  String pluginsManagerUpdateVersion(String version) {
+    return '查看更新 $version';
+  }
+
+  @override
   String get plugslotsSurfaceComposerTools => 'プラスパネル';
 
   @override
@@ -23626,20 +23719,10 @@ class L10nJa extends L10n {
   String get remoteAttachOnly => '接続のみ';
 
   @override
-  String get remoteAgentsOnly => 'Agent のみ';
-
-  @override
   String get remoteManagedHelp => 'アプリ管理の DSH を自動起動または再利用します。再利用できない既存インスタンスを自動で置き換えることはありません。';
 
   @override
   String get remoteAttachOnlyHelp => 'リモートの 127.0.0.1 の指定ポートへ転送のみ行い、DSH の起動・停止・再起動は行いません。';
-
-  @override
-  String get remoteAgentsOnlyHelp =>
-      'DSH をスキップし、リモートのエージェントホストのみを使用します（Antigravity、Codex、Claude、Hive など）。Node 22+ が必要です。';
-
-  @override
-  String get remoteAgentsOnlyConnected => 'SSH 接続済み（Agent のみ）';
 
   @override
   String get remoteDshPort => 'リモート DSH ポート';
@@ -23677,7 +23760,7 @@ class L10nJa extends L10n {
   String get remoteDshAttached => '既存の DSH に接続しました';
 
   @override
-  String get remoteConnectionSettings => '接続設定';
+  String get remoteStartupSection => 'On launch';
 
   @override
   String get remoteAutoConnectOnStartup => '前回使用したホストに自動接続';
@@ -23851,6 +23934,12 @@ class L10nJa extends L10n {
 
   @override
   String get remoteErrDshSignIn => 'リモート DSH にログインできませんでした';
+
+  @override
+  String get remoteErrDirectTokenMissing => 'Enter the login token first';
+
+  @override
+  String get remoteErrDirectUnreachable => 'Can’t reach the direct server';
 
   @override
   String get remoteErrDshTunnel => 'トンネル経由で DSH に接続できませんでした';
@@ -24484,6 +24573,51 @@ class L10nJa extends L10n {
   String get remoteSshDirect => 'サードパーティサーバーを経由しない';
 
   @override
+  String get remoteDirectHosts => 'Direct';
+
+  @override
+  String get remoteDirectHostsIntro => 'Connect straight to the server (like DSH Mobile), no SSH and no relay';
+
+  @override
+  String get remoteDirectAdd => 'Add a direct host';
+
+  @override
+  String get remoteDirectEdit => 'Edit direct host';
+
+  @override
+  String get remoteDirectName => 'Name';
+
+  @override
+  String get remoteDirectServerUrl => 'Server address';
+
+  @override
+  String get remoteDirectServerUrlHint => 'e.g. https://example.com/dsh/';
+
+  @override
+  String get remoteDirectToken => 'Login token';
+
+  @override
+  String get remoteDirectTokenHint => 'The ?token= the server prints on start';
+
+  @override
+  String get remoteDirectBasicAuth => 'HTTP Basic Auth (optional)';
+
+  @override
+  String get remoteDirectBasicAuthHint => 'Fill in when the server sits behind nginx auth';
+
+  @override
+  String get remoteDirectBasicAuthUser => 'Username';
+
+  @override
+  String get remoteDirectBasicAuthPassword => 'Password';
+
+  @override
+  String get remoteDirectBadUrl => 'Enter a server address starting with http(s)';
+
+  @override
+  String get remoteOtherMethods => 'Other methods';
+
+  @override
   String get remoteWebConsole => 'Web リモートコンソール';
 
   @override
@@ -24541,11 +24675,6 @@ class L10nJa extends L10n {
 
   @override
   String get remoteSwitchWarning => '一度に1台のホストのみ接続します。切り替えると前の接続は切断されます';
-
-  @override
-  String remoteHostOfflineHint(String name) {
-    return '「$name」はオフラインです。パソコンで DSH を起動してから再試行してください';
-  }
 
   @override
   String get remoteRefreshHosts => 'ホスト一覧を更新';
@@ -24675,18 +24804,6 @@ class L10nJa extends L10n {
 
   @override
   String get remotePrivateKey => '秘密鍵';
-
-  @override
-  String get remotePrivateKeySavedKeep => '秘密鍵を保存済み（空欄で維持）';
-
-  @override
-  String get remotePasswordSavedKeep => 'パスワードを保存済み（空欄で維持）';
-
-  @override
-  String get remotePassphraseSavedKeep => 'パスフレーズを保存済み（空欄で維持）';
-
-  @override
-  String get remoteAttachTokenSavedKeep => 'ログイントークンを保存済み（空欄で維持）';
 
   @override
   String get remoteShow => '表示';
@@ -25167,6 +25284,9 @@ class L10nJa extends L10n {
   String get remoteNetworkIceProtocol => 'ICE プロトコル';
 
   @override
+  String get remoteTransferSettings => 'Remote transfer';
+
+  @override
   String get remoteCompactHistory => 'コンパクト履歴';
 
   @override
@@ -25178,6 +25298,24 @@ class L10nJa extends L10n {
 
   @override
   String get searchKwRemoteCompactHistory => 'コンパクト 軽量 スリム 履歴 ツール 通信量 リモート compact slim lite';
+
+  @override
+  String get remoteAgentsOnly => 'Agent のみ';
+
+  @override
+  String get remoteAgentsOnlyHelp =>
+      'DSH をスキップし、リモートのエージェントホストのみを使用します（Antigravity、Codex、Claude、Hive など）。Node 22+ が必要です。';
+
+  @override
+  String get remoteAgentsOnlyConnected => 'SSH 接続済み（Agent のみ）';
+
+  @override
+  String get remoteConnectionSettings => '接続設定';
+
+  @override
+  String remoteHostOfflineHint(String name) {
+    return '「$name」はオフラインです。パソコンで DSH を起動してから再試行してください';
+  }
 
   @override
   String get devicesTitle => 'ログイン中の端末';
@@ -25468,6 +25606,18 @@ class L10nJa extends L10n {
 
   @override
   String get execHostErrUnavailable => 'このパソコンに接続できません';
+
+  @override
+  String get remotePrivateKeySavedKeep => '秘密鍵を保存済み（空欄で維持）';
+
+  @override
+  String get remotePasswordSavedKeep => 'パスワードを保存済み（空欄で維持）';
+
+  @override
+  String get remotePassphraseSavedKeep => 'パスフレーズを保存済み（空欄で維持）';
+
+  @override
+  String get remoteAttachTokenSavedKeep => 'ログイントークンを保存済み（空欄で維持）';
 
   @override
   String get remotePairEntry => 'QR コードでパソコンをペアリング';
@@ -26227,6 +26377,15 @@ class L10nJa extends L10n {
 
   @override
   String get searchKwAgentChannels => 'カスタムチャンネル,サードパーティチャンネル,リレー,APIキー,公式ログイン,OAuth,ローカルゲートウェイ,チャンネル切替';
+
+  @override
+  String get searchSuggestRemote => '远程主机';
+
+  @override
+  String get searchSuggestWorkspaces => '工作区';
+
+  @override
+  String get searchSuggestTeam => '智能体团队';
 
   @override
   String get selfUpdateTransport => 'インストール経路';
@@ -28862,17 +29021,6 @@ class L10nJa extends L10n {
   String get stateChatForkUnavailable => 'ここからはフォークできません';
 
   @override
-  String get stateChatPresetBroken => '現在のプリセットで読み込めなかったプラグインがあります';
-
-  @override
-  String get stateChatPresetMissing => '現在のプリセットが見つかりません';
-
-  @override
-  String stateChatPresetGone(String preset) {
-    return 'プリセット「$preset」が見つかりません。提供元のプラグインが削除されたか、現在のエンジンバージョンと互換性がない可能性があります';
-  }
-
-  @override
   String get stateChatImagesTooLarge => '画像サイズが大きすぎます。枚数を減らして送信してください';
 
   @override
@@ -29162,6 +29310,12 @@ class L10nJa extends L10n {
 
   @override
   String get stateSshHost => 'SSHホスト';
+
+  @override
+  String get stateDirectHost => 'Direct host';
+
+  @override
+  String get stateDirect => 'Direct';
 
   @override
   String get stateHostBrowserFailed => 'ブラウザを開けませんでした。ログインリンクをコピーして手動で開いてください。';
@@ -29802,6 +29956,17 @@ class L10nJa extends L10n {
 
   @override
   String get statePasteFailed => 'クリップボードを読み取れませんでした。再試行するか手動で入力してください';
+
+  @override
+  String get stateChatPresetBroken => '現在のプリセットで読み込めなかったプラグインがあります';
+
+  @override
+  String get stateChatPresetMissing => '現在のプリセットが見つかりません';
+
+  @override
+  String stateChatPresetGone(String preset) {
+    return 'プリセット「$preset」が見つかりません。提供元のプラグインが削除されたか、現在のエンジンバージョンと互換性がない可能性があります';
+  }
 
   @override
   String get systemActionsTitle => 'システム操作';
@@ -34893,6 +35058,9 @@ class L10nJa extends L10n {
   String get viewNewChatPresetTitle => 'このチャットのプリセット';
 
   @override
+  String get viewNewChatManagePresets => 'Manage presets';
+
+  @override
   String get viewNewChatPermissionTitle => 'このチャットの権限';
 
   @override
@@ -36652,6 +36820,63 @@ class L10nJa extends L10n {
   String get voiceCloudModelHelper => '例：whisper-1、FunAudioLLM/SenseVoiceSmall';
 
   @override
+  String get voiceCloudBaseLabel => '接口地址';
+
+  @override
+  String get voiceCloudModelLabel => '识别模型';
+
+  @override
+  String get voiceLiveSection => '输入实时预览';
+
+  @override
+  String get voiceLiveName => '流式识别模型';
+
+  @override
+  String get voiceLiveSystemName => '系统流式识别';
+
+  @override
+  String get voiceLiveSystemReadyNote => '由系统提供，语音输入时显示识别中的文字，无需下载模型';
+
+  @override
+  String get voiceLiveSystemBusy => '使用中';
+
+  @override
+  String get voiceLiveSystemBusyNote => '语音输入或另一项识别正在使用，用完后点重试';
+
+  @override
+  String voiceLiveSystemFailedNote(String reason) {
+    return '这台设备暂时无法使用系统识别：$reason';
+  }
+
+  @override
+  String get voiceLiveSystemFooter => '输入预览由系统在本机识别。最终转写仍使用上方所选方式，选择云端时会上传录音。';
+
+  @override
+  String voiceLiveAbsentNote(String mb) {
+    return '下载约 $mb，在手机上边说边显示文字';
+  }
+
+  @override
+  String voiceLiveReadyNote(String mb) {
+    return '已占用 $mb，语音输入时自动使用';
+  }
+
+  @override
+  String get voiceLiveBlocked => '已停用';
+
+  @override
+  String get voiceLiveBlockedNote => '流式识别运行异常，输入预览已停用，不影响最终转写。可删除后重新下载。';
+
+  @override
+  String get voiceLiveFooter => '输入预览在手机上运行。最终转写仍使用上方所选方式，选择云端时会上传录音。';
+
+  @override
+  String get voiceLiveDeleteTitle => '删除流式识别模型？';
+
+  @override
+  String get voiceLiveDeleteBody => '删除后语音输入不再显示实时预览，最终转写仍可使用，随时可以重新下载。';
+
+  @override
   String get voiceScribeReadFailed => '音声設定を読み込めませんでした。もう一度お試しください。';
 
   @override
@@ -38122,31 +38347,4 @@ class L10nJa extends L10n {
 
   @override
   String get workspaceRecoveryFailed => '処理が完了しませんでした。エンジン状態とログを確認してください。現在のモードはこの画面の表示が正となります。';
-
-  @override
-  String get pluginPanelOpenSettings => '打开设置面板';
-
-  @override
-  String get pluginPanelOpenSettingsSubtitle => '在应用内网页视图中配置此插件';
-
-  @override
-  String get pluginPanelRequiresRunning => '插件运行后才能打开设置面板';
-
-  @override
-  String get pluginPanelNotConnected => '当前未连接到主机';
-
-  @override
-  String get pluginPanelLoadFailed => '无法加载插件设置面板';
-
-  @override
-  String get pluginPanelAuthExpired => '主机登录状态已失效，请重新连接后重试';
-
-  @override
-  String get pluginPanelFallbackTitle => '此插件使用网页设置面板';
-
-  @override
-  String get pluginPanelFallbackDesc => '当前插件未提供原生配置表单，可在应用内直接打开其网页设置面板。';
-
-  @override
-  String get pluginPanelUseWebForRelay => '远程中继连接暂不支持直开面板，请从「网页版」进入插件设置';
 }

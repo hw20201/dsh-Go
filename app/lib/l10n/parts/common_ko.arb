@@ -74,5 +74,23 @@
   "commonUpdate": "업데이트",
   "commonViewLogs": "로그 보기",
   "commonItemCount": "{count}개 항목",
-  "commonMonthDay": "{month}월 {day}일"
+  "commonMonthDay": "{month}월 {day}일",
+  "@commonItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@commonMonthDay": {
+    "description": "Short date (month 1–12).",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  }
 }

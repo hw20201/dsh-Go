@@ -526,7 +526,7 @@
   "phoneSelfCheckSaveFailed": "No se pudo guardar el informe.",
   "phoneSelfCheckReportHint": "Solo se exporta al tocar guardar. Contiene únicamente resultados fijos, sin capturas, texto reconocido, registros, datos de cuenta ni identificadores de ejecución.",
   "phoneSelfCheckRunState": "{state, select, idle{Sin iniciar} running{Autocomprobación parcial en curso} cleaning{Limpiando (cancelar no deshace entradas ya enviadas)} done{Comprobación finalizada; consulta \"Detalles técnicos\"} cancelled{Cancelada; se conservan los registros observados} other{Estado no disponible}}",
-  "phoneSelfCheckStepState": "{state, select, not_run{Sin ejecutar / sin observación} running{En curso} pass{Aprobado (observado)} fail{Fallido} skipped{Omitido} unknown{Sin confirmar} cancelled{Cancelado} other{Sin confirmar}}",
+  "phoneSelfCheckStepState": "{state, select, not_run{未运行 / 无观察} running{进行中} pass{已观察通过} fail{失败} skipped{已跳过} unknown{未确认} cancelled{已取消} other{未确认}}",
   "phoneSelfCheckStage": "{stage, select, device{Requisitos previos del dispositivo} channel{Canal seleccionado} display{Pantalla temporal en segundo plano} input_probe{Verificación de recepción táctil} launch{Inicio de app} tree{Árbol de accesibilidad} tap{Toque en botón de app} scroll{Desplazamiento en app} back{Acción atrás en app} text_ascii{Entrada ASCII fija} text_zh{Entrada en chino fija} capture{Captura de patrón local} continuity{Actualización controlada limitada} main{Observación limitada de pantalla principal} ocr{OCR local} cleanup{Limpieza estricta} other{Elemento desconocido}}",
   "phoneSelfCheckReason": "{reason, select, busy{El teléfono o el canal están ocupados.} unsupported{El dispositivo o el canal privilegiado no admite esta comprobación.} cancelled{La solicitud se canceló o caducó.} disabled{Control del teléfono está desactivado.} locked{El dispositivo está bloqueado.} identity{La identidad de la ejecución o del canal original cambió.} invalid{No se pudo verificar la solicitud o el resultado.} display{No se confirmó la pantalla temporal.} input{No se confirmó la entrega de entrada; las entradas ya enviadas no se reintentan.} cleanup{No se confirmó la limpieza de recursos. Reconecta el canal y vuelve a comprobar.} denied{El sistema denegó esta operación.} timeout{Tiempo de espera agotado; las tareas ya enviadas aún pueden completarse.} unavailable{El estado local o el canal seleccionado no están disponibles.} target_unavailable{No se pudo verificar el objetivo fijo. Completa la limpieza antes de repetir.} target_changed{El objetivo original cambió. Continúa solo con la limpieza.} target_cleanup{No se confirmó la limpieza del objetivo. Reconecta el canal y vuelve a comprobar.} target_main{El objetivo apareció en la pantalla principal; se detuvieron los pasos siguientes. Completa la limpieza.} target_readback{El conteo o la lectura de texto del objetivo fijo no coincidió. No repitas la acción; completa la limpieza.} tree_cleanup{No se confirmó la limpieza del árbol de accesibilidad. Reconecta el canal y vuelve a comprobar.} target_launch{El inicio del objetivo fue rechazado o no se confirmó. Revisa el dispositivo y completa la limpieza.} frame_unavailable{No se obtuvo un fotograma utilizable del patrón local. Completa la limpieza antes de iniciar otra comprobación.} frame_mismatch{El fotograma capturado no coincide con este objetivo y etapa. Completa la limpieza.} continuity{No se confirmó la secuencia de actualización controlada limitada (no es una prueba de fotogramas por segundo).} main_changed{Las muestras de la pantalla principal cambiaron (puede incluir acciones del usuario). Completa la limpieza; no permite determinar la causa.} main_unchanged{Sin cambios en las muestras limitadas; se desconoce si hubo alteraciones entre muestras.} main_incomplete{Las muestras de la pantalla principal están incompletas; no es posible demostrar ausencia de alteraciones.} not_installed{Esta comprobación no incluye OCR y no probó el reconocimiento.} other{Se recibió un resultado no reconocido.}}",
   "phoneSelfCheckTargetScope": "Usa una pantalla temporal en segundo plano y un objetivo local fijo para comprobar inicio, árbol de accesibilidad y un toque (no prueba texto, desplazamiento, capturas ni OCR).\n\nLa pantalla principal solo registra fallos observados y no emite aprobado; completar la limpieza no demuestra que se creara la pantalla.",
@@ -583,5 +583,379 @@
   "phoneIosServiceHint": "Se inicia bajo demanda tras tu autorización y se detiene al terminar, eliminando el aviso del sistema \"Automation Running\".",
   "phoneIosSetupHint": "Mantén conectado LocalDevVPN; la primera vez permite el control durante 30 minutos.",
   "phoneIosReturnHint": "Vuelve a esta conversación al finalizar la tarea y detén el servicio de Control del teléfono.",
-  "phoneIosNeedsSetup": "El ejecutor no está listo; revisa el motor local y la configuración de desarrollador."
+  "phoneIosNeedsSetup": "El ejecutor no está listo; revisa el motor local y la configuración de desarrollador.",
+  "@phoneAlwaysAllowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneEngineInstallPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneEngineStatusSemantics": {
+    "placeholders": {
+      "prefix": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneLogLineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneSafeDisableThirdPartySettingsHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneLogCopiedLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneAppRuleDefault": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneAppRulesLoosenTitle": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneAppRulesSkipStepsTitle": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneDndBrowserFailed": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneDndChannelReady": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneDndChannelStatus": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneDndUsing": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneDndEnableWith": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneDndSwitchTo": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneControlWorkingApp": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneControlPolicySummary": {
+    "placeholders": {
+      "denied": {
+        "type": "int"
+      },
+      "confirmed": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneControlRemoteHint": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneRestrictedSubtitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneRestrictedDone": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneFailurePlugins": {
+    "placeholders": {
+      "plugins": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneFailureRequired": {
+    "placeholders": {
+      "components": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneSafeRestoreAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneSafeRestoreDisable": {
+    "placeholders": {
+      "plugins": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneSafeRestoreChanged": {
+    "placeholders": {
+      "plugins": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneSafeRestoreEnable": {
+    "placeholders": {
+      "plugins": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneSafeTodayTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneSafeReasonPlugins": {
+    "placeholders": {
+      "plugins": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneEngineRunningAt": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneEngineSafeAt": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneEngineStorageDetails": {
+    "placeholders": {
+      "needed": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneLaunchExited": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@phonePreviewTask": {
+    "placeholders": {
+      "taskId": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneStoppedTask": {
+    "placeholders": {
+      "task": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneFinishingTask": {
+    "placeholders": {
+      "task": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneSelfCheckRunState": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneSelfCheckStepState": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneSelfCheckStage": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneSelfCheckReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneSelfCheckProfile": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneSelfCheckReportProfile": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneTaskWaiting": {
+    "placeholders": {
+      "taskId": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneTaskWaitingApp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneTaskWaitingUnknown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneTaskWaitingScreen": {
+    "placeholders": {
+      "screen": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneInterruptionHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneBackgroundParallelStatus": {
+    "placeholders": {
+      "configured": {
+        "type": "int"
+      },
+      "effective": {
+        "type": "int"
+      },
+      "held": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneBackgroundParallelChoice": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneSkillBundleRevision": {
+    "placeholders": {
+      "revision": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneSkillReplayStartText": {
+    "placeholders": {
+      "request": {
+        "type": "String"
+      }
+    }
+  }
 }

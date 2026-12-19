@@ -47,6 +47,8 @@ final class RelayDshWeb extends DshWebAccess {
   const RelayDshWeb(this.carrier, this.session);
   final RemoteTunnelCarrier carrier;
   final RemoteHostSession session;
+}
+
 /// A direct host: the server's own `dsh web`, reached at its address; the
 /// launch token logs it in.
 final class DirectDshWeb extends DshWebAccess {

@@ -26,5 +26,33 @@
   "agentInstructionNew": "Файла ещё нет — будет создан при сохранении",
   "agentInstructionPlaceholder": "Заметки для агента: как собирать проект, соглашения и правила",
   "agentInstructionLoadFailed": "Не удалось прочитать этот файл",
-  "agentInstructionSaveFailed": "Не удалось сохранить: {error}"
+  "agentInstructionSaveFailed": "Не удалось сохранить: {error}",
+  "@agentInventoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentInventoryNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentMcpTools": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentInstructionSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

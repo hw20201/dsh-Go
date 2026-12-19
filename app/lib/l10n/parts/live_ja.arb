@@ -55,5 +55,12 @@
   "liveIosSubtitle": "作業中や確認待ちの間、Dynamic Islandとロック画面にペット・進捗・経過時間を表示します",
   "liveIosFooter": "iOS 16.2以降が必要です（Dynamic Islandまたはロック画面対応、ロック画面ではタイトル非表示）。iOS 17以降ではカード上からこのターンを直接停止できます。アプリがシステムにより一時停止されると「更新一時停止」と表示されます。",
   "liveIosUnsupported": "iOS 16.2以降が必要です",
-  "liveIosBlockedText": "「設定」→「DSH Go」で「ライブアクティビティ」をオンにしてください"
+  "liveIosBlockedText": "「設定」→「DSH Go」で「ライブアクティビティ」をオンにしてください",
+  "@liveRunsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

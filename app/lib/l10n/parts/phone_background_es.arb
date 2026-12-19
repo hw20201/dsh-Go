@@ -21,5 +21,6 @@
   "phonePrivilegedGrantSuiPermission": "Autorizar Sui y conceder",
   "phonePrivilegedSuggested": "Recomendado",
   "phonePrivilegedRootRiskTitle": "¿Conceder acceso root a DSH Go?",
-  "phonePrivilegedRootRiskBody": "Magisk, KernelSU o APatch mostrarán un aviso de autorización. Si lo permites, DSH Go ejecutará su servicio en segundo plano como root.\n\nSolo volverá a solicitarlo automáticamente tras una desconexión o reinicio si \"Mantener canal root\" está activado."
+  "phonePrivilegedRootRiskBody": "Magisk, KernelSU o APatch mostrarán un aviso de autorización. Si lo permites, DSH Go ejecutará su servicio en segundo plano como root.\n\nSolo volverá a solicitarlo automáticamente tras una desconexión o reinicio si \"Mantener canal root\" está activado.",
+  "@@locale": "es"
 }

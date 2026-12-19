@@ -63,5 +63,39 @@
   "workshopReportUnknownTitle": "送信できたか確認できません",
   "workshopReportUnknownMessage": "前回の通報が届いたかどうか確認できません。もう一度送信すると重複通報になる可能性があります。",
   "workshopReportUnknownOther": "前回の通報対象は {id} {version} です。",
-  "workshopReportUnknownAgain": "重複の可能性を承知して入力し直す"
+  "workshopReportUnknownAgain": "重複の可能性を承知して入力し直す",
+  "@workshopMineWithdrawConfirmMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopMineReasonTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopReportTarget": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopReportUnknownOther": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

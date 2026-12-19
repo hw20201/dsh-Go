@@ -170,7 +170,7 @@
   "plugslotsCodeUndeclared": "Registered but not declared; ignored",
   "plugslotsCodeViewFile": "Couldn't read the view file",
   "plugslotsCodeBadEffect": "Malformed action; skipped",
-  "plugslotsCodeViolation": "Failed {count, plural, =1{once} other{{count} times}}",
+  "plugslotsCodeViolation": "出错 {count} 次",
   "@plugslotsCodeViolation": {
     "placeholders": {
       "count": {
@@ -228,5 +228,12 @@
   "plugslotsPlaceElsewhere": "Elsewhere",
   "plugslotsPlaceUnknown": "Its web interface",
   "plugslotsChatEntry": "Plugins",
-  "plugslotsChatWebFrom": "Web plugins · {names}"
+  "plugslotsChatWebFrom": "Web plugins · {names}",
+  "@plugslotsChatWebFrom": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  }
 }

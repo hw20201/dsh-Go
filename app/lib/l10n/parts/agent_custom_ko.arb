@@ -13,5 +13,19 @@
   "agentCustomRemoveTitle": "'{name}' 항목을 삭제할까요?",
   "agentCustomRemoveBody": "이 호스트의 에이전트 목록에서만 제외되며 프로그램은 제거되지 않아요.",
   "agentCustomRemoveFailed": "삭제하지 못했어요: {detail}",
-  "agentCustomEntryHint": "ACP를 지원하는 CLI 에이전트 추가"
+  "agentCustomEntryHint": "ACP를 지원하는 CLI 에이전트 추가",
+  "@agentCustomRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentCustomRemoveFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -18,5 +18,46 @@
   "viewAppFixMessage": "В мини-приложении «{title}» возникли ошибки:\n{errors}\nИсправь их и пришли полный dsh-app заново.",
   "viewAppOpenLink": "Открыть {host} в браузере?",
   "viewAppOk": "ОК",
-  "viewAppLeft": "Мини-приложение попыталось покинуть свою страницу и было перезагружено"
+  "viewAppLeft": "Мини-приложение попыталось покинуть свою страницу и было перезагружено",
+  "@viewAppLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewAppTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewAppErrors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewAppFixMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "errors": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewAppOpenLink": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  }
 }

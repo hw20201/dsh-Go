@@ -39,5 +39,12 @@
   "iconShortcutUnsupported": "이 홈 화면은 바로가기 추가를 지원하지 않아요",
   "iconShortcutFailed": "추가하지 못했어요. 잠시 후 다시 시도해 주세요",
   "searchKwLaunchScreen": "시작 화면,스플래시,실행 화면,시작 애니메이션,환영 화면,시작 소리,시작 동영상,launch screen",
-  "searchKwIconShortcut": "바로가기,사용자 지정 아이콘,홈 화면 이미지,아이콘 변경,shortcut"
+  "searchKwIconShortcut": "바로가기,사용자 지정 아이콘,홈 화면 이미지,아이콘 변경,shortcut",
+  "@launchChangedSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -19,5 +19,33 @@
   "tavernScriptSourceGlobal": "전역",
   "tavernScriptSourcePreset": "프리셋",
   "tavernScriptSourceCard": "카드",
-  "tavernChatScriptsSkipped": "스크립트 {count}개가 실행되지 않았어요"
+  "tavernChatScriptsSkipped": "스크립트 {count}개가 실행되지 않았어요",
+  "@tavernScriptsImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@tavernScriptCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@tavernScriptDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@tavernChatScriptsSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

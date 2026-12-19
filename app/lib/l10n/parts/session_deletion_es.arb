@@ -20,5 +20,36 @@
   "shellDeleteInventoryChanged": "La lista de chats cambió. Actualiza y vuelve a seleccionar.",
   "shellDeleteProtocolError": "Eliminación sin confirmar. Actualiza la lista de chats para comprobar.",
   "shellDeleteNotAttempted": "Aún no se eliminó. Revisa la lista de chats y reintenta.",
-  "shellDeleteFailed": "El host no confirmó la eliminación. Actualiza antes de reintentar."
+  "shellDeleteFailed": "El host no confirmó la eliminación. Actualiza antes de reintentar.",
+  "@shellDeleteChatConfirmation": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@shellDeleteChatsConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@shellChatsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@shellDeletePartial": {
+    "placeholders": {
+      "deleted": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -27,5 +27,57 @@
   "backupOnPhone": "Copias en este teléfono",
   "backupEmpty": "Aún no hay copias de seguridad. Solo se guardan en este teléfono y se pierden si desinstalas la app.",
   "backupRestore": "Restaurar en el espacio actual",
-  "backupDeleteConfirm": "¿Eliminar esta copia local y sus registros de restauración? El chat original en el host no se verá afectado."
+  "backupDeleteConfirm": "¿Eliminar esta copia local y sus registros de restauración? El chat original en el host no se verá afectado.",
+  "@backupPartial": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@backupSavedCloseFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@backupRestoreConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "workspace": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupRestored": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupRestoredDetached": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  }
 }

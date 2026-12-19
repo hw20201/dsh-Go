@@ -928,5 +928,19 @@
         "type": "int"
       }
     }
+  },
+  "pluginsManagerDiscover": "发现",
+  "pluginsManagerUpdates": "更新",
+  "pluginsManagerDisabled": "已停用",
+  "pluginsManagerProblems": "需处理",
+  "pluginsManagerUpToDate": "目录内暂无可用更新",
+  "pluginsManagerUpdatesScope": "根据 DSH Go 目录检查已安装的版本；未收录的插件可在详情中查看来源。",
+  "pluginsManagerUpdateVersion": "查看更新 {version}",
+  "@pluginsManagerUpdateVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   }
 }

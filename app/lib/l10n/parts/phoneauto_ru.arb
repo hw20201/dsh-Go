@@ -58,5 +58,26 @@
   "phoneUnlockHoldHint": "Удерживайте кнопку около 1,5 сек.",
   "phoneUnlockOnNotice": "«{name}»: включено",
   "phoneUnlockOffNotice": "«{name}»: выключено",
-  "searchKwPhoneUnlock": "снятие ограничений,разблокировка,пароли,коды,системные настройки,сам DSH Go,риски,отказ от ответственности"
+  "searchKwPhoneUnlock": "снятие ограничений,разблокировка,пароли,коды,системные настройки,сам DSH Go,риски,отказ от ответственности",
+  "@phoneUnlockCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneUnlockOnNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@phoneUnlockOffNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

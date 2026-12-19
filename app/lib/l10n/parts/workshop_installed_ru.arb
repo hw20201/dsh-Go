@@ -43,5 +43,19 @@
   "workshopInstalledRemovedLocalIssue": "Удалено, но не все экраны обновились. Перезапустите приложение.",
   "workshopInstalledDismissFailure": "Понятно",
   "workshopInstalledShareSetup": "Поделиться сборкой",
-  "workshopInstalledShareSetupHint": "Упаковать установленные работы из Мастерской и плагины в один код"
+  "workshopInstalledShareSetupHint": "Упаковать установленные работы из Мастерской и плагины в один код",
+  "@workshopInstalledRemoveFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@workshopInstalledRemoveTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

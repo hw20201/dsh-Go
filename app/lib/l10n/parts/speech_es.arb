@@ -108,5 +108,33 @@
   "speechCallVisualRing": "Anillo",
   "speechCallVisualMono": "Línea",
   "speechCallVisualGlass": "Orbe",
-  "speechInsecure": "La URL del servicio no es HTTPS; no se enviará tu clave para protegerla."
+  "speechInsecure": "La URL del servicio no es HTTPS; no se enviará tu clave para protegerla.",
+  "@speechCallCutNote": {
+    "placeholders": {
+      "heard": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechLiveSystemFailedNote": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechLiveAbsentNote": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechLiveReadyNote": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  }
 }

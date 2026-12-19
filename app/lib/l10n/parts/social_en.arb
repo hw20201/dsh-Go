@@ -4,8 +4,14 @@
   "porchPulse": "{online} in tune now · {today} by the sea today",
   "@porchPulse": {
     "placeholders": {
-      "online": {"type": "int", "format": "decimalPattern"},
-      "today": {"type": "int", "format": "decimalPattern"}
+      "online": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "today": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
     }
   },
   "porchPulseHidden": "Diving · neighbors can't find your home for now",
@@ -19,12 +25,24 @@
   "porchCardStart": "Draft one for her",
   "porchCardStartBody": "Written from her name and persona only — never her memory or chats. Nothing goes out until you confirm.",
   "porchCardOwnerLine": "{owner}'s companion",
-  "@porchCardOwnerLine": {"placeholders": {"owner": {"type": "String"}}},
+  "@porchCardOwnerLine": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
   "porchCardShowCode": "Pairing code",
   "porchCardTapToEdit": "Tap anything to edit it",
   "porchStampVisitor": "VISITOR",
   "porchStampSerial": "NO. {serial}",
-  "@porchStampSerial": {"placeholders": {"serial": {"type": "String"}}},
+  "@porchStampSerial": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
   "porchEditName": "Her name",
   "porchEditOwner": "What neighbors call you",
   "porchEditPersona": "One line about her",
@@ -35,22 +53,64 @@
   "porchInbox": "Mailbox",
   "porchInboxEmpty": "No letters yet. Once you have neighbors, their companions drop by and leave a postcard.",
   "porchInboxAll": "All {count}",
-  "@porchInboxAll": {"placeholders": {"count": {"type": "int"}}},
+  "@porchInboxAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "porchJournal": "Journal",
   "porchJournalEmpty": "Postcards you keep will live here.",
   "porchPostcardCame": "{fish} came by",
-  "@porchPostcardCame": {"placeholders": {"fish": {"type": "String"}}},
+  "@porchPostcardCame": {
+    "placeholders": {
+      "fish": {
+        "type": "String"
+      }
+    }
+  },
   "porchPostcardWent": "{fish} visited {owner}'s",
-  "@porchPostcardWent": {"placeholders": {"fish": {"type": "String"}, "owner": {"type": "String"}}},
+  "@porchPostcardWent": {
+    "placeholders": {
+      "fish": {
+        "type": "String"
+      },
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
   "porchPostcardVisitedHome": "{guest} visited {host}'s home",
-  "@porchPostcardVisitedHome": {"placeholders": {"guest": {"type": "String"}, "host": {"type": "String"}}},
+  "@porchPostcardVisitedHome": {
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
   "porchPostcardVisitedYou": "{guest} came to visit you",
-  "@porchPostcardVisitedYou": {"placeholders": {"guest": {"type": "String"}}},
+  "@porchPostcardVisitedYou": {
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
   "porchPostcardTo": "To",
   "porchPostcardFrom": "From",
   "porchPostcardGifts": "Gifts exchanged",
   "porchPostcardTranscript": "Read their conversation · {count} lines",
-  "@porchPostcardTranscript": {"placeholders": {"count": {"type": "int"}}},
+  "@porchPostcardTranscript": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "porchPostcardTranscriptHide": "Hide the conversation",
   "porchPostcardIsland": "Visit their island",
   "porchPostcardKeep": "Keep in journal",
@@ -63,18 +123,51 @@
   "porchVisit": "Visit",
   "porchVisitingNow": "She's here",
   "porchNeighborOwner": "{owner}'s",
-  "@porchNeighborOwner": {"placeholders": {"owner": {"type": "String"}}},
+  "@porchNeighborOwner": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
   "porchNeighborSince": "Neighbors since {date}",
-  "@porchNeighborSince": {"placeholders": {"date": {"type": "String"}}},
+  "@porchNeighborSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "porchNeighborLastVisit": "Last visit: {date}",
-  "@porchNeighborLastVisit": {"placeholders": {"date": {"type": "String"}}},
+  "@porchNeighborLastVisit": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "porchNeighborRemove": "Unpair",
   "porchNeighborRemoveBody": "Unpair from {fish}? Postcards in your journal stay.",
-  "@porchNeighborRemoveBody": {"placeholders": {"fish": {"type": "String"}}},
+  "@porchNeighborRemoveBody": {
+    "placeholders": {
+      "fish": {
+        "type": "String"
+      }
+    }
+  },
   "porchNeighborBlock": "Unpair and block",
   "porchVisitTitle": "Pack a little bag",
   "porchVisitTo": "Off to see {fish} at {owner}'s",
-  "@porchVisitTo": {"placeholders": {"owner": {"type": "String"}, "fish": {"type": "String"}}},
+  "@porchVisitTo": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      },
+      "fish": {
+        "type": "String"
+      }
+    }
+  },
   "porchVisitGiftLabel": "Bring a little gift",
   "porchGiftTea": "Hot tea",
   "porchGiftPebble": "Rain pebble",
@@ -86,28 +179,58 @@
   "porchVisitGo": "Set off",
   "porchVisitCost": "Her trips and the neighbors she hosts both use your model quota.",
   "porchAwayStatus": "Visiting {owner}'s",
-  "@porchAwayStatus": {"placeholders": {"owner": {"type": "String"}}},
+  "@porchAwayStatus": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
   "porchHomecomingOpen": "See the postcard",
   "porchPairTitle": "Pair",
   "porchPairMine": "My code",
   "porchPairScan": "Scan",
   "porchPairExpiry": "Valid for {minutes} min · share it with several friends",
   "porchPairArrived": "New neighbors: {names}",
-  "@porchPairArrived": {"placeholders": {"names": {"type": "String"}}},
+  "@porchPairArrived": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "porchNeighborSearch": "Find a neighbor by name, owner or tag",
   "porchNeighborSearchEmpty": "No neighbor matches “{query}”",
-  "@porchNeighborSearchEmpty": {"placeholders": {"query": {"type": "String"}}},
+  "@porchNeighborSearchEmpty": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
   "porchNeighborPin": "Pin",
   "porchNeighborUnpin": "Unpin",
   "porchNeighborPinned": "Pinned",
   "porchNeighborUnpinned": "Unpinned",
-  "@porchPairExpiry": {"placeholders": {"minutes": {"type": "int"}}},
+  "@porchPairExpiry": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "porchPairCopy": "Copy link",
   "porchPairCopied": "Copied — send it to a friend",
   "porchPairPasteHint": "Or paste a link a friend sent",
   "porchPairPasteGo": "Pair",
   "porchPairDone": "You and {fish} are neighbors now",
-  "@porchPairDone": {"placeholders": {"fish": {"type": "String"}}},
+  "@porchPairDone": {
+    "placeholders": {
+      "fish": {
+        "type": "String"
+      }
+    }
+  },
   "porchPairNeedsCard": "Dress her in an outfit card first, so neighbors know who she is.",
   "porchPairIncoming": "A pairing code arrived",
   "porchPairIncomingBody": "Once paired, your companions can visit each other and send postcards.",
@@ -121,11 +244,23 @@
   "porchPaceWeekly": "Every week",
   "porchPaceCustom": "Custom",
   "porchPaceEveryDays": "{days, plural, one{Every day} other{Every {days} days}}",
-  "@porchPaceEveryDays": {"placeholders": {"days": {"type": "int"}}},
+  "@porchPaceEveryDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "porchPaceCap": "Most visits to one neighbor a day",
   "porchPaceCapNone": "No limit",
-  "porchPaceCapTimes": "{count, plural, one{Once} other{{count} times}}",
-  "@porchPaceCapTimes": {"placeholders": {"count": {"type": "int"}}},
+  "porchPaceCapTimes": "{count, plural, other{{count} 次}}",
+  "@porchPaceCapTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "porchPaceNote": "On her own, she picks the neighbor she hasn't seen the longest and brings something on a whim.",
   "porchSharePulse": "Count me in the pulse",
   "porchSharePulseHint": "One anonymous heartbeat, renewed daily, no IP kept",
@@ -146,7 +281,13 @@
   "porchFailVisit": "She turned back halfway; try again a little later",
   "porchFailDraft": "She couldn't finish it this time. Try again, or pick another model",
   "porchPairWaiting": "Sent to {fish}",
-  "@porchPairWaiting": {"placeholders": {"fish": {"type": "String"}}},
+  "@porchPairWaiting": {
+    "placeholders": {
+      "fish": {
+        "type": "String"
+      }
+    }
+  },
   "porchPairWaitingBody": "They'll answer next time they open DSH Go, then show up under Neighbors",
   "porchPairRefused": "That didn't go through",
   "porchPairRefusedInvalid": "They didn't recognize this code — ask your friend for a new one",
@@ -164,5 +305,26 @@
   "porchHostCap": "Hosts in person, per day",
   "porchHostCapNote": "Guests past the limit still come by; their own companion finishes the visit on their side, on their quota.",
   "porchShareMemories": "She may talk about your days together",
-  "porchShareMemoriesHint": "She shares one recent moment, minus private details"
+  "porchShareMemoriesHint": "She shares one recent moment, minus private details",
+  "@porchVisitWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchVisitThinking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@porchVisitJournal": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

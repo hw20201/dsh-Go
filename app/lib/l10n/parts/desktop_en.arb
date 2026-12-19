@@ -184,5 +184,40 @@
   "desktopReadyCardPhone": "Phone pairing",
   "desktopReadyCardPhoneLater": "Scan anytime from Devices",
   "desktopUpdateAvailablePill": "Update {version} available",
-  "desktopUpdateReadyPill": "Update {version} ready"
+  "desktopUpdateReadyPill": "Update {version} ready",
+  "@desktopScanSummaryReady": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@desktopScanSummaryInstallable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@desktopScanSummarySignIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@desktopUpdateAvailablePill": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@desktopUpdateReadyPill": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

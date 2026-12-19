@@ -242,7 +242,13 @@
   "engineProviderUserAgentCustom": "使用渠道自定义 UA",
   "engineProviderUserAgentEmpty": "（空值）",
   "engineProviderUserAgentEffective": "主机生效 UA：{value}",
-  "@engineProviderUserAgentEffective": {"placeholders": {"value": {"type": "String"}}},
+  "@engineProviderUserAgentEffective": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "engineProviderUserAgentMismatch": "渠道已保存，但主机生效 UA 与填写值不同，请在渠道详情刷新后检查。",
   "engineProviderUserAgentSavedReadFailed": "渠道已保存，但未能读取主机生效 UA。请在渠道详情重试。",
   "engineProviderHeaderDuplicate": "请求头名称重复（不区分大小写）",

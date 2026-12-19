@@ -26,5 +26,33 @@
   "agentHostOldNode": "パソコンの Node.js は {version} です。バージョン 22 以上が必要です",
   "agentHostNoShell": "パソコン上でコマンドを実行できません",
   "agentHostFailed": "パソコン上でエージェントサービスを実行できませんでした",
-  "agentHostChangeFailed": "変更できませんでした：{reason}"
+  "agentHostChangeFailed": "変更できませんでした：{reason}",
+  "@agentHostRunning": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHostRolledBack": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHostOldNode": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentHostChangeFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -18,5 +18,46 @@
   "viewAppFixMessage": "미니 앱 '{title}' 실행 중 오류가 발생했어요:\n{errors}\n수정 후 전체 dsh-app을 다시 보내 주세요.",
   "viewAppOpenLink": "브라우저에서 {host} 페이지를 열까요?",
   "viewAppOk": "확인",
-  "viewAppLeft": "미니 앱이 현재 페이지를 벗어나려 해 다시 불러왔어요"
+  "viewAppLeft": "미니 앱이 현재 페이지를 벗어나려 해 다시 불러왔어요",
+  "@viewAppLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewAppTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewAppErrors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@viewAppFixMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "errors": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewAppOpenLink": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  }
 }

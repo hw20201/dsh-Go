@@ -9,5 +9,13 @@
   "phoneKeepWaitingPermission": "아직 권한이 없어요. 권한을 허용하면 자동으로 연결돼요.",
   "phoneKeepWaitingNetwork": "Wi-Fi에 연결되면 다시 연결해요",
   "phoneKeepNotPaired": "아직 페어링되지 않았어요. 먼저 무선 디버깅 페어링을 완료해 주세요.",
-  "phoneKeepFailed": "연결하지 못했어요. 다음에 앱을 열거나 제어를 시작할 때 다시 시도해요."
+  "phoneKeepFailed": "연결하지 못했어요. 다음에 앱을 열거나 제어를 시작할 때 다시 시도해요.",
+  "@@locale": "ko",
+  "@phoneKeepTitle": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -14,5 +14,12 @@
   "voiceScribeKeySet": "キー設定済み",
   "voiceScribeNoKey": "キー未設定",
   "voiceScribeHotwords": "ホットワード",
-  "voiceScribeHotwordRules": "{count}件のルール"
+  "voiceScribeHotwordRules": "{count}件のルール",
+  "@voiceScribeHotwordRules": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

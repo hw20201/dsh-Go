@@ -42,5 +42,26 @@
   "linuxProxySameAsHttp": "Как HTTP",
   "linuxProxyLoopbackNote": "127.0.0.1 означает этот телефон, а не компьютер.",
   "linuxProxyUrlInvalid": "Укажите адрес с http:// или https://, например http://127.0.0.1:7890",
-  "searchKwLinux": "Linux,терминал,командная строка,виртуальная машина,gh,GitHub CLI,python,pip,прокси"
+  "searchKwLinux": "Linux,терминал,командная строка,виртуальная машина,gh,GitHub CLI,python,pip,прокси",
+  "@linuxErrorWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@linuxRetainedRefused": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@linuxReinstallFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

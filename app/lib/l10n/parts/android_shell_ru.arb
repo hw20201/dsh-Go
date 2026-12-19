@@ -64,5 +64,22 @@
   "androidShellErrorInvalidResponse": "Не получен корректный статус от системы. Обновите статус или приложение.",
   "androidShellErrorStopped": "Этот сеанс завершён или приостановлен. Включите снова и повторите.",
   "androidShellErrorStopFailed": "Остановка не подтверждена. Обновите статус и повторите остановку.",
-  "androidShellErrorUnknown": "Не удалось подтвердить результат. Сначала проверьте его — не повторяйте отправленную команду автоматически."
+  "androidShellErrorUnknown": "Не удалось подтвердить результат. Сначала проверьте его — не повторяйте отправленную команду автоматически.",
+  "@androidShellErrorCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@androidShellLimits": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      },
+      "bytes": {
+        "type": "int"
+      }
+    }
+  }
 }

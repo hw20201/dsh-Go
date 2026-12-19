@@ -22,5 +22,48 @@
   "talkHeatMore": "많음",
   "talkHeatBest": "하루 최다 {count}턴 대화",
   "talkHeatEmpty": "대화를 한 번 나누면 오늘 칸에 불이 켜져요",
-  "talkHeatFilling": "이전 대화를 불러오는 중…"
+  "talkHeatFilling": "이전 대화를 불러오는 중…",
+  "@visitDaysUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@visitDayCame": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@visitTopLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@visitStarsLine": {
+    "placeholders": {
+      "stars": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@talkHeatTurnsUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@talkHeatBest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

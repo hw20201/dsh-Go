@@ -27,5 +27,57 @@
   "backupOnPhone": "Копии на этом телефоне",
   "backupEmpty": "Резервных копий пока нет. Они хранятся только на этом телефоне и удаляются вместе с приложением.",
   "backupRestore": "Восстановить в текущую рабочую область",
-  "backupDeleteConfirm": "Удалить эту локальную резервную копию и записи о восстановлении? Чат на хосте останется в сохранности."
+  "backupDeleteConfirm": "Удалить эту локальную резервную копию и записи о восстановлении? Чат на хосте останется в сохранности.",
+  "@backupPartial": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@backupSavedCloseFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@backupRestoreConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "workspace": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupRestored": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@backupRestoredDetached": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -14,5 +14,12 @@
   "voiceScribeKeySet": "키 설정됨",
   "voiceScribeNoKey": "키 미설정",
   "voiceScribeHotwords": "핫워드",
-  "voiceScribeHotwordRules": "규칙 {count}개"
+  "voiceScribeHotwordRules": "규칙 {count}개",
+  "@voiceScribeHotwordRules": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

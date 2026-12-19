@@ -18,5 +18,22 @@
   "mediaConfigPreviewUnavailable": "Ruta de solicitud no disponible en el catálogo de este host.",
   "mediaConfigTargetTitle": "¿Usar la clave en otro destino?",
   "mediaConfigTargetBody": "El destino cambiará de {before} a {after} y las próximas solicitudes enviarán tu clave a esa dirección.\n\nContinúa solo si confías en este destino; el host igualmente validará el cambio.",
-  "mediaConfigTargetConfirm": "Confiar en el destino y continuar"
+  "mediaConfigTargetConfirm": "Confiar en el destino y continuar",
+  "@mediaConfigConsumers": {
+    "placeholders": {
+      "services": {
+        "type": "String"
+      }
+    }
+  },
+  "@mediaConfigTargetBody": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  }
 }

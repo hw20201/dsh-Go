@@ -51,5 +51,40 @@
   "remotePairSwitchFailedTitle": "Emparejado con {name}",
   "remotePairSwitchFailedBody": "Aún no se pudo cambiar a este equipo. Reintenta o selecciónalo en \"Hosts remotos\".",
   "remotePairDone": "Listo",
-  "remotePairErrPinSave": "Emparejado, pero no se pudo guardar la huella del equipo. Genera un nuevo código QR y vuelve a escanear."
+  "remotePairErrPinSave": "Emparejado, pero no se pudo guardar la huella del equipo. Genera un nuevo código QR y vuelve a escanear.",
+  "@remotePairCodeSemantics": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairWaiting": {
+    "placeholders": {
+      "countdown": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairConnecting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairOtherServerBody": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "@remotePairSwitchFailedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

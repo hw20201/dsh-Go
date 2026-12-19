@@ -10,5 +10,12 @@
   "phoneKeepWaitingPermission": "Not authorized. Reconnects once you grant it.",
   "phoneKeepWaitingNetwork": "Waiting for Wi‑Fi",
   "phoneKeepNotPaired": "Not paired. Pair wireless debugging first.",
-  "phoneKeepFailed": "Couldn’t reconnect. Tries again when you open the app or start a task."
+  "phoneKeepFailed": "Couldn’t reconnect. Tries again when you open the app or start a task.",
+  "@phoneKeepTitle": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  }
 }

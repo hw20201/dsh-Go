@@ -40,5 +40,12 @@
   "webTargetNewChatFailed": "Не удалось создать чат. Открыта главная страница DSH Web.",
   "webTargetPageFailed": "Не удалось открыть эту страницу. Открыта главная страница DSH Web.",
   "webConnectHostFirst": "Сначала подключитесь к «{name}», чтобы открыть DSH Web",
-  "webTargetTabMissing": "Эта вкладка не найдена — возможно, её плагин выключен."
+  "webTargetTabMissing": "Эта вкладка не найдена — возможно, её плагин выключен.",
+  "@webConnectHostFirst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

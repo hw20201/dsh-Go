@@ -28,5 +28,6 @@
   "remoteBackgroundProtectionTitle": "Protección de conexión remota",
   "remoteBackgroundAudioHint": "Reproduce audio en silencio en segundo plano (puede consumir más batería). El sistema aún puede pausar la conexión.",
   "remoteBackgroundLocationHint": "Usa solo ubicación aproximada en segundo plano (nunca se guarda ni se envía). Puede consumir más batería.",
-  "remoteBackgroundLocationPermission": "Concede primero el permiso de ubicación en segundo plano."
+  "remoteBackgroundLocationPermission": "Concede primero el permiso de ubicación en segundo plano.",
+  "@@locale": "es"
 }

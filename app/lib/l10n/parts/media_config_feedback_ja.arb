@@ -18,5 +18,22 @@
   "mediaConfigPreviewUnavailable": "このホストのカタログではリクエストパスが提供されていません。",
   "mediaConfigTargetTitle": "別の接続先でこのキーを使いますか？",
   "mediaConfigTargetBody": "接続先が{before}から{after}へ変更され、以降のリクエストで選択中のキーが新しいURLへ送信されます。\n\nこの接続先を信頼できる場合のみ続行してください。最終的な検証はホスト側で行われます。",
-  "mediaConfigTargetConfirm": "接続先を信頼して続行"
+  "mediaConfigTargetConfirm": "接続先を信頼して続行",
+  "@mediaConfigConsumers": {
+    "placeholders": {
+      "services": {
+        "type": "String"
+      }
+    }
+  },
+  "@mediaConfigTargetBody": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  }
 }

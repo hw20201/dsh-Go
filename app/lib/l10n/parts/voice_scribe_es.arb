@@ -14,5 +14,12 @@
   "voiceScribeKeySet": "Clave configurada",
   "voiceScribeNoKey": "Sin clave",
   "voiceScribeHotwords": "Palabras clave",
-  "voiceScribeHotwordRules": "{count, plural, one{1 regla} other{{count} reglas}}"
+  "voiceScribeHotwordRules": "{count, plural, one{1 regla} other{{count} reglas}}",
+  "@voiceScribeHotwordRules": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

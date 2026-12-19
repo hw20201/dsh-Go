@@ -26,5 +26,40 @@
   "agentApiKeyModel": "Модель (необязательно)",
   "agentApiKeyModelHint": "Оставьте пустым для модели провайдера по умолчанию",
   "agentApiKeySaving": "Сохранение…",
-  "agentApiKeySaveFailed": "Не удалось сохранить: {reason}"
+  "agentApiKeySaveFailed": "Не удалось сохранить: {reason}",
+  "@agentApiKeySwitched": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentApiKeySwitchFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentApiKeyRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentApiKeyReplaces": {
+    "placeholders": {
+      "tail": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentApiKeySaveFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

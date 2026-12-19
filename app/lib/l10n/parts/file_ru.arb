@@ -6,5 +6,25 @@
   "fileUploadToHostHint": "В рабочую область этого чата на компьютере, без сжатия",
   "fileUploadProgress": "Отправка {done}/{total}: {name}",
   "fileUploadDone": "Отправлено на компьютер: {names}",
-  "fileUploadFailed": "Не удалось отправить на компьютер"
+  "fileUploadFailed": "Не удалось отправить на компьютер",
+  "@fileUploadProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@fileUploadDone": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  }
 }
