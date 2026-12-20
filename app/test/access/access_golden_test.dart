@@ -4,7 +4,6 @@
 //
 //   flutter test --update-goldens test/access/access_golden_test.dart
 
-import 'package:dsh_app/phone/phone_channel.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/access_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -75,7 +74,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   }
 }
 
-Widget _pick() => _beside(AccessPickPage(onPicked: (_, _) {}, onSkip: () {}));
+Widget _pick() => _beside(AccessPickPage(onPicked: (_) {}, onSkip: () {}));
 
 Widget _walk(List<AccessItem> items) => _beside(AccessWalk(items: items, onDone: () {}));
 
@@ -114,11 +113,6 @@ void main() {
       await awayAndBack(tester);
     },
   );
-
-  final restricted = readingsWith(offPhone, notifications: true, restricted: RestrictedSettingsState.guarded);
-  final phoneWalk = accessWalk({AccessFeature.phone}, 'vivo');
-  goldenBoth('access_walk_restricted', () => _walk(phoneWalk), overrides: _with(restricted));
-  _light('access_walk_restricted', () => _walk(phoneWalk), _with(restricted), english: true);
 
   goldenBoth('access_summary', _summary, overrides: _with(_summaryReadings, visited: {'vendorBackground'}));
   _light('access_summary', _summary, _with(_summaryReadings, visited: {'vendorBackground'}), english: true);

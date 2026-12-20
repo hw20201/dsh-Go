@@ -19,7 +19,6 @@ import '../common/app_sheet.dart';
 import '../common/risk_notice.dart';
 import '../common/sheet_title_bar.dart';
 import '../settings/settings_widgets.dart' show SettingsSection;
-import '../phone/android_shell_page.dart';
 import '../shell/brand_mark.dart';
 import '../star/star_prompt_dialog.dart' show openStarProject;
 import '../theme/app_icons.dart';
@@ -415,14 +414,6 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                 helperMaxLines: 4,
                 errorText: _validPort ? null : l10n.androidShellErrorInvalidArguments,
               ),
-            ),
-            TextButton(
-              key: const ValueKey('update-adb-pairing'),
-              onPressed: update.loadingInstallStatus ? null : () async {
-                await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const AndroidShellPage()));
-                if (mounted) unawaited(controller.refreshInstallStatus());
-              },
-              child: Text(l10n.selfUpdatePairing),
             ),
           ],
           if (update.privilegedErrorCode case final code?)

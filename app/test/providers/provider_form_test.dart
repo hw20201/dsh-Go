@@ -5,7 +5,6 @@
 
 import 'dart:async';
 
-import 'package:dsh_app/phone/operator/phone_operator_credentials.dart';
 import 'package:dsh_app/state/providers_state.dart';
 import 'package:dsh_app/ui/common/segmented_pill.dart';
 import 'package:dsh_app/ui/common/sheet_title_bar.dart';
@@ -273,8 +272,11 @@ void main() {
 
     testWidgets('an edited stored UA is revalidated when Host UA support disappears', (tester) async {
       const profile = ProviderProfile(
-        route: 'custom-ua', api: 'openai-completions', baseUrl: 'https://gw.example.com/v1',
-        models: [ProviderModelSpec(id: 'm1')], headers: {'User-Agent': 'old-agent'},
+        route: 'custom-ua',
+        api: 'openai-completions',
+        baseUrl: 'https://gw.example.com/v1',
+        models: [ProviderModelSpec(id: 'm1')],
+        headers: {'User-Agent': 'old-agent'},
       );
       final backend = FakeProviderBackend(profiles: const [profile])..supportsUserAgent = true;
       await _open(tester, backend, existing: CustomProvider.fromProfile(profile));
@@ -288,7 +290,9 @@ void main() {
       await settle(tester);
       expect(find.text('这台主机不支持自定义 User-Agent，请移除此新增请求头或安装主机 UA 扩展后重试'), findsOneWidget);
       expect(backend.callNames.where((name) => name == 'update'), isEmpty);
-      final field = tester.widget<TextField>(find.descendant(of: _headerField('value'), matching: find.byType(TextField)));
+      final field = tester.widget<TextField>(
+        find.descendant(of: _headerField('value'), matching: find.byType(TextField)),
+      );
       expect(field.readOnly, isFalse);
     });
 
@@ -465,8 +469,6 @@ void main() {
       expect(backend.calls.firstWhere((call) => call.$1 == 'create').$2['headers'], {
         'x-opencode-session': 'session-1',
       });
-      final binding = await const PhoneOperatorCredentialStore().read('custom-gw-example');
-      expect(binding?.endpointFor(backend.profiles.single, 'sk-test'), isNotNull);
       expect(find.text('result: custom-gw-example'), findsOneWidget);
     });
 
@@ -762,8 +764,6 @@ void main() {
         'key': 'sk-gw-123',
       });
       expect(vault.data, {'custom-my-gateway': 'sk-gw-123'});
-      final binding = await const PhoneOperatorCredentialStore().read('custom-my-gateway');
-      expect(binding?.endpointFor(backend.profiles.single, 'sk-gw-123'), isNotNull);
       expect(find.text('result: custom-my-gateway'), findsOneWidget);
     });
 

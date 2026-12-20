@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'state/phone_operator_state.dart' show phoneOperatorBridgeProvider;
 import 'pets/pet_sheets.dart';
 import 'l10n/l10n.dart';
 import 'performance/performance_state.dart';
@@ -246,9 +245,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     if (widget.home == null) ref.watch(remoteBackgroundProvider);
-    // Only Android's native phone control knows her sessions.
     if (Platform.isAndroid) {
-      ref.watch(phoneOperatorBridgeProvider);
       ref.watch(localRootSyncProvider);
     }
     if (Platform.isAndroid || Platform.operatingSystem == 'ohos') {

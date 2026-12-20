@@ -23,9 +23,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../account/support.dart' show FakeBrowser;
 import '../clipboard/fake_paste.dart';
 import '../engine_settings/support.dart' show FakeSettingsHost;
-import '../phone/support.dart' show FixedActiveHost;
 import '../shell/golden_harness.dart' show goldenApp, loadGoldenFonts;
 import 'support.dart';
+import '../support/hosts.dart';
 
 const _url = 'https://auth.example.com/oauth/authorize?state=abc';
 
@@ -295,9 +295,7 @@ void main() {
       ('android', true, false),
     ]) {
       testWidgets('$os, local=$local, advertised=$advertised does not show OpenAI', (tester) async {
-        final bridge = FakeSubscriptionBackend(
-          statuses: [..._signedInChatGpt, if (advertised) _signedOutOfficial],
-        );
+        final bridge = FakeSubscriptionBackend(statuses: [..._signedInChatGpt, if (advertised) _signedOutOfficial]);
         final client = DshClient.withCarrier(FakeSettingsHost());
         addTearDown(client.close);
         final host = local ? HostRef.local : const HostRef.ssh('mock-host');
@@ -307,9 +305,7 @@ void main() {
             if (override.origin != activeConnectionProvider) override,
           activeHostProvider.overrideWith(() => FixedActiveHost(host)),
           activeConnectionProvider.overrideWithValue(
-            AsyncData(
-              HostConnection(client: client, isLocal: local, kind: host.kind, hostId: local ? null : host.id),
-            ),
+            AsyncData(HostConnection(client: client, isLocal: local, kind: host.kind, hostId: local ? null : host.id)),
           ),
           operatingSystemProvider.overrideWithValue(os),
           modelCatalogProvider.overrideWith((ref) async => _officialCatalog),

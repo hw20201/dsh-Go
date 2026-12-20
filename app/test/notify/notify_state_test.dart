@@ -12,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../phone/support.dart' show FakePhoneNative, phoneStatus;
 import 'support.dart';
 
 class _Local extends LocalConnectionController {
@@ -421,28 +420,6 @@ void main() {
       expect(channel.shown, isEmpty, reason: 'only pending requests are recovered');
     });
 
-    test('background recovery keeps the local phone prompt ahead of system alerts', () async {
-      final reply = Completer<Map<String, Object?>>();
-      addTearDown(() {
-        if (!reply.isCompleted) reply.complete({'decision': 'stopped', 'presented': 'none'});
-      });
-      final native = FakePhoneNative(status: phoneStatus())
-        ..onPresentPrompt = ((_) => reply.future)
-        ..install();
-      make();
-      container.read(currentSessionProvider.notifier).select('s1');
-      await settle();
-      local.emit(approval('e1', 's1'));
-      await settle();
-      expect(native.callsOf('presentPrompt'), isEmpty);
-      expect(channel.shown, isEmpty);
-      await foreground(false);
-      expect(native.callsOf('presentPrompt'), hasLength(1));
-      expect(channel.shown, isEmpty, reason: 'no parallel system reminder for the local phone prompt');
-      reply.complete({'decision': 'stopped', 'presented': 'none'});
-      await settle();
-    });
-
     test('C907 a same-client rename retains request history; a new client retires it', () async {
       final old = fakeHostConnection(local: false, kind: HostKind.ssh, hostId: 'lab');
       final selected = NotifierProvider<_MutableConnection, HostConnection>(() => _MutableConnection(old));
@@ -583,7 +560,11 @@ void main() {
       container.listen(chatAlertsProvider, (_, _) {});
       await settle();
 
-      local.outcomes['s1'] = outcome(10, 'error', error: const LlmFailure(message: 'boom', code: 'RATE_LIMIT'));
+      local.outcomes['s1'] = outcome(
+        10,
+        'error',
+        error: const LlmFailure(message: 'boom', code: 'RATE_LIMIT'),
+      );
       local.outcomes['s2'] = outcome(11, 'completed', reply: 'OK');
       local.emit(const SessionStatusEvent('s1', true));
       local.emit(const SessionStatusEvent('s1', false));
@@ -676,25 +657,24 @@ void main() {
       await settle();
 
       // Foreground on same chat: silent (error banner in chat already shows it).
-      container.read(chatAlertsProvider.notifier).reportSendFailure(
-        host: HostRef.local,
-        sessionId: 's1',
-        title: '发消息',
-        text: '发送失败',
-      );
+      container
+          .read(chatAlertsProvider.notifier)
+          .reportSendFailure(host: HostRef.local, sessionId: 's1', title: '发消息', text: '发送失败');
       expect(channel.shown, isEmpty);
       expect(container.read(chatAlertsProvider), isNull);
 
       // Backgrounded before RPC failed: posts failed system notification!
       container.read(appForegroundProvider.notifier).set(false);
       await settle();
-      container.read(chatAlertsProvider.notifier).reportSendFailure(
-        host: HostRef.local,
-        sessionId: 's1',
-        title: '发消息',
-        text: '发送失败',
-        detail: 'HTTP 401 unauthorized',
-      );
+      container
+          .read(chatAlertsProvider.notifier)
+          .reportSendFailure(
+            host: HostRef.local,
+            sessionId: 's1',
+            title: '发消息',
+            text: '发送失败',
+            detail: 'HTTP 401 unauthorized',
+          );
       expect(channel.shown.single.kind, 'failed');
       expect(channel.shown.single.reAlert, isTrue);
       expect(channel.shown.single.fullText, contains('HTTP 401'));

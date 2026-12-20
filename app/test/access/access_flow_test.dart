@@ -10,7 +10,6 @@ import 'dart:convert';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/access_state.dart';
-import 'package:dsh_app/state/phone_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/access/access_walk.dart';
 import 'package:dsh_app/ui/onboarding/access_step.dart';
@@ -91,27 +90,6 @@ void main() {
       await _pump(tester, AccessStepPage(onDone: () {}), FakeAccessDriver(readingsWith(offPhone, metered: true)));
       expect(find.text('离线识别，需下载约 241 MB 语音模型'), findsOneWidget);
       expect(find.text('当前是移动数据，下载会消耗流量'), findsOneWidget);
-    });
-
-    testWidgets('手机操控 shows its disclosure first; not now leaves it unpicked', (tester) async {
-      final c = await _pump(tester, AccessStepPage(onDone: () {}), FakeAccessDriver(offPhone));
-      await _tapText(tester, '手机操控');
-      expect(find.text('开启手机操控前'), findsOneWidget);
-      await _tapText(tester, '先不开');
-      expect(tester.getSemantics(find.text('手机操控')), isSemantics(isChecked: false, hasCheckedState: true));
-      expect(c.read(phoneProvider).disclosureAccepted, isFalse);
-
-      await _tapText(tester, '手机操控');
-      await _tapText(tester, '同意并开启');
-      // Then how it confirms (test/access/phone_mode_test.dart).
-      await _tapText(tester, '关键步骤先问我');
-      await _tapText(tester, '继续');
-      expect(tester.getSemantics(find.text('手机操控')), isSemantics(isChecked: true, hasCheckedState: true));
-      expect(c.read(phoneProvider).disclosureAccepted, isTrue);
-      // Accepted once: unpicking and picking again doesn't show it again.
-      await _tapText(tester, '手机操控');
-      await _tapText(tester, '手机操控');
-      expect(find.text('开启手机操控前'), findsNothing);
     });
 
     testWidgets('files says what AI may then do, without an engine restart to mention', (tester) async {
@@ -216,81 +194,6 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey(AccessSetupController.prefsKey), isFalse);
       expect(prefs.getStringList(AccessVisitedController.prefsKey), ['vendorBackground']);
-    });
-
-    testWidgets('restricted: tap the switch once, allow it on App info, then turn it on', (tester) async {
-      final driver = FakeAccessDriver(
-        readingsWith(offPhone, clearVendor: true, notifications: true, restricted: RestrictedSettingsState.guarded),
-        answer: (item, r) => item != AccessItem.accessibility
-            ? r
-            : switch (r.restricted) {
-                RestrictedSettingsState.guarded => readingsWith(r, restricted: RestrictedSettingsState.acknowledged),
-                RestrictedSettingsState.acknowledged => readingsWith(r, restricted: RestrictedSettingsState.clear),
-                _ => readingsWith(r, accessibility: true),
-              },
-      );
-      final c = await _pump(tester, AccessStepPage(onDone: () {}), driver);
-      c.read(phoneProvider.notifier);
-      await c.read(phoneProvider.notifier).acceptDisclosure();
-      await c.read(accessSetupProvider.notifier).choose({AccessFeature.phone});
-      await _frames(tester);
-
-      expect(find.text('打开无障碍'), findsOneWidget);
-      expect(find.text('先允许受限制的设置'), findsOneWidget);
-      expect(find.text('在无障碍里点一下「DSH 手机操控」，出现「受限制的设置」时点确定'), findsOneWidget);
-      expect(find.text('在应用信息里点右上角的三个点，选「允许受限制的设置」'), findsOneWidget);
-      expect(find.text('看图示'), findsOneWidget);
-      expect(_primaryLabel(tester), '去无障碍');
-
-      await _tapPrimary(tester);
-      await awayAndBack(tester);
-      expect(_primaryLabel(tester), '去应用信息');
-
-      await _tapPrimary(tester);
-      await awayAndBack(tester);
-      expect(driver.opened, ['accessibility', 'appInfo']);
-      expect(_primaryLabel(tester), '去无障碍');
-      expect(find.text('先允许受限制的设置'), findsOneWidget);
-
-      await _tapPrimary(tester);
-      await awayAndBack(tester);
-      expect(driver.opened, ['accessibility', 'appInfo', 'accessibility+']);
-      expect(find.text('都开好了'), findsOneWidget);
-    });
-
-    testWidgets('restriction unknown: the switch first; back without it, the way through App info', (tester) async {
-      final driver = FakeAccessDriver(
-        readingsWith(offPhone, clearVendor: true, notifications: true, clearRestricted: true),
-      );
-      final c = await _pump(tester, AccessStepPage(onDone: () {}), driver);
-      await c.read(phoneProvider.notifier).acceptDisclosure();
-      await c.read(accessSetupProvider.notifier).choose({AccessFeature.phone});
-      await _frames(tester);
-
-      expect(find.text('先允许受限制的设置'), findsNothing);
-      expect(_primaryLabel(tester), '去开启');
-      await _tapPrimary(tester);
-      await awayAndBack(tester);
-      expect(find.text('先允许受限制的设置'), findsOneWidget);
-      expect(_primaryLabel(tester), '去应用信息');
-    });
-
-    testWidgets('Xiaomi keeps the option under 高级设置', (tester) async {
-      final driver = FakeAccessDriver(
-        readingsWith(
-          offPhone,
-          vendor: 'xiaomi',
-          manufacturer: 'Xiaomi',
-          notifications: true,
-          restricted: RestrictedSettingsState.acknowledged,
-        ),
-      );
-      final c = await _pump(tester, AccessStepPage(onDone: () {}), driver);
-      await c.read(phoneProvider.notifier).acceptDisclosure();
-      await c.read(accessSetupProvider.notifier).choose({AccessFeature.phone});
-      await _frames(tester);
-      expect(find.text('在应用信息的「高级设置」里打开「允许受限制的设置」'), findsOneWidget);
-      expect(_primaryLabel(tester), '去应用信息');
     });
 
     testWidgets('killed in system settings: back on the same walk, past what was done and skipped', (tester) async {
@@ -416,7 +319,6 @@ void main() {
       for (final (feature, title) in [
         (AccessFeature.files, '读写手机里的文件'),
         (AccessFeature.pet, '桌宠与悬浮窗'),
-        (AccessFeature.phone, '手机操控'),
         (AccessFeature.background, '后台持续运行'),
         (AccessFeature.voice, '语音输入'),
       ]) {
@@ -428,7 +330,7 @@ void main() {
         );
       }
       // 通知 under both features that need it, one state.
-      for (final feature in [AccessFeature.phone, AccessFeature.background]) {
+      for (final feature in [AccessFeature.background]) {
         final section = find.byKey(ValueKey('access-section-${feature.name}'));
         await tester.scrollUntilVisible(section, -120, scrollable: list);
         expect(

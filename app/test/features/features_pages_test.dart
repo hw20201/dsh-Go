@@ -32,9 +32,9 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../chat/support/harness.dart';
-import '../phone/support.dart' show FixedActiveHost;
 import '../plugins/support/fake_plugin_host.dart';
 import '../shell/golden_harness.dart' show FakeRuntime, runningStatus;
+import '../support/hosts.dart';
 
 final _now = DateTime(2026, 10, 24, 15, 20);
 

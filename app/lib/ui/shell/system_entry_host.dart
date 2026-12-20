@@ -35,7 +35,6 @@ import '../../state/attachments.dart';
 import '../../state/compose_inbox.dart';
 import '../../state/draft_store.dart';
 import '../../state/hosts_state.dart';
-import '../../state/phone_skill_draft_target.dart';
 import '../../state/sessions_state.dart';
 import '../common/discard_guard.dart';
 
@@ -176,9 +175,6 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
         }
         ref.read(activeHostProvider.notifier).select(host);
         ref.read(currentSessionProvider.notifier).select(sessionId);
-        if (draftId != null || ref.exists(phoneSkillDraftTargetProvider)) {
-          ref.read(phoneSkillDraftTargetProvider.notifier).open(sessionId, draftId);
-        }
       case CompanionAssistantEntry():
       case OpenCompanionEntry():
       case OpenCompanionTaskEntry():

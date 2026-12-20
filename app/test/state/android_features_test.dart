@@ -29,9 +29,6 @@ import 'package:dsh_app/ui/onboarding/connect_page.dart';
 import 'package:dsh_app/ui/onboarding/runtime_setup_page.dart';
 import 'package:dsh_app/ui/pets/overlay_settings_tile.dart';
 import 'package:dsh_app/ui/pets/pet_settings_page.dart';
-import 'package:dsh_app/ui/phone/phone_control_screen.dart';
-import 'package:dsh_app/ui/phone/system_actions_page.dart';
-import 'package:dsh_app/ui/plugins/native/native_taps.dart' show openNativePage;
 import 'package:dsh_app/ui/safe_mode/engine_failure_card.dart';
 import 'package:dsh_app/ui/settings/appearance/app_icon_picker.dart';
 import 'package:dsh_app/ui/settings/appearance/appearance_page.dart';
@@ -55,7 +52,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../onboarding/parallel_setup_support.dart';
 import '../pets/support.dart' show FixedPetPrefs, diskPack;
-import '../phone/support.dart' show FixedActiveHost, FixedHosts;
 import '../safe_mode/support.dart' show FakeBridge, failedAt;
 import '../shell/golden_harness.dart';
 
@@ -97,7 +93,6 @@ final _en = lookupL10n(AppLocale.en);
 List<Override> _on({required bool android, String? os, RuntimeStatus status = runningStatus}) => [
   operatingSystemProvider.overrideWithValue(os ?? (android ? 'android' : 'ohos')),
   activeHostProvider.overrideWith(() => FixedActiveHost(HostRef.local)),
-  hostsProvider.overrideWith(FixedHosts.new),
   localRuntimeProvider.overrideWith(() => FakeRuntime(LocalRuntimeState(loaded: true, status: status))),
   settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
 ];
@@ -366,61 +361,15 @@ void main() {
     }
 
     test('on Android they open', () {
-      expect(resolve('phone', android: true), isA<PhoneControlScreen>());
       expect(resolve('background', android: true), isNotNull);
       expect(resolve('system-permissions', android: true), isNotNull);
-      expect(resolve('system-actions', android: true), isNull, reason: 'HarmonyOS\'s own');
     });
 
-    test('on HarmonyOS 系统操作 stands in for 手机操控, and the rest say they aren\'t there', () {
-      for (final id in ['phone', 'phone-unlocks']) {
-        expect(resolve(id, android: false), isA<SystemActionsPage>(), reason: id);
-      }
-      expect(resolve('phone-confirm', android: false), isA<PermissionPage>());
-      expect(resolve('phone-files', android: false), isNull);
-      expect(resolve('system-actions', android: false), isA<SystemActionsPage>());
+    test('on HarmonyOS the rest say they aren\'t there', () {
       expect(resolve('engine', android: false), isA<EngineScreen>());
       expect(resolve('background', android: false), isA<BackgroundGuidePage>());
       expect(resolve('system-permissions', android: false), isA<SystemAccessPage>());
     });
-
-    for (final android in [true, false]) {
-      Future<void> open(WidgetTester tester, String page) async {
-        usePhoneSurface(tester);
-        await tester.pumpWidget(
-          goldenApp(
-            home: Scaffold(
-              body: Consumer(
-                builder: (context, ref, _) =>
-                    TextButton(onPressed: () => openNativePage(context, ref, page), child: const Text('open')),
-              ),
-            ),
-            brightness: Brightness.light,
-            overrides: _on(android: android),
-          ),
-        );
-        await tester.tap(find.text('open'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-      }
-
-      testWidgets('a plugin\'s `open phone` with android=$android', (tester) async {
-        await open(tester, 'phone');
-        expect(find.byType(PhoneControlScreen), android ? findsOneWidget : findsNothing);
-        expect(find.byType(SystemActionsPage), android ? findsNothing : findsOneWidget);
-        expect(find.text(_zh.harmonyPageUnavailable), findsNothing);
-      });
-
-      testWidgets('a plugin\'s `open phone-files` with android=$android', (tester) async {
-        await open(tester, 'phone-files');
-        expect(find.text(_zh.harmonyPageUnavailable), android ? findsNothing : findsOneWidget);
-      });
-
-      testWidgets('a plugin\'s `open system-actions` with android=$android', (tester) async {
-        await open(tester, 'system-actions');
-        expect(find.byType(SystemActionsPage), android ? findsNothing : findsOneWidget);
-      });
-    }
   });
 
   group('the line about the background', () {
@@ -760,4 +709,11 @@ void main() {
     expect(webRtcOn('ios'), isTrue);
     expect(webRtcOn('ohos'), isFalse);
   });
+}
+
+class FixedActiveHost extends ActiveHostController {
+  FixedActiveHost(this.host);
+  final HostRef host;
+  @override
+  HostRef build() => host;
 }

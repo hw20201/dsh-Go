@@ -9,16 +9,12 @@ import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/features/feature_catalog.dart';
-import 'package:dsh_app/ui/phone/phone_control_screen.dart';
-import 'package:dsh_app/ui/phone/system_actions_page.dart';
 import 'package:dsh_app/ui/settings/index/settings_pages.dart';
 import 'package:dsh_app/ui/settings/index/spot_anchor.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../phone/support.dart' show FixedActiveHost;
 
 void main() {
   group('pageLinkId', () {
@@ -97,7 +93,6 @@ void main() {
       expect(page.target, spot.id);
       expect(page.child.runtimeType, settingsPage(spot.page).runtimeType, reason: spot.link);
     }
-    expect((pageForId('phone-confirm', null)! as SpotFocus).child, isA<PhoneControlScreen>());
   });
 
   group('routing', () {
@@ -193,24 +188,6 @@ void main() {
         expect(find.text(zh.harmonyPageUnavailable), findsOneWidget);
       });
 
-      testWidgets('手机操控\'s link opens 系统操作 there, not a page that isn\'t', (tester) async {
-        await pumpHarmony(tester);
-        expect(await router.open(Uri.parse('dshgo://open/phone')), isTrue);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-        expect(find.byType(SystemActionsPage), findsOneWidget);
-        expect(find.byType(PhoneControlScreen), findsNothing);
-        expect(find.text(zh.harmonyPageUnavailable), findsNothing);
-      });
-
-      test('only the links of what HarmonyOS hasn\'t built yet are left with nowhere to go', () {
-        final left = {
-          for (final id in SettingsIndex.linkIds)
-            if (SettingsIndex.androidOnlyLink(SettingsIndex.ohosLink(id))) id,
-        };
-        expect(left, {'phone-files'});
-      });
-
       testWidgets('a page nobody has is still the router\'s to say', (tester) async {
         await pumpHarmony(tester);
         expect(await router.open(Uri.parse('dshgo://open/nope')), isFalse);
@@ -242,4 +219,11 @@ void main() {
       expect(opened, [('phone', 's1')]);
     });
   });
+}
+
+class FixedActiveHost extends ActiveHostController {
+  FixedActiveHost(this.host);
+  final HostRef host;
+  @override
+  HostRef build() => host;
 }

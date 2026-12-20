@@ -1,7 +1,6 @@
 // First run with only a custom provider: 「其他模型渠道」 on the connect step
 // opens the add form; saving finishes the step and stops it coming back.
 
-import 'package:dsh_app/phone/operator/phone_operator_credentials.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/onboarding_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -63,8 +62,6 @@ void main() {
 
     expect(backend.profiles.single.route, 'custom-siliconflow');
     expect(vault.data, {'custom-siliconflow': 'sk-sf-1'});
-    final binding = await const PhoneOperatorCredentialStore().read('custom-siliconflow');
-    expect(binding?.endpointFor(backend.profiles.single, 'sk-sf-1'), isNotNull);
     expect(done, 1);
     final container = ProviderScope.containerOf(tester.element(find.byType(ConnectPage)));
     expect(container.read(onboardingPrefsProvider).keySkipped, isTrue);

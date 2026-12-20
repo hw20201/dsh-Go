@@ -10,7 +10,6 @@ import '../../desktop/window.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_state.dart';
-import '../../state/agent_backend_state.dart';
 import '../../state/account_state.dart';
 import '../../state/android_features.dart';
 import '../../state/ask_ai.dart' show askAiAvailableProvider;
@@ -18,14 +17,10 @@ import '../../state/balance_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/easter_egg_state.dart';
 import '../../state/engine_settings_state.dart';
-import '../../state/features_state.dart';
 import '../../state/hosts_state.dart';
-import '../../state/phone_state.dart';
 import '../../state/plugins_state.dart';
-import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
 import '../../state/slim_mode_state.dart';
-import '../../state/system_actions_state.dart';
 import '../../state/ui_mode_state.dart';
 import '../../state/update_state.dart';
 import '../account/account_page.dart';
@@ -41,18 +36,12 @@ import '../engine_settings/engine_settings_hub.dart';
 import '../engine_settings/web_search_page.dart';
 import 'media_settings_page.dart';
 import 'stargazer_plaque.dart' show StargazerHubPill, WhaleIslandSettingsBanner;
-import '../features/feature_format.dart' show permissionName;
-import '../features/permission_page.dart';
 import '../onboarding/api_key_page.dart' show maskApiKey;
 import '../pets/pet_settings_page.dart';
-import '../phone/phone_control_screen.dart';
-import '../phone/system_actions_page.dart';
 import '../plugins/native/native_settings_items.dart';
 import '../plugins/plugins_screen.dart';
 import '../plugins/seats/plugin_settings_tiles.dart';
 import '../plugins/seats/seat_probe.dart';
-import '../providers/providers_page.dart';
-import '../remote/agents_page.dart';
 import '../remote/host_status.dart';
 import '../remote/remote_screen.dart';
 import '../shell/brand_mark.dart';
@@ -70,7 +59,6 @@ import 'language_tile.dart';
 import 'linux_environment_page.dart';
 import 'notification_settings.dart';
 import 'performance_page.dart';
-import 'personalization_page.dart';
 import 'privacy_page.dart';
 import 'index/spot_anchor.dart' show SpotFocus;
 import 'search/settings_search_page.dart';
@@ -123,7 +111,6 @@ class SettingsScreen extends ConsumerWidget {
     final colors = DshColors.of(context);
     final notifier = ref.read(settingsProvider.notifier);
     final android = !desktop && ref.watch(androidSystemFeaturesProvider);
-    final ios = !desktop && ref.watch(operatingSystemProvider) == 'ios';
     final uiMode = ref.watch(uiModeProvider.select((s) => s.mode));
     final slim = ref.watch(slimModeProvider);
     final host = ref.watch(activeHostProvider);
@@ -131,19 +118,7 @@ class SettingsScreen extends ConsumerWidget {
         value == null ? null : Text(value, style: color == null ? null : TextStyle(color: color));
 
     // AI.
-    final permission = _permissionValue(ref);
-    final prefs = canEditReplyPrefs(ref)
-        ? (replyPrefsSummary(ref) == null ? l10n.commonNotSet : l10n.hubValueSet)
-        : null;
     // 能力.
-    final phone = android || ios ? ref.watch(phoneProvider) : null;
-    final phoneValue = phone == null || !phone.loaded || !phone.status.ready
-        ? null
-        : !phone.status.enabled
-        ? l10n.hubValueOff
-        : (ios ? phone.status.bridgeListening : phone.status.a11y.ok)
-        ? l10n.pluginsTurnedOn
-        : l10n.hubValueOneStep;
     final plugins = ref.watch(installedPluginsProvider.select((s) => s.value?.length));
     // Read only once the host's settings are at hand: the hub asks for nothing.
     final search = ref.exists(engineSettingsProvider) ? ref.watch(engineSettingsProvider).value : null;
@@ -183,63 +158,6 @@ class SettingsScreen extends ConsumerWidget {
         SettingsSection(
           title: l10n.hubGroupAi,
           children: [
-            SettingsTile(
-              icon: AppIcons.providers,
-              tint: SettingsHues.ai,
-              spot: SettingsIndex.entry(SettingsPageId.models),
-              onTap: () => _push(context, const ProvidersPage()),
-            ),
-            // Which agent chats run on, and everything about the others.
-            SettingsTile(
-              icon: AppIcons.engine,
-              tint: SettingsHues.ai,
-              spot: Spots.agents,
-              value: text(switch (ref.watch(activeAgentBackendProvider)) {
-                null => l10n.agentBackendDsh,
-                final id =>
-                  ref.watch(agentBackendsProvider).value?.backends.where((b) => b.id == id).firstOrNull?.label,
-              }),
-              onTap: () => _push(context, const AgentsPage()),
-            ),
-            SettingsTile(
-              icon: AppIcons.permissions,
-              tint: SettingsHues.ai,
-              spot: SettingsIndex.entry(SettingsPageId.permission),
-              value: text(permission?.$1, color: permission?.$2 == true ? colors.warning : null),
-              onTap: () => _push(context, PermissionPage(sessionId: ref.read(currentSessionProvider))),
-            ),
-            SettingsTile(
-              icon: AppIcons.profile,
-              tint: SettingsHues.ai,
-              spot: SettingsIndex.entry(SettingsPageId.personalization),
-              value: text(prefs),
-              onTap: () => _push(context, const PersonalizationPage()),
-            ),
-            ...nativeSettingsItems(context, ref, groups: const ['ai'], tint: SettingsHues.ai),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubGroupCapabilities,
-          children: [
-            if (!desktop)
-              if (android || ios)
-                SettingsTile(
-                  icon: AppIcons.phoneControl,
-                  tint: SettingsHues.abilities,
-                  spot: SettingsIndex.entry(SettingsPageId.phone),
-                  value: text(phoneValue, color: phoneValue == l10n.hubValueOneStep ? colors.warning : null),
-                  onTap: () => _push(context, const PhoneControlScreen()),
-                )
-              else
-                SettingsTile(
-                  icon: AppIcons.phoneControl,
-                  tint: SettingsHues.abilities,
-                  spot: SettingsIndex.entry(SettingsPageId.systemActions),
-                  value: text(
-                    ref.watch(systemActionsProvider.select((s) => s.enabled)) ? l10n.pluginsTurnedOn : l10n.hubValueOff,
-                  ),
-                  onTap: () => _push(context, const SystemActionsPage()),
-                ),
             if (!desktop) ...nativeSettingsItems(context, ref, groups: const ['phone'], tint: SettingsHues.abilities),
             SettingsTile(
               icon: AppIcons.webSearch,
@@ -458,20 +376,7 @@ class SettingsScreen extends ConsumerWidget {
 
   /// 权限's value: the default for new conversations, and whether it is one
   /// that stops asking (shown in the warning colour).
-  (String, bool)? _permissionValue(WidgetRef ref) {
-    final local = ref.watch(activeHostProvider).isLocal;
-    final auto = ref.watch(settingsProvider.select((s) => s.autoApproveCommands));
-    final safe = ref.watch(localRuntimeProvider.select((s) => s.status.inSafeMode));
-    // On the phone, 完全权限 for new conversations is the app's own switch.
-    if (local && auto && !safe) return (permissionName('danger-full-access'), true);
-    if (ref.watch(activeConnectionProvider).value == null) return null;
-    final state = ref.watch(permissionStateProvider(null)).value;
-    final value = state?.hostDefault;
-    if (state == null || value == null || state.invalidDefault) return null;
-    final name = state.options.where((o) => o.value == value).firstOrNull?.name;
-    return (permissionName(value, name), value == 'danger-full-access' || value == 'auto');
-  }
-}
+ }
 
 /// The hub's overview card: who is paying (DeepSeek account or API Key) and
 /// the balance, with the engine's state underneath. The card opens 账号, the

@@ -36,7 +36,7 @@ import 'system_actions_state.dart';
 
 /// What a person picks on first run: things DSH Go does, not permission names.
 /// What [os] offers is [accessFeaturesFor]'s, never all of these.
-enum AccessFeature { files, pet, phone, background, voice, alerts, systemActions }
+enum AccessFeature { files, pet, background, voice, alerts, systemActions }
 
 /// What first run and 系统权限 offer on [os], in their order. HarmonyOS and iOS
 /// have only what works there: their files and windows over other apps aren't
@@ -48,7 +48,6 @@ List<AccessFeature> accessFeaturesFor(String os) => switch (os) {
   _ when androidSystemFeaturesOn(os) => const [
     AccessFeature.files,
     AccessFeature.pet,
-    AccessFeature.phone,
     AccessFeature.background,
   ],
   _ => const [AccessFeature.alerts],
@@ -123,7 +122,6 @@ List<AccessItem> accessItemsFor(AccessFeature feature, String? vendor) {
   final items = switch (feature) {
     AccessFeature.files => [AccessItem.storage],
     AccessFeature.pet => [AccessItem.overlay],
-    AccessFeature.phone => [AccessItem.accessibility, AccessItem.notifications, AccessItem.popup],
     AccessFeature.background => [
       AccessItem.notifications,
       AccessItem.battery,
@@ -495,19 +493,9 @@ class AccessSetupController extends Notifier<AccessSetup> {
 
   /// 「开启所选」: the walk starts, and the voice answer is written for the
   /// voice feature to pick up (never yes where there is no model to fetch,
-  /// [accessVoiceDownloads]). [phoneMode], picked with 手机操控, goes to the
-  /// phone's policies now, or as soon as they can be written
-  /// ([PhoneController.chooseConfirmMode]).
-  Future<void> choose(Set<AccessFeature> features, {PhoneConfirmMode? phoneMode}) async {
+  Future<void> choose(Set<AccessFeature> features) async {
     state = AccessSetup(loaded: true, features: {...features});
     await _save();
-    if (phoneMode != null && features.contains(AccessFeature.phone)) {
-      try {
-        await ref.read(phoneProvider.notifier).chooseConfirmMode(phoneMode);
-      } catch (_) {
-        // Kept pending: the next read of the policies writes it.
-      }
-    }
   }
 
   Future<void> skip(AccessItem item) async {
@@ -559,14 +547,6 @@ class AccessSetupController extends Notifier<AccessSetup> {
       restart = true;
     }
     var restarting = false;
-    if (features.contains(AccessFeature.phone) && !ref.read(phoneProvider).status.enabled) {
-      restarting = (await attempt(() => ref.read(phoneProvider.notifier).setEnabled(true)))?.restarting ?? false;
-    }
-    if (features.contains(AccessFeature.phone)) {
-      // The pick's 确认方式, if it didn't go in then; still pending after this,
-      // it goes in on the next read of the policies.
-      await attempt(ref.read(phoneProvider.notifier).applyPendingConfirmMode);
-    }
     if (features.contains(AccessFeature.systemActions)) {
       await attempt(() => ref.read(systemActionsProvider.notifier).setEnabled(true));
     }

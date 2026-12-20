@@ -103,7 +103,7 @@ void main() {
       testWidgets('icon and checkbox 16 in from either edge, both centred on the row (×$scale)', (tester) async {
         await _pump(
           tester,
-          AccessPickPage(onPicked: (_, _) {}, onSkip: () {}),
+          AccessPickPage(onPicked: (_) {}, onSkip: () {}),
           FakeAccessDriver(offPhone),
           scale: scale,
         );
@@ -196,7 +196,7 @@ void main() {
   group('320 dp, large text: nothing overflows or is cut', () {
     final screens = <String, (Widget Function(), AccessReadings, Future<void> Function(WidgetTester)?)>{
       'pick, on mobile data': (
-        () => AccessPickPage(onPicked: (_, _) {}, onSkip: () {}),
+        () => AccessPickPage(onPicked: (_) {}, onSkip: () {}),
         readingsWith(offPhone, metered: true),
         null,
       ),

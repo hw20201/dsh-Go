@@ -29,8 +29,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../account/support.dart' show FixedAccount, sampleBalance, sampleProfile;
 import '../engine_settings/support.dart' as engine;
-import '../phone/support.dart' show FixedActiveHost, FixedHosts;
 import '../shell/golden_harness.dart';
+import '../support/hosts.dart';
 
 /// Pins the shown version so the baselines don't change with every release.
 class _FixedVersion extends AppUpdateController {

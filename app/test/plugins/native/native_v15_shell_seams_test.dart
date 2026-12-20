@@ -29,11 +29,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../drawer/support.dart' show FixedPending, storedView;
-import '../../phone/support.dart' show FixedHosts;
 import '../../shell/golden_harness.dart'
-    show FakeCurrentSession, FakeRuntime, FakeSessions, FakeSettings, goldenApp, runningStatus, sampleNow, sampleSessions;
+    show
+        FakeCurrentSession,
+        FakeRuntime,
+        FakeSessions,
+        FakeSettings,
+        goldenApp,
+        runningStatus,
+        sampleNow,
+        sampleSessions;
 import '../../terminal/support.dart' show FakeTerminalBackend, infoJson, settleTerminal, terminalOverrides;
 import 'support.dart';
+import '../../support/hosts.dart';
 
 DshGoContributions _v15Contributions(List<Map<String, Object?>> plugins, {String rev = 'r-v15'}) =>
     DshGoContributions.fromJson({'v': 1, 'bridge': '0.5.0', 'rev': rev, 'limits': {}, 'plugins': plugins})!;
@@ -111,21 +119,8 @@ void main() {
                   ],
                   'ready': true,
                 },
-                {
-                  'id': 'mobile-only',
-                  'group': 'phone',
-                  'kind': 'action',
-                  'label': '手机校准',
-                  'ready': true,
-                },
-                {
-                  'id': 'open-cfg',
-                  'group': 'host',
-                  'kind': 'panel',
-                  'label': '打开高级面板',
-                  'panel': 'cfg',
-                  'ready': true,
-                },
+                {'id': 'mobile-only', 'group': 'phone', 'kind': 'action', 'label': '手机校准', 'ready': true},
+                {'id': 'open-cfg', 'group': 'host', 'kind': 'panel', 'label': '打开高级面板', 'panel': 'cfg', 'ready': true},
               ],
             },
           ),
@@ -135,7 +130,10 @@ void main() {
         pkg: 'alpha-settings',
         id: 'cfg',
         title: '阿尔法配置',
-        view: {'v': 1, 'body': {'type': 'text', 'text': '配置内容'}},
+        view: {
+          'v': 1,
+          'body': {'type': 'text', 'text': '配置内容'},
+        },
       );
 
       tester.view.devicePixelRatio = 2;
@@ -162,16 +160,16 @@ void main() {
       for (final id in ['auto-sync', 'tone-mode', 'mobile-only', 'open-cfg']) {
         final itemFinder = find.byKey(ValueKey('native-settings-item|alpha-settings|$id'));
         expect(itemFinder, findsOneWidget, reason: id);
-        final tile = tester.widget<SettingsTile>(
-          find.descendant(of: itemFinder, matching: find.byType(SettingsTile)),
-        );
+        final tile = tester.widget<SettingsTile>(find.descendant(of: itemFinder, matching: find.byType(SettingsTile)));
         expect(tile.danger, isFalse);
         expect(find.byKey(ValueKey('native-settings-source|alpha-settings|$id')), findsOneWidget);
       }
       expect(find.text(appL10n.plugslotsPluginSource('阿尔法工具')), findsNWidgets(4));
 
       // Single host-level subscription shared across all settings items of this plugin.
-      final settingsSubs = bridge.sockets.expand((s) => s.sent).where((m) => m['t'] == 'sub' && m['id'] == 'settings.items');
+      final settingsSubs = bridge.sockets
+          .expand((s) => s.sent)
+          .where((m) => m['t'] == 'sub' && m['id'] == 'settings.items');
       expect(settingsSubs.length, 1);
 
       // Help section has no plugin settings tiles.
@@ -386,7 +384,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-      final settingsSubs = bridge.sockets.expand((s) => s.sent).where((m) => m['t'] == 'sub' && m['id'] == 'settings.items');
+      final settingsSubs = bridge.sockets
+          .expand((s) => s.sent)
+          .where((m) => m['t'] == 'sub' && m['id'] == 'settings.items');
       expect(settingsSubs, isEmpty);
     });
   });
@@ -627,29 +627,33 @@ void main() {
     });
 
     testWidgets('passes scope.cwd, requires confirmation before writing to PTY, and rejects injection', (tester) async {
-      final bridge = FakeBridge(
-        _v15Contributions([
-          _v15Plugin(
-            'term-plug',
-            title: '终端助手',
-            contributes: {
-              'terminal.toolbar': [
-                {'id': 'git-st', 'label': '状态', 'icon': 'terminal', 'ready': true},
-                {
-                  'id': 'evil',
-                  'label': '恶意',
-                  'effect': [
-                    {'type': 'insert', 'text': 'echo ok\nrm -rf /'},
-                  ],
-                  'ready': true,
-                },
+      final bridge =
+          FakeBridge(
+              _v15Contributions([
+                _v15Plugin(
+                  'term-plug',
+                  title: '终端助手',
+                  contributes: {
+                    'terminal.toolbar': [
+                      {'id': 'git-st', 'label': '状态', 'icon': 'terminal', 'ready': true},
+                      {
+                        'id': 'evil',
+                        'label': '恶意',
+                        'effect': [
+                          {'type': 'insert', 'text': 'echo ok\nrm -rf /'},
+                        ],
+                        'ready': true,
+                      },
+                    ],
+                  },
+                ),
+              ]),
+            )
+            ..answer = (_) => const DshGoInvokeResult(
+              effects: [
+                {'type': 'insert', 'text': 'git status'},
               ],
-            },
-          ),
-        ]),
-      )..answer = (_) => const DshGoInvokeResult(effects: [
-        {'type': 'insert', 'text': 'git status'},
-      ]);
+            );
 
       final backend = FakeTerminalBackend(terminals: [infoJson('t1', cwd: '/workspace/demo')]);
       tester.view.devicePixelRatio = 2;

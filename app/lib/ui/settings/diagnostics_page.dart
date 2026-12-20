@@ -27,7 +27,6 @@ import '../engine/diagnostics_export_card.dart';
 import '../engine/engine_screen.dart' show shortRuntimeVersion;
 import '../engine/engine_status.dart';
 import '../shell/page_frame.dart';
-import '../phone/phone_control_screen.dart';
 import '../theme/app_icons.dart';
 import 'settings_widgets.dart';
 import 'direct_engine_settings.dart';
@@ -401,7 +400,6 @@ class _SystemImeDiagnosticsSectionState extends ConsumerState<SystemImeDiagnosti
               subtitle: l10n.systemImePermissionsHint,
               onTap: () {
                 _diagnostics.cancelPending();
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PhoneControlScreen()));
               },
               tinted: false,
             ),

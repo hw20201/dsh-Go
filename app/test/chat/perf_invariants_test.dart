@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:dsh_app/state/phone_thought.dart';
 import 'package:dsh_app/state/run_pulse.dart';
 import 'package:dsh_app/state/session_modes.dart';
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_reply.dart';
@@ -38,17 +37,6 @@ void main() {
     // Overwriting an older seq bumps epoch and invalidates cached fold.
     transcript.apply(_ev(3, 'permission/preset', {'preset': 'danger-full-access'}));
     expect(foldSessionModes(proj0, transcript.events), const SessionModes(preset: 'danger-full-access'));
-  });
-
-  test('phoneThoughtOf backwards scan matches paragraph edge cases', () {
-    final u = UserChatItem(seq: 1, time: DateTime(2026), text: 'go', images: const [], files: const []);
-    AssistantChatItem say(String text) => AssistantChatItem(id: 'a1', text: text, reasoning: '');
-    expect(phoneThoughtOf([u, say('   \n\n  ')]), isNull);
-    expect(phoneThoughtOf([u, say('A\r\n\r\nB')]), 'B');
-    expect(phoneThoughtOf([u, say('A\n   \t\nB\nC\n\n   ')]), 'B C');
-    expect(phoneThoughtOf([u, say('First\n\n\n\n- **Second** line')]), 'Second line');
-    expect(phoneThoughtOf([u, say('First\n\n```sh\necho hi\n```\n  ')]), isNull);
-    expect(phoneThoughtOf([u, say('\n- Single')]), 'Single');
   });
 
   test('TokenRateMeter running sum stays exact across compaction and clear', () {

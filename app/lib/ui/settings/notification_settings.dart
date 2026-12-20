@@ -10,7 +10,6 @@ import '../../state/hosts_state.dart';
 import '../../state/live_activity_state.dart';
 import '../../state/notify_state.dart';
 import '../common/list_page_row.dart';
-import '../phone/phone_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -199,8 +198,8 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
       text = appL10n.pluginsBackgroundNoDoneAlerts;
       channel = 'done';
     }
-    return PhoneNote(
-      tone: NoteTone.warn,
+    return _PhoneNote(
+      tone: _NoteTone.warn,
       icon: AppIcons.notificationsOff,
       title: title,
       text: text,
@@ -251,8 +250,8 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
       };
       onOpen = () => unawaited(_openLive());
     }
-    return PhoneNote(
-      tone: NoteTone.warn,
+    return _PhoneNote(
+      tone: _NoteTone.warn,
       icon: AppIcons.notificationsOff,
       title: title,
       text: text,
@@ -447,6 +446,55 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
           ],
         ),
       ],
+    );
+  }
+}
+
+enum _NoteTone { warn }
+
+/// A warning note under the notification settings.
+class _PhoneNote extends StatelessWidget {
+  const _PhoneNote({
+    required this.tone,
+    required this.icon,
+    required this.title,
+    required this.text,
+    this.margin,
+    this.action,
+  });
+
+  final _NoteTone tone;
+  final IconData icon;
+  final String title;
+  final String text;
+  final EdgeInsets? margin;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DshColors.of(context);
+    return Container(
+      margin: margin,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: colors.warningContainer, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: colors.onWarningContainer),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(color: colors.onWarningContainer, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(text, style: TextStyle(color: colors.onWarningContainer)),
+                if (action != null) action!,
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

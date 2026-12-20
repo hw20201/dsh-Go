@@ -75,14 +75,6 @@ enum SettingsPageId {
   personalization,
   replyPrefs,
   agentPresets,
-  phone,
-  phoneAppRules,
-  phoneAlwaysAllow,
-  phoneAndroidShell,
-  phoneDnd,
-  phoneSkills,
-  phoneUnlocks,
-  systemActions,
   linuxEnvironment,
   webSearch,
   media,
@@ -435,25 +427,6 @@ final _pages = <SettingsPageMeta>[
   ),
   // 能力
   SettingsPageMeta(
-    SettingsPageId.phone,
-    title: (l) => l.phoneControlTitle,
-    group: _abilities,
-    keywords: (l) => l.searchKwPhone,
-    freq: Freq.medium,
-    links: const ['phone'],
-    androidOnly: true,
-    iosToo: true,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.systemActions,
-    title: (l) => l.systemActionsTitle,
-    group: _abilities,
-    keywords: (l) => l.searchKwSystemActions,
-    freq: Freq.medium,
-    links: const ['system-actions'],
-    ohosOnly: true,
-  ),
-  SettingsPageMeta(
     SettingsPageId.linuxEnvironment,
     title: (l) => l.linuxTitle,
     group: _abilities,
@@ -461,46 +434,6 @@ final _pages = <SettingsPageMeta>[
     freq: Freq.low,
     links: const ['linux'],
     ohosOnly: true,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneAppRules,
-    title: (l) => l.phoneAppRulesTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.searchKwAppRules,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneAlwaysAllow,
-    title: (l) => l.phoneAlwaysAllowTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.phoneAlwaysAllowSwitchHint,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneAndroidShell,
-    title: (l) => l.androidShellTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.androidShellEntryHint,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneDnd,
-    title: (l) => l.phoneDndTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.searchKwDnd,
-    condition: SpotCondition.phoneControlOn,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneSkills,
-    title: (l) => l.phoneSkillsTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.searchKwPhoneSkills,
-    condition: SpotCondition.phoneControlOn,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneUnlocks,
-    title: (l) => l.phoneUnlockTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.searchKwPhoneUnlock,
-    // The overlay's 「已解除限制」 tag opens it through this link.
-    links: const ['phone-unlocks'],
   ),
   SettingsPageMeta(
     SettingsPageId.webSearch,
@@ -787,59 +720,6 @@ abstract final class Spots {
     title: (l) => l.hubSettingsVisualReplies,
     keywords: (l) => l.searchKwVisualReplies,
     condition: SpotCondition.localHost,
-  );
-
-  // 手机操控.
-  static final phoneA11yRestore = SettingSpot(
-    'phone-a11y-restore',
-    page: SettingsPageId.phone,
-    title: (l) => l.a11yRestoreTitle,
-    keywords: (l) => l.searchKwA11yRestore,
-    condition: SpotCondition.phoneControlOn,
-  );
-  static final phoneConfirm = SettingSpot(
-    'phone-confirm',
-    page: SettingsPageId.phone,
-    title: (l) => l.phoneConfirmTitle,
-    keywords: (l) => l.searchKwPhoneConfirm,
-    freq: Freq.medium,
-    link: 'phone-confirm',
-  );
-  static final phoneAutoCollapse = SettingSpot(
-    'phone-auto-collapse',
-    page: SettingsPageId.phone,
-    title: (l) => l.phoneAutoCollapse,
-    keywords: (l) => l.searchKwPhoneAutoCollapse,
-    condition: SpotCondition.phoneControlOn,
-  );
-  static final phoneEdgeGlow = SettingSpot(
-    'phone-edge-glow',
-    page: SettingsPageId.phone,
-    title: (l) => l.phoneEdgeGlow,
-    keywords: (l) => l.searchKwPhoneEdgeGlow,
-    condition: SpotCondition.phoneControlOn,
-  );
-  static final phoneSystemIsland = SettingSpot(
-    'phone-system-island',
-    page: SettingsPageId.phone,
-    title: (l) => l.phoneSystemIsland,
-    keywords: (l) => l.searchKwPhoneSystemIsland,
-    condition: SpotCondition.phoneControlOn,
-  );
-  static final phoneReturn = SettingSpot(
-    'phone-return',
-    page: SettingsPageId.phone,
-    title: (l) => l.phoneReturnAfterDone,
-    keywords: (l) => l.searchKwPhoneReturn,
-    condition: SpotCondition.phoneControlOn,
-    iosToo: true,
-  );
-  static final phoneBackgroundGuide = SettingSpot(
-    'phone-background-guide',
-    page: SettingsPageId.phone,
-    title: (l) => l.phoneBackgroundGuideTitle,
-    keywords: (l) => l.searchKwPhoneBackgroundGuide,
-    condition: SpotCondition.phoneControlOn,
   );
 
   // 插件 (its 插件市场 tab; the page opens on its first tab).
@@ -1379,13 +1259,6 @@ final _rows = <SettingSpot>[
   Spots.phoneFiles,
   Spots.permissionPhoneConfirm,
   Spots.visualReplies,
-  Spots.phoneA11yRestore,
-  Spots.phoneConfirm,
-  Spots.phoneAutoCollapse,
-  Spots.phoneEdgeGlow,
-  Spots.phoneSystemIsland,
-  Spots.phoneReturn,
-  Spots.phoneBackgroundGuide,
   Spots.pluginsMarket,
   Spots.webSearchKey,
   Spots.darkMode,

@@ -18,7 +18,6 @@ import 'bots_state.dart';
 import 'chat_state.dart';
 import 'connection_state.dart';
 import 'hosts_state.dart';
-import 'phone_turn_end.dart';
 import 'phone_state.dart' show phoneChannelProvider;
 import 'sessions_state.dart';
 
@@ -352,9 +351,6 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
       }
       _trackers.clear();
     });
-    // Watching the phone task from the start, wherever alerts are (web mode too), so the turn
-    // that drove the phone is known when it ends (_onAlert).
-    ref.listen(phoneTurnEndProvider, (_, _) {});
     ref.listen(localConnectionProvider, (_, next) {
       _attach(HostRef.local, next.value);
     }, fireImmediately: true);
@@ -673,37 +669,10 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     }());
   }
 
-  void _onAlert(ChatAlert alert, {bool ownerWaited = false}) {
-    final scope = ref;
-    final lifetime = _lifetime;
-    final attached = _trackers[alert.host];
-    if (attached == null) return;
-    final generation = attached.$1.client.mux.generation;
-    bool current() =>
-        scope.mounted &&
-        identical(_lifetime, lifetime) &&
-        identical(_trackers[alert.host]?.$2, attached.$2) &&
-        identical(attached.$1.client.mux.generation, generation) &&
-        attached.$2.source.connected;
+  void _onAlert(ChatAlert alert) {
+    if (_trackers[alert.host] == null) return;
     if (_offerPhonePrompt(alert)) return;
-    // The turn that drove the phone: its overlay closes and the app may come
-    // back to the conversation first (state/phone_turn_end.dart); the alert
-    // follows, so it lands where the person is by then.
-    final phoneController = ref.read(phoneTurnEndProvider.notifier);
-    if (!ownerWaited &&
-        phoneController.deferTurnEnd(alert, () {
-          if (current()) _onAlert(alert, ownerWaited: true);
-        })) {
-      return;
-    }
-    final phone = phoneController.onTurnEnd(alert);
-    if (phone == null) return _deliver(alert);
-    unawaited(
-      phone.then((result) {
-        // Asked back and blocked (some vendors): the notification is the way there.
-        if (current() && result.current && !result.notified) _deliver(alert);
-      }),
-    );
+    _deliver(alert);
   }
 
   bool _phoneCurrent(_PhoneAlertPrompt prompt) =>

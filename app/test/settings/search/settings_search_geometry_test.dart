@@ -17,8 +17,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../phone/support.dart' show FixedActiveHost, FixedHosts;
 import '../../shell/golden_harness.dart';
+import '../../support/hosts.dart';
 
 const _tol = 0.6;
 const _width = 390.0;

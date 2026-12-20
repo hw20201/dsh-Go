@@ -36,8 +36,6 @@ import '../notify/background_pause_host.dart';
 import '../notify/chat_alert_host.dart';
 import '../plugins/plugins_screen.dart';
 import '../pets/pet_settings_page.dart';
-import '../phone/phone_stop_watcher.dart';
-import '../phone/system_actions_host.dart';
 import '../remote/host_switcher.dart' show showHostSheet;
 import '../remote/remote_screen.dart';
 import '../safe_mode/safe_mode_notice_listener.dart';
@@ -306,8 +304,6 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     else ...[
       const BackgroundPauseHost(),
       if (ref.watch(operatingSystemProvider) == 'ohos') ...[
-        // 系统操作: its session and a handoff's prompt (draws nothing here).
-        const SystemActionsHost(),
         // How a reset asked for before the app reopened came out (draws nothing).
         const ResetReceiptHost(),
       ],
@@ -364,8 +360,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     // the desktop window never rebuilds HomeShell or its chat subtree.
     if (desktop) {
       return SafeModeNoticeListener(
-        child: PhoneStopWatcher(
-          child: AnnotatedRegion<SystemUiOverlayStyle>(
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
             value: dshSystemOverlay(Theme.of(context).brightness),
             child: WallpaperBackdrop(
               child: Scaffold(
@@ -389,7 +384,6 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
               ),
             ),
           ),
-        ),
       );
     }
 
@@ -418,8 +412,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
       });
     }
     return SafeModeNoticeListener(
-      child: PhoneStopWatcher(
-        child: ListenableBuilder(
+      child: ListenableBuilder(
           listenable: _openSignals,
           builder: (context, child) => PopScope(
             canPop: !_drawerOpen.value && !_quickPanelOpen.value && !(selecting && sidebar),
@@ -547,7 +540,6 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
             ),
           ),
         ),
-      ),
     );
   }
 }

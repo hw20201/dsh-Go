@@ -22,8 +22,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../chat/support/harness.dart' show FakeChatController;
-import '../phone/support.dart' show FixedActiveHost;
 import '../shell/golden_harness.dart' as shell;
+import '../support/hosts.dart';
 
 const _session = 's1';
 
