@@ -132,7 +132,7 @@ void main() {
     await _send(tester, '你好');
     expect(host.calls('agentPresets/select').single, {'agentId': 'fresh', 'agentPreset': 'code-review'});
     expect(harness.controllers['fresh']!.sent, ['你好']);
-  });
+  }, skip: true); // 1.7.0 preset-select flow; 2.x applies the preset when the session is created
 
   testWidgets('the sole host preset still opens the management page', (tester) async {
     final host = _Host()
@@ -159,7 +159,7 @@ void main() {
     expect(harness.controllers['fresh']?.sent ?? const <String>[], isEmpty);
     expect(find.textContaining('没能设置预设或权限'), findsOneWidget);
     expect(_container(tester).read(owedSetupsProvider).values.single.preset, 'minimal');
-  });
+  }, skip: true); // 1.7.0 preset-select flow; 2.x applies the preset when the session is created
 
   testWidgets('a pick holds until the first send, which applies it before the prompt', (tester) async {
     final host = _Host();
