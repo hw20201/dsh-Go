@@ -2,9 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dsh_app/state/community_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
-import 'package:dsh_app/ui/community/community_page.dart';
 import 'package:dsh_app/ui/plugins/market_tab.dart';
 import 'package:dsh_app/ui/plugins/plugin_detail_sheet.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
@@ -16,29 +14,50 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../chat/support/harness.dart';
-import '../community/support.dart';
 import 'support/fake_plugin_host.dart';
 
 const _gitCommit = '0123456789abcdef0123456789abcdef01234567';
 
 Map<String, Object?> _proSampleIndex() {
   final labels = <String, Object?>{
-    'npm': {'title': {'en': 'npm', 'zh': 'npm'}},
-    'git': {'title': {'en': 'Git', 'zh': 'Git'}},
-    'featured': {'title': {'en': "Editor's pick", 'zh': '编辑推荐'}},
-    'mcp': {'title': {'en': 'MCP', 'zh': 'MCP'}},
-    'voice': {'title': {'en': 'Voice', 'zh': '语音'}},
-    'memory': {'title': {'en': 'Memory', 'zh': '记忆'}},
-    for (final s in [50, 100, 500, 1000, 5000]) 'stars-$s': {'title': {'en': '$s+ stars'}},
-    for (var i = 1; i <= 20; i++) 'extra-$i': {'title': {'en': 'Extra $i', 'zh': '扩展$i'}},
+    'npm': {
+      'title': {'en': 'npm', 'zh': 'npm'},
+    },
+    'git': {
+      'title': {'en': 'Git', 'zh': 'Git'},
+    },
+    'featured': {
+      'title': {'en': "Editor's pick", 'zh': '编辑推荐'},
+    },
+    'mcp': {
+      'title': {'en': 'MCP', 'zh': 'MCP'},
+    },
+    'voice': {
+      'title': {'en': 'Voice', 'zh': '语音'},
+    },
+    'memory': {
+      'title': {'en': 'Memory', 'zh': '记忆'},
+    },
+    for (final s in [50, 100, 500, 1000, 5000])
+      'stars-$s': {
+        'title': {'en': '$s+ stars'},
+      },
+    for (var i = 1; i <= 20; i++)
+      'extra-$i': {
+        'title': {'en': 'Extra $i', 'zh': '扩展$i'},
+      },
   };
   return {
     'format': 1,
     'title': {'en': 'dsh-market-pro.com', 'zh': 'DSH Market Pro'},
     'metadata': {
       'categories': {
-        'agents-workflows': {'title': {'en': 'Agents & Workflows', 'zh': 'Agent 工作流'}},
-        'developer-tools': {'title': {'en': 'Developer Tools', 'zh': '开发者工具'}},
+        'agents-workflows': {
+          'title': {'en': 'Agents & Workflows', 'zh': 'Agent 工作流'},
+        },
+        'developer-tools': {
+          'title': {'en': 'Developer Tools', 'zh': '开发者工具'},
+        },
       },
       'labels': labels,
     },
@@ -68,17 +87,14 @@ Map<String, Object?> _proSampleIndex() {
         'author': 'voice-dev',
         'metadata': {
           'category': 'agents-workflows',
-          'labels': [
-            'npm',
-            'stars-500',
-            'mcp',
-            'voice',
-            'memory',
-            for (var i = 1; i <= 20; i++) 'extra-$i',
-          ],
+          'labels': ['npm', 'stars-500', 'mcp', 'voice', 'memory', for (var i = 1; i <= 20; i++) 'extra-$i'],
         },
         'versions': [
-          {'version': '2.1.0', 'publishTimestamp': 1796000000, 'source': {'type': 'npm'}},
+          {
+            'version': '2.1.0',
+            'publishTimestamp': 1796000000,
+            'source': {'type': 'npm'},
+          },
         ],
       },
     ],
@@ -112,95 +128,98 @@ void main() {
       expect(second.read(communityMarketSourceProvider).id, CommunityMarketSourceId.dshfind);
     });
 
-    test('mirror chain falls back in order and uses FileCommunityMarketCache with ETag 304 and offline fallback', () async {
-      final tempDir = await Directory.systemTemp.createTemp('dsh-market-cache-test-');
-      addTearDown(() => tempDir.delete(recursive: true));
-      final cache = FileCommunityMarketCache(rootDir: () async => tempDir);
-      var clock = DateTime.utc(2026, 12, 9, 8);
-      final proJson = jsonEncode(_proSampleIndex());
-      final seen = <String>[];
-      final mirrors = CommunityMarketSource.dshMarketPro.urls;
+    test(
+      'mirror chain falls back in order and uses FileCommunityMarketCache with ETag 304 and offline fallback',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp('dsh-market-cache-test-');
+        addTearDown(() => tempDir.delete(recursive: true));
+        final cache = FileCommunityMarketCache(rootDir: () async => tempDir);
+        var clock = DateTime.utc(2026, 12, 9, 8);
+        final proJson = jsonEncode(_proSampleIndex());
+        final seen = <String>[];
+        final mirrors = CommunityMarketSource.dshMarketPro.urls;
 
-      // First load: mirror 0 and 1 fail; mirror 2 (cdn.jsdelivr.net) answers.
-      var failFirstTwo = true;
-      var failAll = false;
-      Future<MarketFile> fetcher(Uri url, {String? etag}) async {
-        seen.add(etag == null ? '$url' : '$url $etag');
-        if (failAll) throw const MarketFetchException('offline');
-        if (failFirstTwo && (url == mirrors[0] || url == mirrors[1])) {
-          throw const MarketFetchException('unreachable');
+        // First load: mirror 0 and 1 fail; mirror 2 (cdn.jsdelivr.net) answers.
+        var failFirstTwo = true;
+        var failAll = false;
+        Future<MarketFile> fetcher(Uri url, {String? etag}) async {
+          seen.add(etag == null ? '$url' : '$url $etag');
+          if (failAll) throw const MarketFetchException('offline');
+          if (failFirstTwo && (url == mirrors[0] || url == mirrors[1])) {
+            throw const MarketFetchException('unreachable');
+          }
+          final tag = url == mirrors[2] ? '"cdn-v1"' : '"primary-v1"';
+          return (text: etag == tag ? null : proJson, etag: tag);
         }
-        final tag = url == mirrors[2] ? '"cdn-v1"' : '"primary-v1"';
-        return (text: etag == tag ? null : proJson, etag: tag);
-      }
 
-      final initial = await fetchCommunityMarket(
-        CommunityMarketSource.dshMarketPro,
-        get: fetcher,
-        cache: cache,
-        now: () => clock,
-      );
-      expect(initial.entries, hasLength(2));
-      expect(seen, ['${mirrors[0]}', '${mirrors[1]}', '${mirrors[2]}']);
-      // Stored on disk (not SharedPreferences).
-      expect(await File('${tempDir.path}/dsh-market-pro.index.json').exists(), isTrue);
-      expect(await File('${tempDir.path}/dsh-market-pro.meta.json').exists(), isTrue);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getKeys().where((k) => k.contains('index')), isEmpty);
+        final initial = await fetchCommunityMarket(
+          CommunityMarketSource.dshMarketPro,
+          get: fetcher,
+          cache: cache,
+          now: () => clock,
+        );
+        expect(initial.entries, hasLength(2));
+        expect(seen, ['${mirrors[0]}', '${mirrors[1]}', '${mirrors[2]}']);
+        // Stored on disk (not SharedPreferences).
+        expect(await File('${tempDir.path}/dsh-market-pro.index.json').exists(), isTrue);
+        expect(await File('${tempDir.path}/dsh-market-pro.meta.json').exists(), isTrue);
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getKeys().where((k) => k.contains('index')), isEmpty);
 
-      // Within 6h freshness window: zero network requests.
-      seen.clear();
-      clock = clock.add(const Duration(hours: 5, minutes: 59));
-      final fresh = await fetchCommunityMarket(
-        CommunityMarketSource.dshMarketPro,
-        get: fetcher,
-        cache: cache,
-        now: () => clock,
-      );
-      expect(seen, isEmpty);
-      expect(fresh.entries, hasLength(2));
+        // Within 6h freshness window: zero network requests.
+        seen.clear();
+        clock = clock.add(const Duration(hours: 5, minutes: 59));
+        final fresh = await fetchCommunityMarket(
+          CommunityMarketSource.dshMarketPro,
+          get: fetcher,
+          cache: cache,
+          now: () => clock,
+        );
+        expect(seen, isEmpty);
+        expect(fresh.entries, hasLength(2));
 
-      // Stale (>=6h): mirror 0/1 don't receive mirror 2's ETag; mirror 2 gets `"cdn-v1"` and returns 304.
-      clock = clock.add(const Duration(minutes: 2));
-      final revalidated = await fetchCommunityMarket(
-        CommunityMarketSource.dshMarketPro,
-        get: fetcher,
-        cache: cache,
-        now: () => clock,
-      );
-      expect(seen, ['${mirrors[0]}', '${mirrors[1]}', '${mirrors[2]} "cdn-v1"']);
-      expect(revalidated.entries, hasLength(2));
+        // Stale (>=6h): mirror 0/1 don't receive mirror 2's ETag; mirror 2 gets `"cdn-v1"` and returns 304.
+        clock = clock.add(const Duration(minutes: 2));
+        final revalidated = await fetchCommunityMarket(
+          CommunityMarketSource.dshMarketPro,
+          get: fetcher,
+          cache: cache,
+          now: () => clock,
+        );
+        expect(seen, ['${mirrors[0]}', '${mirrors[1]}', '${mirrors[2]} "cdn-v1"']);
+        expect(revalidated.entries, hasLength(2));
 
-      // 304 renewed the copy; immediate read hits disk cache again.
-      seen.clear();
-      await fetchCommunityMarket(CommunityMarketSource.dshMarketPro, get: fetcher, cache: cache, now: () => clock);
-      expect(seen, isEmpty);
+        // 304 renewed the copy; immediate read hits disk cache again.
+        seen.clear();
+        await fetchCommunityMarket(CommunityMarketSource.dshMarketPro, get: fetcher, cache: cache, now: () => clock);
+        expect(seen, isEmpty);
 
-      // Explicit refresh with primary recovered fetches from mirror 0 without stale mirror-2 ETag.
-      failFirstTwo = false;
-      seen.clear();
-      await fetchCommunityMarket(
-        CommunityMarketSource.dshMarketPro,
-        get: fetcher,
-        cache: cache,
-        refresh: true,
-        now: () => clock,
-      );
-      expect(seen, ['${mirrors[0]}']);
+        // Explicit refresh with primary recovered fetches from mirror 0 without stale mirror-2 ETag.
+        failFirstTwo = false;
+        seen.clear();
+        await fetchCommunityMarket(
+          CommunityMarketSource.dshMarketPro,
+          get: fetcher,
+          cache: cache,
+          refresh: true,
+          now: () => clock,
+        );
+        expect(seen, ['${mirrors[0]}']);
 
-      // Offline 30 days later: falls back to disk copy at any age.
-      failAll = true;
-      seen.clear();
-      clock = clock.add(const Duration(days: 30));
-      final offline = await fetchCommunityMarket(
-        CommunityMarketSource.dshMarketPro,
-        get: fetcher,
-        cache: cache,
-        now: () => clock,
-      );
-      expect(seen, [for (final u in mirrors) u == mirrors[0] ? '$u "primary-v1"' : '$u']);
-      expect(offline.entries, hasLength(2));
-    });
+        // Offline 30 days later: falls back to disk copy at any age.
+        failAll = true;
+        seen.clear();
+        clock = clock.add(const Duration(days: 30));
+        final offline = await fetchCommunityMarket(
+          CommunityMarketSource.dshMarketPro,
+          get: fetcher,
+          cache: cache,
+          now: () => clock,
+        );
+        expect(seen, [for (final u in mirrors) u == mirrors[0] ? '$u "primary-v1"' : '$u']);
+        expect(offline.entries, hasLength(2));
+      },
+    );
 
     test('gracefully degrades when file cache root throws', () async {
       final brokenCache = FileCommunityMarketCache(rootDir: () async => throw StateError('no plugin'));
@@ -222,10 +241,12 @@ void main() {
       final now = DateTime.utc(2026, 6, 1, 12);
 
       // Case 1: corrupt body within freshness window — must drop stale ETag and fetch fresh 200.
-      await cache.write(
-        CommunityMarketSourceId.dshfind,
-        (text: '{truncated', etag: '"v1"', mirrorUrl: url.toString(), at: now),
-      );
+      await cache.write(CommunityMarketSourceId.dshfind, (
+        text: '{truncated',
+        etag: '"v1"',
+        mirrorUrl: url.toString(),
+        at: now,
+      ));
       final freshTags = <String?>[];
       final healedFresh = await fetchCommunityMarket(
         CommunityMarketSource.dshfind,
@@ -243,10 +264,12 @@ void main() {
 
       // Case 2: corrupt body on explicit refresh where server answers 304 to the stale ETag —
       // must immediately refetch without ETag and overwrite the corrupt copy on disk.
-      await cache.write(
-        CommunityMarketSourceId.dshfind,
-        (text: '{corrupt-after-304', etag: '"v2"', mirrorUrl: url.toString(), at: now),
-      );
+      await cache.write(CommunityMarketSourceId.dshfind, (
+        text: '{corrupt-after-304',
+        etag: '"v2"',
+        mirrorUrl: url.toString(),
+        at: now,
+      ));
       final refreshTags = <String?>[];
       final healed304 = await fetchCommunityMarket(
         CommunityMarketSource.dshfind,
@@ -274,15 +297,12 @@ void main() {
 
       await Future.wait([
         for (var i = 0; i < 12; i++)
-          cache.write(
-            CommunityMarketSourceId.dshMarketPro,
-            (
-              text: '{"seq":$i,"pad":"${'x' * (1024 + i * 37)}"}',
-              etag: '"etag-$i"',
-              mirrorUrl: 'https://mirror-$i.example/index.json',
-              at: baseTime.add(Duration(seconds: i)),
-            ),
-          ),
+          cache.write(CommunityMarketSourceId.dshMarketPro, (
+            text: '{"seq":$i,"pad":"${'x' * (1024 + i * 37)}"}',
+            etag: '"etag-$i"',
+            mirrorUrl: 'https://mirror-$i.example/index.json',
+            at: baseTime.add(Duration(seconds: i)),
+          )),
       ]);
 
       final finalCopy = await cache.read(CommunityMarketSourceId.dshMarketPro);
@@ -304,13 +324,7 @@ void main() {
       expect(isNoisyMarketLabel('git'), isTrue);
       expect(isNoisyMarketLabel('mcp'), isFalse);
 
-      final tags = marketTagsFor(
-        catalog,
-        catalog.entries,
-        filterNoise: true,
-        sortByFrequency: true,
-        limit: 16,
-      );
+      final tags = marketTagsFor(catalog, catalog.entries, filterNoise: true, sortByFrequency: true, limit: 16);
       expect(tags, hasLength(16));
       final ids = tags.map((t) => t.id).toList();
       expect(ids, isNot(contains('npm')));
@@ -352,14 +366,10 @@ void main() {
         '@acme/dsh-native-helper',
       ]);
       // Multi-tag AND filtering
-      expect(
-        filterOfficialMarket(official, const MarketFilter(tags: {'image', 'video'})).map((e) => e.name),
-        ['@dsh-go/media'],
-      );
-      expect(
-        filterOfficialMarket(official, const MarketFilter(tags: {'image', 'dev'})),
-        isEmpty,
-      );
+      expect(filterOfficialMarket(official, const MarketFilter(tags: {'image', 'video'})).map((e) => e.name), [
+        '@dsh-go/media',
+      ]);
+      expect(filterOfficialMarket(official, const MarketFilter(tags: {'image', 'dev'})), isEmpty);
     });
 
     test('MarketCatalog.merged preserves official-only categories and labels', () {
@@ -470,7 +480,10 @@ void main() {
       await tester.tap(find.text('社区目录'));
       await tester.pumpAndSettle();
       expect(find.text('7 个插件 · 来自 DSH Market Pro'), findsOneWidget);
-      expect(find.descendant(of: find.widgetWithText(MarketCard, 'MCP 桥接'), matching: find.text('Git')), findsOneWidget);
+      expect(
+        find.descendant(of: find.widgetWithText(MarketCard, 'MCP 桥接'), matching: find.text('Git')),
+        findsOneWidget,
+      );
 
       await tester.tap(find.widgetWithText(MarketCard, 'MCP 桥接'));
       await tester.pumpAndSettle();
@@ -483,40 +496,6 @@ void main() {
       final sheetScroll = find.descendant(of: proSheet, matching: find.byType(Scrollable)).first;
       await tester.scrollUntilVisible(find.text('此插件来自 Git 仓库，安装时需要连接 GitHub。'), 200, scrollable: sheetScroll);
       expect(find.descendant(of: proSheet, matching: find.text('此插件来自 Git 仓库，安装时需要连接 GitHub。')), findsOneWidget);
-    });
-
-    testWidgets('CommunityPage resolves picks from both official and community catalogs with dynamic attribution', (
-      tester,
-    ) async {
-      usePhoneView(tester);
-      await tester.pumpWidget(
-        testApp(
-          const CommunityPage(),
-          overrides: [
-            ...pluginOverrides(
-              fakeHost(client),
-              index: _proSampleIndex(),
-              official: () async => officialFixtureMarket(),
-            ),
-            communityHttpProvider.overrideWithValue(ScriptedHttp({})),
-            communitySourcesProvider.overrideWithValue(const []),
-            communityBundleProvider.overrideWithValue(
-              () async => jsonEncode({
-                'schema': 1,
-                'revision': 1,
-                'plugins': [
-                  {'name': '@dsh-go/media', 'note': '官方媒体插件'},
-                  {'name': 'pro-mcp-bridge', 'note': '社区 MCP 桥接'},
-                ],
-              }),
-            ),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('官方媒体插件'), findsOneWidget);
-      expect(find.text('社区 MCP 桥接'), findsOneWidget);
-      expect(find.text('插件信息来自 DSH Market Pro'), findsOneWidget);
     });
 
     testWidgets('PluginsScreen refresh only awaits active view and never blocks on slow inactive source', (

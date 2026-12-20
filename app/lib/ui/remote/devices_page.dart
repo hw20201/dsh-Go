@@ -23,7 +23,7 @@ import '../common/expand_reveal.dart';
 import '../common/fade_in.dart';
 import '../common/list_page_row.dart';
 import '../common/status_chip.dart';
-import '../forum/forum_widgets.dart' show forumAgo;
+import '../common/relative_ago.dart' show agoText;
 import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -202,7 +202,7 @@ class _DeviceRow extends StatelessWidget {
       else if (device.live)
         l10n.devicesOnline
       else if (login != null)
-        l10n.devicesLastSignIn(forumAgo(DateTime.fromMillisecondsSinceEpoch(login))),
+        l10n.devicesLastSignIn(agoText(DateTime.fromMillisecondsSinceEpoch(login))),
       ?_platform(device),
       if (device.model != null) ?_browserName(device),
     ];

@@ -32,7 +32,6 @@ import '../companion/social/social_invite_host.dart';
 import '../engine/engine_screen.dart';
 import '../engine/reset_outcome.dart';
 import '../features/all_features_page.dart';
-import '../forum/forum_link_host.dart';
 import '../notify/background_net_host.dart';
 import '../notify/background_pause_host.dart';
 import '../notify/chat_alert_host.dart';
@@ -331,7 +330,6 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     // Share sheet, launcher shortcuts, the tile: into the chat (draws nothing).
     SystemEntryHost(onReveal: _revealChat),
     // Forum links (sign-in return, topics): registers them with the router.
-    const ForumLinkHost(),
     // DS Bot: keeps its feed and notifications alive with the shell.
     const BotAlertsHost(),
   ];
