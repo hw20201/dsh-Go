@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dsh_app/companion/companion_pack.dart';
 import 'package:dsh_app/pets/pet_library.dart';
 import 'package:dsh_app/pets/pet_pack.dart';
 import 'package:dsh_app/share_hosted/hosted_config.dart';
@@ -14,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support.dart';
 
 class _LocalPackages extends LocalWorkshopPackages {
-  _LocalPackages({required super.pets, required super.companion});
+  _LocalPackages({required super.pets});
   final removals = <String>[];
 
   @override
@@ -28,7 +27,6 @@ void main() {
   late Directory temp;
   late Directory petsRoot;
   late PetLibrary pets;
-  late CompanionPackStore companion;
   late FakeWorkshopHttp http;
   late WorkshopClient client;
   late _LocalPackages packages;
@@ -36,15 +34,18 @@ void main() {
 
   void useLibrary(PetLibrary library) {
     pets = library;
-    packages = _LocalPackages(pets: pets, companion: companion);
-    repository = WorkshopRepository(client: client, packages: packages,
-      downloadDirectory: Directory('${temp.path}/downloads'), appVersion: '1.0.0');
+    packages = _LocalPackages(pets: pets);
+    repository = WorkshopRepository(
+      client: client,
+      packages: packages,
+      downloadDirectory: Directory('${temp.path}/downloads'),
+      appVersion: '1.0.0',
+    );
   }
 
   setUp(() {
     temp = Directory.systemTemp.createTempSync('workshop-installed');
     petsRoot = Directory('${temp.path}/pets');
-    companion = CompanionPackStore(Directory('${temp.path}/companion'));
     http = FakeWorkshopHttp((_, _, _, _) => throw StateError('unexpected network'));
     client = WorkshopClient(origin: workshopTestOrigin, cacheFile: File('${temp.path}/catalog.json'), http: http);
     useLibrary(PetLibrary(() async => petsRoot));
@@ -66,8 +67,17 @@ void main() {
   );
 
   Future<void> installPet(String id, {bool tracked = true, String version = '1.0.0', Uri? origin}) async {
-    final zip = workshopZip(temp, {'pack.json': utf8.encode(jsonEncode(workshopPet(id: id))), 'idle.png': workshopPng()});
-    expect((await pets.install(zip, workshop: tracked ? receipt(id, version: version, origin: origin) : null)).id, 'user-$id');
+    final zip = workshopZip(temp, {
+      'pack.json': utf8.encode(jsonEncode(workshopPet(id: id))),
+      'idle.png': workshopPng(),
+    });
+    expect(
+      (await pets.install(
+        zip,
+        workshop: tracked ? receipt(id, version: version, origin: origin) : null,
+      )).id,
+      'user-$id',
+    );
   }
 
   Future<void> seed() async {
@@ -77,10 +87,14 @@ void main() {
     manifest('manual').writeAsStringSync('{}');
   }
 
-  WorkshopCatalog catalog() => WorkshopCatalog.fromJson(workshopCatalogJson(entries: [
-    workshopEntryJson(metadata: workshopMeta(id: 'cat')),
-    workshopEntryJson(metadata: workshopMeta(id: 'dog')),
-  ]));
+  WorkshopCatalog catalog() => WorkshopCatalog.fromJson(
+    workshopCatalogJson(
+      entries: [
+        workshopEntryJson(metadata: workshopMeta(id: 'cat')),
+        workshopEntryJson(metadata: workshopMeta(id: 'dog')),
+      ],
+    ),
+  );
 
   Future<({WorkshopLocalEntry cat, WorkshopInstalled dog})> checkQueries(String issue, {required bool trusted}) async {
     final local = await pets.workshopReceipts();
@@ -175,14 +189,19 @@ void main() {
     await seed();
     var failRead = true;
     var failures = 0;
-    useLibrary(PetLibrary.withWorkshopReceiptReader(() async => petsRoot, readReceipt: (directory) {
-      final id = directory.uri.pathSegments.lastWhere((part) => part.isNotEmpty);
-      if (id == 'user-cat' && failRead) {
-        failures++;
-        throw const FileSystemException('injected receipt read failure', '', OSError('IO error', 5));
-      }
-      return WorkshopReceipt.read(directory);
-    }));
+    useLibrary(
+      PetLibrary.withWorkshopReceiptReader(
+        () async => petsRoot,
+        readReceipt: (directory) {
+          final id = directory.uri.pathSegments.lastWhere((part) => part.isNotEmpty);
+          if (id == 'user-cat' && failRead) {
+            failures++;
+            throw const FileSystemException('injected receipt read failure', '', OSError('IO error', 5));
+          }
+          return WorkshopReceipt.read(directory);
+        },
+      ),
+    );
     final rows = await checkQueries('workshop_storage', trusted: false);
     expect(failures, 4, reason: 'the direct read and all three repository views attempt this entry');
     await checkUntrustedRemoval(rows.cat, rows.dog);
@@ -194,34 +213,41 @@ void main() {
   });
 
   for (final missing in [false, true]) {
-    test('a ${missing ? 'missing' : 'malformed'} pack keeps its receipt, withdrawal status and uninstall target', () async {
-      await seed();
-      if (missing) {
-        manifest('cat').deleteSync();
-      } else {
-        manifest('cat').writeAsStringSync('{}');
-      }
-      final issue = missing ? 'workshop_storage' : 'workshop_pet_bad_pack';
-      final rows = await checkQueries(issue, trusted: true);
-      expect(workshopPackageValidationCodes.contains(rows.cat.issue), !missing);
-      final withdrawn = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [
-        workshopEntryJson(metadata: workshopMeta(id: 'dog')),
-      ], withdrawn: [
-        {'kind': 'pet', 'id': 'cat', 'version': '1.0.0', 'reason': 'withdrawn', 'at': workshopTestDate},
-      ]));
-      final state = (await repository.installedStates(withdrawn)).singleWhere((row) => row.installed.localId == 'user-cat');
-      expect(state.installed.issue, issue);
-      expect(state.installedWithdrawn, isTrue);
-      expect(state.unavailable, 'workshop_version_withdrawn');
-      expect(state.entry, isNull);
-      expect((state.installed as WorkshopInstalled).receipt.same(receipt('cat')), isTrue);
-      await repository.uninstall(rows.cat);
-      expect(packages.removals, ['user-cat']);
-      expect(folder('cat').existsSync(), isFalse);
-      expect((await repository.installed()).single.localId, 'user-dog');
-      expect(folder('manual').existsSync(), isTrue);
-      expect(http.requests, isEmpty);
-    });
+    test(
+      'a ${missing ? 'missing' : 'malformed'} pack keeps its receipt, withdrawal status and uninstall target',
+      () async {
+        await seed();
+        if (missing) {
+          manifest('cat').deleteSync();
+        } else {
+          manifest('cat').writeAsStringSync('{}');
+        }
+        final issue = missing ? 'workshop_storage' : 'workshop_pet_bad_pack';
+        final rows = await checkQueries(issue, trusted: true);
+        expect(workshopPackageValidationCodes.contains(rows.cat.issue), !missing);
+        final withdrawn = WorkshopCatalog.fromJson(
+          workshopCatalogJson(
+            entries: [workshopEntryJson(metadata: workshopMeta(id: 'dog'))],
+            withdrawn: [
+              {'kind': 'pet', 'id': 'cat', 'version': '1.0.0', 'reason': 'withdrawn', 'at': workshopTestDate},
+            ],
+          ),
+        );
+        final state = (await repository.installedStates(withdrawn))
+            .singleWhere((row) => row.installed.localId == 'user-cat');
+        expect(state.installed.issue, issue);
+        expect(state.installedWithdrawn, isTrue);
+        expect(state.unavailable, 'workshop_version_withdrawn');
+        expect(state.entry, isNull);
+        expect((state.installed as WorkshopInstalled).receipt.same(receipt('cat')), isTrue);
+        await repository.uninstall(rows.cat);
+        expect(packages.removals, ['user-cat']);
+        expect(folder('cat').existsSync(), isFalse);
+        expect((await repository.installed()).single.localId, 'user-dog');
+        expect(folder('manual').existsSync(), isTrue);
+        expect(http.requests, isEmpty);
+      },
+    );
   }
 
   test('installed official packs can update across the domain migration', () async {
@@ -233,10 +259,18 @@ void main() {
 
     await installPet('cat', origin: legacy);
     await installPet('dog');
-    final newer = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [
-      workshopEntryJson(metadata: workshopMeta(id: 'cat', version: '1.1.0')),
-      workshopEntryJson(metadata: workshopMeta(id: 'dog', version: '1.1.0')),
-    ]));
+    final newer = WorkshopCatalog.fromJson(
+      workshopCatalogJson(
+        entries: [
+          workshopEntryJson(
+            metadata: workshopMeta(id: 'cat', version: '1.1.0'),
+          ),
+          workshopEntryJson(
+            metadata: workshopMeta(id: 'dog', version: '1.1.0'),
+          ),
+        ],
+      ),
+    );
 
     final browse = await repository.states(newer);
     expect(browse.singleWhere((row) => row.entry.metadata.id == 'cat').updateAvailable, isTrue);

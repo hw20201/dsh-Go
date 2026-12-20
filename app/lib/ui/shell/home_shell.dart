@@ -28,14 +28,12 @@ import '../common/fluid_bits.dart' show FluidFadeIn;
 import '../chat/agent_chat_screen.dart';
 import '../chat/chat_screen.dart';
 import '../chat/composer_toast.dart' show composerToastGap;
-import '../companion/social/social_invite_host.dart';
 import '../engine/engine_screen.dart';
 import '../engine/reset_outcome.dart';
 import '../features/all_features_page.dart';
 import '../notify/background_net_host.dart';
 import '../notify/background_pause_host.dart';
 import '../notify/chat_alert_host.dart';
-import '../notify/voice_model_host.dart';
 import '../plugins/plugins_screen.dart';
 import '../pets/pet_settings_page.dart';
 import '../phone/phone_stop_watcher.dart';
@@ -317,13 +315,11 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     // Daily update check + install resume (draws nothing).
     const UpdateLaunchCheck(),
     // The voice model chosen during setup: download, resume, ready / failed notices (draws nothing).
-    const VoiceModelHost(),
     // 公测版: once in a while, an invitation to star the project (draws nothing).
     StarPromptHost(drawer: _drawer, quickPanel: _quickPanel),
     // App links / shared files: routes them to their feature (draws nothing).
     const LinkHost(),
     // Pairing links for the companion's neighbors: asks before pairing (draws nothing).
-    const SocialInviteHost(),
     // Share codes (分享码): registers its links and files with the router.
     const ShareCodeHost(),
     // Character cards opened with the app: into 酒馆.

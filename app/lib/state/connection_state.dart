@@ -296,6 +296,7 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
         unawaited(dshStartSub?.cancel());
         unawaited(link.close());
       });
+      return link;
     case HostKind.direct:
       // Reconnect only for changes that matter to the session (not a rename
       // or a new Basic Auth user).

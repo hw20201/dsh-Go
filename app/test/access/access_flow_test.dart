@@ -46,8 +46,7 @@ Future<ProviderContainer> _pump(
   return ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
 }
 
-String _primaryLabel(WidgetTester tester) =>
-    (tester.widget<FilledButton>(find.byKey(_primary)).child! as Text).data!;
+String _primaryLabel(WidgetTester tester) => (tester.widget<FilledButton>(find.byKey(_primary)).child! as Text).data!;
 
 Future<void> _tapPrimary(WidgetTester tester) async {
   await tester.ensureVisible(find.byKey(_primary));
@@ -78,7 +77,6 @@ void main() {
       await _tapText(tester, '跳过');
       expect(done, 1);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.containsKey(onboardingWantsVoiceKey), isFalse);
       expect(prefs.containsKey(AccessSetupController.prefsKey), isFalse);
     });
 
@@ -202,7 +200,10 @@ void main() {
         ('允许自启动', '去设置'),
       ]) {
         expect(
-          find.descendant(of: find.ancestor(of: find.text(title), matching: find.byType(InkWell)), matching: find.text(state)),
+          find.descendant(
+            of: find.ancestor(of: find.text(title), matching: find.byType(InkWell)),
+            matching: find.text(state),
+          ),
           findsOneWidget,
           reason: title,
         );
@@ -213,7 +214,6 @@ void main() {
       await _frames(tester);
       expect(done, 1);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool(onboardingWantsVoiceKey), isTrue);
       expect(prefs.containsKey(AccessSetupController.prefsKey), isFalse);
       expect(prefs.getStringList(AccessVisitedController.prefsKey), ['vendorBackground']);
     });

@@ -14,7 +14,6 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/phone_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
-import 'package:dsh_app/state/voice_settings.dart';
 import 'package:dsh_app/usage/usage_stats.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -238,13 +237,6 @@ class _Phone extends PhoneChannel {
   Future<PhoneStatus> status() async => const PhoneStatus.notReady();
 }
 
-class _Voice extends VoiceSettingsController {
-  @override
-  VoiceMode build() => VoiceMode.auto;
-  @override
-  Future<VoiceMode> ready() async => VoiceMode.auto;
-}
-
 class _Usage extends UsageStatsController {
   final counted = <UsageCount>[];
   @override
@@ -296,7 +288,6 @@ class _Harness {
         runtimeBridgeProvider.overrideWithValue(_Bridge()),
         diagnosticsChannelProvider.overrideWithValue(_Diagnostics()),
         phoneChannelProvider.overrideWithValue(_Phone()),
-        voiceSettingsProvider.overrideWith(_Voice.new),
         usageStatsProvider.overrideWith(_Usage.new),
       ],
     );

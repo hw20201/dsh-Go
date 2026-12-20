@@ -7,8 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../desktop/clipboard_attachments.dart';
-import '../../desktop/platform.dart';
 import '../../desktop/ui/file_drop_overlay.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
@@ -16,7 +14,6 @@ import '../../notify/chat_alerts.dart' show AlertKind, approvalText, questionTex
 import '../../plugins/native/native_model.dart';
 import '../../plugins/native/native_state.dart';
 import '../../plugins/native/native_surface.dart';
-import '../../speech/read_aloud.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/agent_settings_state.dart' show agentChatControlsProvider, agentChatDefaultsProvider;
 import '../../state/engine_settings_state.dart' show FieldRef, engineSettingsProvider;
@@ -35,7 +32,6 @@ import '../../state/plugins_state.dart';
 import '../../state/run_activity.dart';
 import '../../state/session_search.dart' show folderLabel;
 import '../../state/settings_state.dart';
-import '../../state/voice_state.dart';
 import '../../ui_config/ui_config_model.dart';
 import '../../ui_config/ui_config_state.dart';
 import '../agents/header_agents.dart' show HeaderBack;
@@ -85,8 +81,6 @@ import 'reply_feel.dart';
 import 'run_info.dart' show narrationOf, toolVerb;
 import 'slash_palette.dart';
 import 'tool_view.dart';
-import 'voice/chat_voice.dart';
-import 'voice/voice_controller.dart';
 import 'widgets/activity_strip.dart';
 import 'widgets/attachments.dart';
 import 'widgets/notice_row.dart' show ErrorBanner;
@@ -194,8 +188,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
   final _texture = StreamTexture();
 
   /// Dictation into [_input], as DSH's composer has it.
-  late final VoiceInputController _voice;
-  late final VoiceInputActiveController _voiceFlag;
 
   /// Pictures picked in the ＋ panel, not sent yet.
   List<DraftAttachment> _drafts = const [];
@@ -224,9 +216,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
     _toasts = ref.read(agentChatProvider.notifier).toasts.listen((text) {
       if (mounted) showBriefNotice(context, text);
     });
-    _voice = chatVoiceInput(ref, _input, () => mounted);
-    _voiceFlag = ref.read(voiceInputActiveProvider.notifier);
-    _voice.addListener(_reportVoice);
     _draftStore = ref.read(draftStoreProvider.notifier);
     final view = ref.read(agentChatProvider);
     _draftKey = _keyOf(view.backendId, view.conversationKey);
@@ -300,11 +289,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
     _draftScope = Object();
     unawaited(_toasts?.cancel());
     _mentions.dispose();
-    _voice.removeListener(_reportVoice);
-    _voice.dispose();
-    // The page is gone, and its dictation with it.
-    final flag = _voiceFlag;
-    scheduleMicrotask(() => flag.set(false));
     _input.dispose();
     _focus.dispose();
     _edges.dispose();
@@ -322,8 +306,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
       _dismissPalette();
     }
   }
-
-  void _reportVoice() => _voiceFlag.set(_voice.active);
 
   void _onInput() {
     if (_dismissedSlash != null && _dismissedSlash != _input.text) _dismissedSlash = null;
@@ -387,10 +369,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
     if (key == _draftKey) return;
     _draftScope = Object();
     _mentions.dismiss();
-    // Nothing of the last conversation is read aloud any more.
-    ref.read(readAloudProvider.notifier).stop();
     _saveDraft();
-    if (_voice.active) unawaited(_voice.cancel());
     _draftKey = key;
     _spoken = null;
     setState(() {
@@ -494,8 +473,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
     setState(() => _drafts = const []);
     _saveDraft();
     ref.read(composerQuoteProvider.notifier).clear(quoteKey);
-    // A new message: the reply being read aloud is old news.
-    ref.read(readAloudProvider.notifier).stop();
     _openingNew = view.conversationKey == null;
     final bool ok;
     try {
@@ -562,26 +539,16 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
     if (view.queuesWhileRunning) SendMode.queue,
   };
 
-  /// 「接着说」: what is said goes into the draft at the caret; null without dictation.
-  VoidCallback? get _dictateMore => !_voice.available || _voice.active
-      ? null
-      : () {
-          _dismissSendToolbar();
-          Feel.tick();
-          _focus.unfocus();
-          unawaited(_voice.start());
-        };
-
   /// Long-press on send: how this message should land while a turn runs, else 接着说.
   Future<void> _sendOptions() async {
     final view = ref.read(agentChatProvider);
-    if (!view.running) return (_dictateMore ?? _send)();
+    if (!view.running) return _send();
     final intent = _intent();
     if (AppMotion.dynamicToolbar(context)) {
       setState(() => _sendToolbar = intent);
       return;
     }
-    final mode = await showSendModeSheet(context, modes: _sendModes(view), onDictate: _dictateMore);
+    final mode = await showSendModeSheet(context, modes: _sendModes(view));
     if (mode != null && _matches(intent)) await _send(mode);
   }
 
@@ -606,7 +573,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
   }
 
   void _setDraftEditor(bool open) {
-    if (open && _voice.active) return;
     setState(() {
       _sendToolbar = null;
       _fullscreenDraft = open;
@@ -689,21 +655,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
     _addDrafts([picture]);
   }
 
-  Future<bool> _pasteDesktop() async {
-    final key = _draftKey;
-    final picked = await readDesktopClipboardAttachments(
-      ref.read(desktopClipboardProvider),
-      limit: maxAttachments - _drafts.length,
-      heldBytes: totalAttachmentBytes(_drafts),
-    );
-    if (picked == null) return false;
-    if (!mounted || key != _draftKey) return true;
-    if (picked.attachments.isNotEmpty) Feel.tick();
-    _addDrafts(picked.attachments, problem: picked.problem);
-    return true;
-  }
-
-  Future<void> _dropFiles(List<String> paths) async {
+   Future<void> _dropFiles(List<String> paths) async {
     if (paths.isEmpty) return;
     final key = _draftKey;
     final picked = await readAttachmentFilePaths(
@@ -1309,17 +1261,14 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                   decoratePanel: false,
                   deferEscapeToFocus: _focus,
                   onDismiss: _dismissSendToolbar,
-                  panel: SendModeToolbar(onPick: _pickSendToolbarMode, modes: _sendModes(view), onDictate: _dictateMore),
+                  panel: SendModeToolbar(onPick: _pickSendToolbarMode, modes: _sendModes(view)),
                   bar: Composer(
                     key: ValueKey(_draftKey),
-                    fullscreen: _fullscreenDraft,
-                    onFullscreenChanged: _setDraftEditor,
                     controller: _input,
                     focusNode: _focus,
                     groupId: _composerGroup,
                     hardwareEnterSends: ref.watch(settingsProvider.select((s) => s.hardwareEnterSends)),
                     // The send sound plays from _send, once the message has gone.
-                    sendSound: false,
                     connected: connected,
                     running: view.running,
                     stopping: view.stopping,
@@ -1341,24 +1290,14 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                         : question != null
                         ? l10n.commonWaitingAnswer
                         : null,
-                    runningHint: switch (_busyMode(view)) {
-                      SendMode.steer => null,
-                      SendMode.interrupt => l10n.agentRunningHintInterrupt,
-                      _ when view.queuesWhileRunning => l10n.agentRunningHintQueue,
-                      _ => isDesktop ? l10n.desktopAgentRunningHintBusy : l10n.agentRunningHintBusy,
-                    },
                     placeholder: l10n.agentBackendPlaceholder(label),
                     // The page's context: Scaffold drops the keyboard inset below.
                     maxLines: Composer.linesFor(context),
                     onSend: () => unawaited(_send()),
                     onSendOptions: _sendOptions,
                     onStop: () => unawaited(controller.stop()),
-                    voice: _voice,
                     onKeyEvent: _composerKey,
                     onContentInserted: connected ? _pasteContent : null,
-                    onDesktopPaste: isDesktop && connected ? _pasteDesktop : null,
-                    hasDesktopClipboardAttachment:
-                        isDesktop && connected ? () => ref.read(desktopClipboardProvider).hasAttachment() : null,
                     hasAttachments: _drafts.isNotEmpty,
                     leading: TextFieldTapRegion(
                       groupId: _composerGroup,

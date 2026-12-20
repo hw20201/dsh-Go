@@ -15,7 +15,6 @@ import '../../../desktop/platform.dart';
 import '../../../desktop/ui/right_click.dart';
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
-import '../../speech/speech_ui.dart';
 import '../../theme/theme.dart';
 import '../secret_mask.dart';
 import 'message_menu.dart';
@@ -169,15 +168,6 @@ class _MessageSelectionState extends State<MessageSelection> with AutomaticKeepA
       // Keep the full menu visible when edit takes a slot on a narrow screen.
       if (onEdit != null) ?more,
       ?item(ContextMenuButtonType.share),
-      if (some && !isDesktop)
-        ContextMenuButtonItem(
-          label: MessageAction.readAloud.label,
-          onPressed: () {
-            region.hideToolbar();
-            // Its own id: another passage starts over, the same one stops.
-            readAloudReply(this.context, 'selection:$selected', speakableSelection(selected, widget.text));
-          },
-        ),
       if (onEdit == null) ?more,
       if (some) ...?widget.extraActions?.call(selected, region.clearSelection),
       ?item(ContextMenuButtonType.selectAll),

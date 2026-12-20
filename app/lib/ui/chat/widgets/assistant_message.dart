@@ -11,10 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../desktop/platform.dart';
 import '../../../l10n/l10n.dart';
 import '../../../performance/refresh_rate.dart';
-import '../../../speech/read_aloud.dart';
 import '../../../state/chat_state.dart';
 import '../../../ui_config/ui_config.dart' show UiHideItem, uiHiddenProvider;
-import '../../speech/speech_ui.dart';
 import '../../common/expand_reveal.dart';
 import '../../common/typing_indicator.dart';
 import '../../theme/app_icons.dart';
@@ -280,8 +278,6 @@ class _AssistantMessageState extends State<AssistantMessage> {
                     onBranch: widget.onBranch,
                     branching: widget.branching,
                     onShare: () => shareReply(context, widget.item),
-                    onReadAloud: isDesktop ? null : () => readAloudReply(context, widget.item.key, dshUiPlainText(text)),
-                    reading: ref.watch(readAloudProvider.select((s) => s.phaseOf(widget.item.key))),
                     onRegenerate: widget.onRegenerate,
                     regenerating: widget.regenerating,
                     onMore: () => _menu(text),
@@ -417,7 +413,8 @@ class _AssistantMessageState extends State<AssistantMessage> {
       case MessageAction.share:
         await shareReply(context, widget.item);
       case MessageAction.readAloud:
-        readAloudReply(context, widget.item.key, text);
+        // Voice is not part of this build.
+        break;
       case MessageAction.secondLook:
         widget.onSecondLook?.call();
       case MessageAction.regenerate:

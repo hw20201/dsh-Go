@@ -174,12 +174,6 @@ class SeatWebLink extends ConsumerWidget {
       isAvailable: true,
     );
     if (seat.placement == SeatPlacement.page || seat.placement == SeatPlacement.overlay) {
-      final target = seatWebTarget(
-        o,
-        sessionId: seat.sessionId,
-        bundle: bundle,
-        labels: seatIslandLabels([item], ref.watch(bridgeInventoryProvider.select((s) => s.value))),
-      );
       // Like the pages' empty states: centred, a little high.
       return Align(
         alignment: const Alignment(0, -0.5),
@@ -201,9 +195,7 @@ class SeatWebLink extends ConsumerWidget {
       icon: config ? AppIcons.configure : AppIcons.plugin,
       title: config ? seatConfigTitle(o, bundle: bundle) : name,
       chevron: true,
-      onTap: entry.open != null
-          ? () => entry.open!(context)
-          : () => unawaited(openPluginWebPanel(context, ref, webPanel)),
+      onTap: () => entry.open(context),
     );
   }
 }

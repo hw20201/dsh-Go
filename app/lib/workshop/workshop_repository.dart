@@ -6,7 +6,6 @@ import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 
-import '../companion/companion_pack.dart';
 import '../pets/pet_library.dart';
 import '../pets/pet_pack_validator.dart' show PetArchive, PetValidationException;
 import '../state/market_stats.dart' show marketClientTelemetryHeader;
@@ -77,9 +76,8 @@ abstract interface class WorkshopPackages {
 }
 
 class LocalWorkshopPackages implements WorkshopPackages {
-  const LocalWorkshopPackages({required this.pets, required this.companion, this.themes});
+  const LocalWorkshopPackages({required this.pets, this.themes});
   final PetLibrary pets;
-  final CompanionPackStore companion;
   final ThemeLibrary? themes;
 
   @override
@@ -102,39 +100,10 @@ class LocalWorkshopPackages implements WorkshopPackages {
         }
       }
     }
-    // Listing isolates expected failures from this slot, including recovery.
-    // Errors not converted by the store still escape this boundary.
-    try {
-      final character = await companion.workshopReceipt();
-      if (character != null) {
-        if (character.kind != 'companion') {
-          workshopInvalid('workshop_install_record');
-        }
-        result.add(WorkshopInstalled(localId: 'companion', receipt: character));
-      }
-      // The others on her shelf are installed too, each under her own key.
-      for (final entry in await companion.roster()) {
-        if (!entry.active && entry.workshop?.kind == 'companion') {
-          result.add(WorkshopInstalled(localId: '$_shelvedCompanion${entry.key}', receipt: entry.workshop!));
-        }
-      }
-    } on WorkshopException catch (error) {
-      result.add(WorkshopInstallationIssue(localId: 'companion', issue: workshopLocalError(error).code));
-    } on FileSystemException catch (error) {
-      result.add(WorkshopInstallationIssue(localId: 'companion', issue: workshopLocalError(error).code));
-    } on CompanionPackException catch (error) {
-      result.add(WorkshopInstallationIssue(localId: 'companion', issue: workshopLocalError(error).code));
-    }
     return result;
   }
   @override
-  Future<int> copyOverhead(String kind) async {
-    if (kind != 'companion') return 0;
-    final bytes = await companion.runtimeBytes();
-    // Workshop characters bring no runtime; a bundled pack can supply the first one.
-    if (bytes == 0 && !await hasBundledCompanionPack()) workshopInvalid('workshop_runtime_missing');
-    return bytes;
-  }
+  Future<int> copyOverhead(String kind) async => 0;
 
   @override
   Future<WorkshopInstalled> install(File archive, WorkshopReceipt receipt, {required bool replaceExisting}) async {
@@ -142,27 +111,6 @@ class LocalWorkshopPackages implements WorkshopPackages {
       case 'pet':
         final result = await pets.install(archive, workshop: receipt, replaceExisting: replaceExisting);
         return WorkshopInstalled(localId: result.id, receipt: receipt);
-      case 'companion':
-        try {
-          await companion.install(archive.path, workshop: receipt, replaceExisting: replaceExisting);
-        } on CompanionPackException catch (error) {
-          // Her first companion on this phone: a pack from the Workshop carries
-          // no runtime, so the one inside the app goes in first, as a file
-          // import does (she then waits on the shelf).
-          if (error.problem != CompanionPackProblem.noRuntime) rethrow;
-          final bundled = await loadBundledCompanionPack();
-          if (bundled == null) rethrow;
-          final stamp = DateTime.now().microsecondsSinceEpoch;
-          final runtime = File('${companion.root.parent.path}/companion-runtime-$stamp.zip');
-          try {
-            await runtime.writeAsBytes(bundled, flush: true);
-            await companion.installBundled(runtime.path);
-          } finally {
-            if (await runtime.exists()) await runtime.delete();
-          }
-          await companion.install(archive.path, workshop: receipt, replaceExisting: replaceExisting);
-        }
-        return WorkshopInstalled(localId: 'companion', receipt: receipt);
       case 'theme':
         final themeLib = themes;
         if (themeLib == null) workshopInvalid('workshop_unsupported_kind');
@@ -175,12 +123,6 @@ class LocalWorkshopPackages implements WorkshopPackages {
   Future<void> remove(WorkshopInstalled installed) async {
     switch (installed.receipt.kind) {
       case 'pet': await pets.remove(installed.localId, expectedWorkshop: installed.receipt);
-      case 'companion' when installed.localId.startsWith(_shelvedCompanion):
-        await companion.removeShelved(
-          installed.localId.substring(_shelvedCompanion.length),
-          expectedWorkshop: installed.receipt,
-        );
-      case 'companion': await companion.remove(expectedWorkshop: installed.receipt);
       case 'theme':
         final themeLib = themes;
         if (themeLib == null) workshopInvalid('workshop_unsupported_kind');
@@ -594,46 +536,6 @@ class WorkshopRepository {
     }
   });
 
-  Future<WorkshopPreparedUpload> prepareCompanion(CompanionPackStore store, File destination, WorkshopPublication publication,
-    {String? name, String? persona, WorkshopPreviewInput? preview}) => _exclusive(() async {
-    if (publication.kind != 'companion') workshopInvalid('workshop_unsupported_kind');
-    if (publication.previewSource != null && preview == null) workshopInvalid('workshop_preview_missing');
-    if (preview?.source != publication.previewSource) workshopInvalid('workshop_bad_metadata');
-    if (preview == null) {
-      final file = await store.exportZip(destination, name: name, persona: persona,
-        author: publication.author, license: publication.license, source: publication.source);
-      return _prepared(file, publication);
-    }
-    final target = await workshopExportTarget(destination);
-    // Preserve exportZip's source-directory boundary before creating either
-    // the intermediate snapshot or the final ZIP. No live model is rewritten.
-    final home = await store.root.exists() ? await store.root.resolveSymbolicLinks()
-        : store.root.absolute.uri.normalizePath().toFilePath();
-    final prefix = home.endsWith(Platform.pathSeparator) ? home : '$home${Platform.pathSeparator}';
-    if (target.path == home || target.path.startsWith(prefix)) {
-      throw const CompanionPackException(CompanionPackProblem.storage);
-    }
-    Directory? owned;
-    try {
-      await target.parent.create(recursive: true);
-      final directory = await target.parent.createTemp('.workshop-preview-');
-      owned = directory;
-      final exported = await store.exportZip(File('${directory.path}/model.zip'), name: name, persona: persona,
-        author: publication.author, license: publication.license, source: publication.source);
-      final bytes = await compute(workshopCompanionPreviewZip, (await exported.readAsBytes(), preview));
-      // Export has already released its queue. This writer only writes its
-      // staging file; nesting store.exportZip here would wait on the same queue.
-      await workshopCommitExport(target, (staging) async {
-        await staging.writeAsBytes(bytes, flush: true);
-      });
-      return await _prepared(target, publication);
-    } finally {
-      final directory = owned;
-      try { if (directory != null && await directory.exists()) await directory.delete(recursive: true); }
-      on FileSystemException { /* Preserve the preparation result; only our private snapshot may remain. */ }
-    }
-  });
-
   Future<WorkshopPreparedUpload> _prepared(File file, WorkshopPublication publication, {bool petIdleDownscale = false}) async {
     final size = await file.length();
     if (size < 1 || size > workshopArchiveBytes) workshopInvalid('workshop_body_too_large');
@@ -718,12 +620,6 @@ WorkshopException workshopLocalError(Object error) {
     if (error.problem != ThemeImportProblem.storage) {
       return WorkshopException('workshop_theme_${_problemName(error.problem.name)}');
     }
-  } else if (error is CompanionPackException) {
-    errno = error.osErrorCode;
-    if (error.detail == 'companion_readers_busy') return const WorkshopException('workshop_readers_busy');
-    if (error.problem == CompanionPackProblem.noRuntime) return const WorkshopException('workshop_runtime_missing');
-    if (error.detail != null && RegExp(r'^companion_[a-z_]+$').hasMatch(error.detail!)) return WorkshopException('workshop_${error.detail}');
-    if (error.problem != CompanionPackProblem.storage) return WorkshopException('workshop_companion_${_problemName(error.problem.name)}');
   } else if (error is FileSystemException) {
     errno = error.osError?.errorCode;
   } else { return workshopTransportError(error); }
@@ -811,4 +707,3 @@ class _WorkshopDownloadHttp implements UpdateHttp {
 }
 
 /// The local id of a companion waiting on the shelf: this, then her key.
-const _shelvedCompanion = 'companion@';

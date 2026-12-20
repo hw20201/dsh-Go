@@ -26,7 +26,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../companion/companion_state.dart' show companionSessionFilterProvider, companionSessionsProvider;
 import '../../l10n/l10n.dart';
 import '../../links/app_links.dart';
 import '../../links/launcher_entries.dart';
@@ -39,8 +38,6 @@ import '../../state/hosts_state.dart';
 import '../../state/phone_skill_draft_target.dart';
 import '../../state/sessions_state.dart';
 import '../common/discard_guard.dart';
-import '../companion/companion_page.dart';
-import '../companion/companion_tasks_page.dart';
 
 /// Draws nothing. Put it once in the home shell's stack, next to [LinkHost].
 class SystemEntryHost extends ConsumerStatefulWidget {
@@ -134,12 +131,6 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
         (selection == null ||
             (generation == _entryGeneration &&
                 ref.read(currentSessionProvider.notifier).selectionRevision == selection));
-    if (entry is OpenChatEntry) {
-      // A cold start may still be reading her saved sessions.
-      await ref.read(companionSessionsProvider.notifier).ready;
-      if (!current()) return;
-      entry = entry.forCompanion(ref.read(companionSessionFilterProvider), active: ref.read(activeHostProvider));
-    }
     switch (entry) {
       case NewChatEntry(:final voice, :final text):
         // The microphone opens only for an app on screen; the shortcut's
@@ -188,20 +179,11 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
         if (draftId != null || ref.exists(phoneSkillDraftTargetProvider)) {
           ref.read(phoneSkillDraftTargetProvider.notifier).open(sessionId, draftId);
         }
-      case OpenCompanionTaskEntry(:final taskId, :final taskRev):
-        await _untilResumed();
-        if (mounted) {
-          await Navigator.of(context, rootNavigator: true).push(
-            MaterialPageRoute<void>(
-              builder: (_) => CompanionTasksPage(taskId: taskId, openedRevision: taskRev),
-            ),
-          );
-        }
       case CompanionAssistantEntry():
-        if (mounted) await openCompanionAssistant(context, ref, entry);
-      case OpenCompanionEntry(:final room):
-        // Never _showChat: closing the room would end her turn, and she is no chat.
-        if (room && mounted) await showCompanionRoom(context, ref);
+      case OpenCompanionEntry():
+      case OpenCompanionTaskEntry():
+        // Companion is not part of this build.
+        break;
     }
   }
 

@@ -5,8 +5,6 @@ import 'package:archive/archive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../companion/companion_float.dart' show companionFloatStoreProvider;
-import '../companion/companion_pack.dart';
 import '../pets/pet_library.dart';
 import '../themes/theme_library.dart';
 import '../themes/theme_pack.dart';
@@ -93,7 +91,7 @@ class WorkshopPublishSource {
   const WorkshopPublishSource({required this.kind, required this.localId,
     this.name, this.titleZh, this.titleEn, this.description, this.tags = const [],
     this.suggestedCategory, this.suggestedTags = const [],
-    this.author, this.license, this.source, this.preview, this.library, this.store, this.themeLibrary});
+    this.author, this.license, this.source, this.preview, this.library, this.themeLibrary});
 
   factory WorkshopPublishSource.fromThemePack(ThemePack pack, {ThemeLibrary? themeLibrary}) {
     final inferred = inferThemeTaxonomy(pack);
@@ -122,12 +120,11 @@ class WorkshopPublishSource {
   String? get previewSource => preview?.source;
 
   /// A picked file, unpacked on its own ([workshopFileStagerProvider]): the
-  /// pet is packed from [library], the companion from [store], or the theme
-  /// from [themeLibrary], instead of the person's own.
+  /// pet is packed from [library] or the theme from [themeLibrary], instead of
+  /// the person's own.
   final PetLibrary? library;
-  final CompanionPackStore? store;
   final ThemeLibrary? themeLibrary;
-  bool get fromFile => library != null || store != null || themeLibrary != null;
+  bool get fromFile => library != null || themeLibrary != null;
 
   List<String> get recommendedTags {
     final out = <String>[];
@@ -141,7 +138,7 @@ class WorkshopPublishSource {
     kind: kind, localId: localId, name: name, titleZh: titleZh, titleEn: titleEn,
     description: description, tags: tags, suggestedCategory: suggestedCategory,
     suggestedTags: suggestedTags, author: author, license: license, source: source, preview: value,
-    library: library, store: store, themeLibrary: themeLibrary);
+    library: library, themeLibrary: themeLibrary);
 
   WorkshopPublicationInput initialInput() {
     final candidate = switch (kind) {
@@ -186,7 +183,6 @@ class WorkshopPublishSources {
 final workshopSourcesLoaderProvider = Provider<Future<WorkshopPublishSources> Function()>((ref) {
   final pets = ref.watch(petLibraryProvider);
   final themes = ref.watch(themeLibraryProvider);
-  final companion = ref.watch(companionFloatStoreProvider);
   return () async {
     final values = <WorkshopPublishSource>[], issues = <String, WorkshopException>{};
     try {
@@ -196,18 +192,6 @@ final workshopSourcesLoaderProvider = Provider<Future<WorkshopPublishSources> Fu
       }
     } on Object catch (error) {
       issues['pet'] = workshopLocalError(error);
-    }
-    try {
-      final store = await companion();
-      if (await store.installed()) {
-        final character = await store.character();
-        values.add(WorkshopPublishSource(kind: 'companion', localId: 'companion',
-          author: character.author, license: character.license, source: character.source));
-      } else {
-        issues['companion'] = const WorkshopException('workshop_companion_unavailable');
-      }
-    } on Object catch (error) {
-      issues['companion'] = workshopLocalError(error);
     }
     try {
       for (final theme in await themes.list()) {
@@ -295,19 +279,9 @@ class WorkshopPreparedDraft {
 typedef WorkshopFileStager = Future<WorkshopPublishSource> Function(File zip);
 
 final workshopFileStagerProvider = Provider<WorkshopFileStager>((ref) {
-  final companion = ref.watch(companionFloatStoreProvider);
   return (zip) async {
     final root = await (await getTemporaryDirectory()).createTemp('workshop-file-');
     try {
-      if (await _hasLive2DModel(zip)) {
-        final store = CompanionPackStore(Directory('${root.path}/companion'));
-        final runtime = Directory('${(await companion()).pack.path}/runtime');
-        if (await runtime.exists()) await _copyTree(runtime, Directory('${store.pack.path}/runtime'));
-        await store.install(zip.path);
-        final character = await store.character();
-        return WorkshopPublishSource(kind: 'companion', localId: 'file', name: character.name,
-          author: character.author, license: character.license, source: character.source, store: store);
-      }
       if (await _hasThemeManifest(zip)) {
         final themeLib = ThemeLibrary(() async => Directory('${root.path}/themes'));
         final installed = await themeLib.install(zip);
@@ -326,17 +300,6 @@ final workshopFileStagerProvider = Provider<WorkshopFileStager>((ref) {
   };
 });
 
-Future<bool> _hasLive2DModel(File zip) async {
-  final input = InputFileStream(zip.path);
-  try {
-    return ZipDecoder().decodeStream(input).files.any((f) => f.name.toLowerCase().endsWith('.model3.json'));
-  } on Object {
-    return false; // Not a zip: the pet import says so in its own words.
-  } finally {
-    await input.close();
-  }
-}
-
 Future<bool> _hasThemeManifest(File zip) async {
   final input = InputFileStream(zip.path);
   try {
@@ -347,18 +310,6 @@ Future<bool> _hasThemeManifest(File zip) async {
     return false;
   } finally {
     await input.close();
-  }
-}
-
-Future<void> _copyTree(Directory from, Directory to) async {
-  await to.create(recursive: true);
-  await for (final entity in from.list(followLinks: false)) {
-    final name = entity.uri.pathSegments.where((part) => part.isNotEmpty).last;
-    if (entity is Directory) {
-      await _copyTree(entity, Directory('${to.path}/$name'));
-    } else if (entity is File) {
-      await entity.copy('${to.path}/$name');
-    }
   }
 }
 
@@ -373,7 +324,6 @@ final workshopPrepareDraftProvider = Provider<WorkshopPrepareDraft>((ref) {
   unawaited(repository.then<void>((_) {}, onError: (Object error, StackTrace stack) {}));
   final pets = ref.watch(petLibraryProvider);
   final themes = ref.watch(themeLibraryProvider);
-  final companion = ref.watch(companionFloatStoreProvider);
   final directory = ref.watch(workshopDirectoryProvider);
   return (source, publication) async {
     Directory? owned;
@@ -402,9 +352,6 @@ final workshopPrepareDraftProvider = Provider<WorkshopPrepareDraft>((ref) {
           publication,
           preview: source.preview,
         );
-      } else if (source.kind == 'companion' && (source.localId == 'companion' || source.store != null)) {
-        // No personal name, persona, runtime, or private preference is passed.
-        upload = await repo.prepareCompanion(source.store ?? await companion(), file, publication, preview: source.preview);
       } else {
         throw const WorkshopException('workshop_unsupported_kind');
       }

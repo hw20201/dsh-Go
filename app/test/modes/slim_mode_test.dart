@@ -2,7 +2,6 @@
 // across launches, leaves 模式 and the tips, takes the pet out of the chat,
 // stops 她一直在 with her room, and comes back from 设置 › 界面.
 
-import 'package:dsh_app/companion/companion_residency.dart';
 import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/state/app_mode_state.dart';
 import 'package:dsh_app/state/slim_mode_state.dart';
@@ -10,7 +9,6 @@ import 'package:dsh_app/ui/chat/empty_state.dart';
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/ui/modes/mode_switch.dart';
 import 'package:dsh_app/ui/settings/slim_mode_section.dart';
-import 'package:dsh_app/ui/companion/companion_page.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -19,23 +17,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/test_fonts.dart';
-
-/// 她一直在, on or off, recording what it was asked.
-class _Residency extends CompanionResidency {
-  _Residency({required this.on});
-
-  final bool on;
-  final asked = <bool>[];
-
-  @override
-  CompanionAlwaysOnStatus build() => CompanionAlwaysOnStatus(available: true, enabled: on);
-
-  @override
-  Future<void> setEnabled(bool enabled) async {
-    asked.add(enabled);
-    state = CompanionAlwaysOnStatus(available: true, enabled: enabled);
-  }
-}
 
 Widget _app(Widget home) => ProviderScope(
   overrides: const [],
@@ -92,24 +73,6 @@ void main() {
     });
   });
 
-  group('her room put away', () {
-    for (final on in [true, false]) {
-      test('她一直在 ${on ? 'on stops' : 'off is left alone'}', () async {
-        final residency = _Residency(on: on);
-        final container = ProviderContainer(overrides: [companionResidencyProvider.overrideWith(() => residency)]);
-        addTearDown(container.dispose);
-        await container.read(slimModeProvider.notifier).ready;
-        await container.read(slimModeProvider.notifier).show(SlimFeature.companion, false);
-        await Future<void>.delayed(Duration.zero);
-        expect(residency.asked, on ? [false] : isEmpty);
-
-        // Back again: hers to turn on, not the switch's.
-        await container.read(slimModeProvider.notifier).show(SlimFeature.companion, true);
-        expect(residency.asked, on ? [false] : isEmpty);
-      });
-    }
-  });
-
   test('the pet leaves the chat', () async {
     final container = await _loaded();
     await container.read(slimModeProvider.notifier).show(SlimFeature.pets, false);
@@ -134,7 +97,6 @@ void main() {
       });
       await tester.pumpWidget(_app(const ModeLaunch(child: Text('工作首页'))));
       await tester.pumpAndSettle();
-      expect(find.byType(CompanionPage), findsNothing);
       expect(find.text('工作首页'), findsOneWidget);
     });
   });

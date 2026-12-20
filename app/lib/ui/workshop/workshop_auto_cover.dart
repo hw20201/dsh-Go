@@ -11,14 +11,12 @@ import '../../pets/pet_library.dart';
 import '../../state/workshop_publish_sources.dart';
 import '../../themes/theme_library.dart';
 import '../../workshop/workshop_models.dart';
-import 'workshop_companion_auto_cover.dart';
 import 'workshop_theme_auto_cover.dart';
 
 typedef WorkshopAutoCoverBuilder = Widget Function(WorkshopPublishSource, ValueChanged<Uint8List?>);
 
 final workshopAutoCoverBuilderProvider = Provider<WorkshopAutoCoverBuilder>((ref) {
   return (source, onResult) => switch (source.kind) {
-    'companion' => WorkshopCompanionAutoCover(store: source.store, onResult: onResult),
     'pet' => _GeneratedCover(
       generate: () => workshopGeneratePetThumbnail(source.library ?? ref.read(petLibraryProvider), source.localId),
       onResult: onResult,

@@ -6,7 +6,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../companion/social/social_identity.dart';
 import '../update/update_config.dart' show updateRepo;
 import '../whale_island/whale_island_client.dart';
 import '../workshop/workshop_models.dart';
@@ -46,17 +45,6 @@ final stargazerRepoCheckProvider = Provider<StargazerRepoCheck>((_) {
   return (ref, token) => ref.read(workshopGitHubProvider).checkRepoStarred(token, updateRepo);
 });
 
-final whaleIslandClaimProvider = Provider<WhaleIslandClaimCheck>((_) {
-  return (ref, token) async {
-    final client = ref.read(whaleIslandClientProvider);
-    final identityState = ref.read(socialIdentityProvider);
-    if (identityState.hasError && !identityState.isLoading) {
-      ref.invalidate(socialIdentityProvider);
-    }
-    final identity = await ref.read(socialIdentityProvider.future);
-    return client.claim(token, fishId: identity.fishId);
-  };
-});
 
 final stargazerVerifyProvider = NotifierProvider.autoDispose<StargazerVerifyController, StargazerVerifyState>(
   StargazerVerifyController.new,
@@ -168,18 +156,7 @@ class StargazerVerifyController extends Notifier<StargazerVerifyState> {
     return claimError == null;
   }
 
-  Future<WhaleIslandClaimError?> _claimIsland(String token) async {
-    try {
-      final claim = await ref.read(whaleIslandClaimProvider)(ref, token);
-      if (!ref.mounted) return null;
-      final egg = ref.read(easterEggProvider.notifier);
-      await egg.ready;
-      egg.recordWhaleIslandClaim(claim);
-      return null;
-    } on WhaleIslandClaimException catch (e) {
-      return e.error;
-    } on Object {
-      return WhaleIslandClaimError.networkError;
-    }
-  }
+  // Whale island is not part of this build: nothing to claim.
+  Future<WhaleIslandClaimError?> _claimIsland(String token) async => null;
+
 }

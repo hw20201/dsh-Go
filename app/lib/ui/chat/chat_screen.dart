@@ -16,8 +16,6 @@ import '../agents/header_agents.dart' show HeaderBack;
 import '../engine/file_sharing_actions.dart';
 import '../engine/root_maintenance_banner.dart';
 import '../../diagnostics/app_error_log.dart';
-import '../../desktop/clipboard_attachments.dart';
-import '../../desktop/platform.dart';
 import '../../desktop/ui/file_drop_overlay.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
@@ -26,9 +24,7 @@ import '../../notify/chat_alerts.dart' show AlertKind, approvalText, questionTex
 import '../../runtime/local_footprint.dart' show RuntimeMissing;
 import '../../runtime/runtime_bridge.dart' show RuntimePhase;
 import '../../runtime/runtime_state.dart' show localRuntimeProvider;
-import '../../speech/read_aloud.dart';
 import '../remote/agents_page.dart' show AgentsPage;
-import '../speech/voice_call_page.dart';
 import '../../state/agents_state.dart' show subagentParentProvider;
 import '../../state/attachments.dart';
 import '../../state/balance_state.dart';
@@ -61,7 +57,6 @@ import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
 import '../../state/slim_mode_state.dart';
 import '../../state/usage_state.dart';
-import '../../state/voice_state.dart';
 import '../../state/workspaces_state.dart' show selectedWorkspaceProvider, workspaceTitle;
 import '../../usage/usage_stats.dart';
 import '../common/brief_notice.dart';
@@ -128,8 +123,6 @@ import 'run_info.dart';
 import 'slash_palette.dart';
 import 'trajectory_sheet.dart';
 import 'usage_sheet.dart';
-import 'voice/chat_voice.dart';
-import 'voice/voice_controller.dart';
 import 'widgets/activity_strip.dart';
 import 'widgets/attachments.dart';
 import 'widgets/notice_row.dart';
@@ -254,13 +247,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     },
   );
 
-  /// Dictation into [_input]. Made in [initState], not on first use: a
-  /// read-only conversation never builds the composer, and [dispose] must not
-  /// create it from an unmounted ref.
-  late final VoiceInputController _voice;
-
-  /// Where [_voice] says it is on, for what waits for a quiet moment.
-  late final VoiceInputActiveController _voiceFlag;
   final _focus = FocusNode();
 
   // Keep this slash draft closed until it leaves slash input or starts again at "/".
@@ -271,7 +257,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   bool _fullscreenDraft = false;
 
   void _setDraftEditor(bool open) {
-    if (open && _voice.active) return;
     setState(() {
       _sendToolbar = null;
       _fullscreenDraft = open;
@@ -409,8 +394,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _input.restoreDraft(draft?.text ?? '');
   }
 
-  void _reportVoice() => _voiceFlag.set(_voice.active);
-
   void _switchDraft(String? sessionId) {
     final key = sessionId ?? 'new';
     if (key == _draftKey) return;
@@ -420,7 +403,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _creating = null;
     _syncWait = null;
     _composerToastWait?.cancel();
-    if (_voice.active) unawaited(_voice.cancel());
     _mentions.dismiss();
     _dismissedSlashText = null;
     _sendToolbar = null;
@@ -441,9 +423,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     _scheduleInteraction();
     ref.listenManual(currentSessionProvider, (_, _) => _scheduleInteraction());
-    _voice = chatVoiceInput(ref, _input, () => mounted);
-    _voiceFlag = ref.read(voiceInputActiveProvider.notifier);
-    _voice.addListener(_reportVoice);
     _draftKey = ref.read(currentSessionProvider) ?? 'new';
     _draftStore = ref.read(draftStoreProvider.notifier);
     // Start reading what earlier sessions still owe before the first send.
@@ -452,8 +431,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _showDraft(ref.read(draftStoreProvider).drafts[_draftKey]);
     _input.addListener(_saveDraft);
     ref.listenManual(currentSessionProvider, (previous, next) {
-      // Another conversation: nothing of this one is read aloud any more.
-      ref.read(readAloudProvider.notifier).stop();
       _switchDraft(next);
       if (next != null && next != previous) {
         emitNativeSessionOpened(ref, sessionId: next, backend: 'dsh');
@@ -614,11 +591,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _slashDraft.dispose();
     _input.removeListener(_saveDraft);
     _mentions.dispose();
-    _voice.removeListener(_reportVoice);
-    _voice.dispose();
-    // The page is gone, and its dictation with it.
-    final flag = _voiceFlag;
-    scheduleMicrotask(() => flag.set(false));
     _input.dispose();
     _focus.dispose();
     _edges.dispose();
@@ -898,8 +870,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       return;
     }
     setState(() => _drafts = const []);
-    // A new message: the reply being read aloud is old news.
-    ref.read(readAloudProvider.notifier).stop();
     _input.clear();
     // An already empty field does not notify, and the saved draft still holds the attachments.
     _saveDraft();
@@ -1092,7 +1062,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         if (request.voice) {
           _fullscreenDraft = false;
           _focus.unfocus();
-          unawaited(_voice.start());
         }
         if (merged.problem ?? request.note case final line?) {
           showComposerToast(context, line, composerHeight: _edges.veilHeight.value + ChatLayout.overlap);
@@ -1138,21 +1107,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     unawaited(_send(mode: mode));
   }
 
-  /// 「接着说」: what is said goes into the draft at the caret; null without dictation.
-  VoidCallback? get _dictateMore => !_voice.available || _voice.active
-      ? null
-      : () {
-          _dismissSendToolbar();
-          Feel.tick();
-          _focus.unfocus();
-          unawaited(_voice.start());
-        };
-
   /// Long-press on send: how this message should land while a turn runs, else 接着说.
   Future<void> _sendOptions() async {
     final sessionId = ref.read(currentSessionProvider);
     final running = sessionId != null && ref.read(chatProvider(sessionId)).running;
-    if (!running) return (_dictateMore ?? _send)();
+    if (!running) return _send();
     // The choice belongs to the draft and connection that opened this menu.
     // A surviving sheet or toolbar must not send a newly selected conversation or draft.
     final intent = _captureSendIntent(sessionId);
@@ -1160,7 +1119,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       setState(() => _sendToolbar = intent);
       return;
     }
-    final mode = await showSendModeSheet(context, onDictate: _dictateMore);
+    final mode = await showSendModeSheet(context);
     if (mode == null || !_matchesSendIntent(intent)) {
       return;
     }
@@ -1261,12 +1220,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         sessionId: sessionId,
         contextUse: (fraction: usage?.contextFraction, used: usage?.contextTokens, window: usage?.contextWindow),
         generate: ref.read(mediaPluginProvider) != MediaPluginState.absent,
-        call: !isDesktop,
+        call: false,
       );
-      if (choice is CallChoice) {
-        if (ownsDraft() && mounted) await _startCall(ownsDraft);
-        return;
-      }
       if (choice is ContextChoice) {
         if (sessionId != null && ownsDraft()) _openUsage(sessionId, ref.read(chatProvider(sessionId)).model);
         return;
@@ -1325,42 +1280,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   /// Desktop Ctrl/Cmd+V or right-click Paste: reads clipboard files or image.
   /// Returns `false` when clipboard has no attachment so plain text pastes.
-  Future<bool> _pasteDesktop() async {
-    final connection = ref.read(activeConnectionProvider).value;
-    final host = ref.read(activeHostProvider);
-    final client = connection?.client;
-    final scope = _draftScope;
-    final generation = client?.mux.generation;
-    final readyNumber = client?.mux.lastReadyGenerationNumber;
-    var hostRetired = false;
-    bool ownsDraft() =>
-        mounted &&
-        !hostRetired &&
-        identical(_draftScope, scope) &&
-        identical(ref.read(activeConnectionProvider).value?.client, client) &&
-        identical(client?.mux.generation, generation) &&
-        client?.mux.lastReadyGenerationNumber == readyNumber;
-    final hostChanges = ref.listenManual(activeHostProvider, (previous, next) {
-      if (previous != next) hostRetired = true;
-    });
-    try {
-      final picked = await readDesktopClipboardAttachments(
-        ref.read(desktopClipboardProvider),
-        limit: maxAttachments - _drafts.length,
-        heldBytes: totalAttachmentBytes(_drafts),
-        imagesOnly: !canStageFiles(connection, host),
-      );
-      if (picked == null) return false;
-      if (!ownsDraft()) return true;
-      if (picked.attachments.isNotEmpty) Feel.tick();
-      _addDrafts(picked.attachments, problem: picked.problem);
-      return true;
-    } finally {
-      hostChanges.close();
-    }
-  }
-
-  /// Files dropped onto the desktop chat window from Explorer.
+   /// Files dropped onto the desktop chat window from Explorer.
   Future<void> _dropFiles(List<String> paths) async {
     if (paths.isEmpty) return;
     final connection = ref.read(activeConnectionProvider).value;
@@ -1745,51 +1665,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   /// The header's 语音通话 key: a call with the conversation on screen.
-  void _callFromHeader() {
-    Feel.tick();
-    final scope = _draftScope;
-    unawaited(_startCall(() => mounted && identical(_draftScope, scope)));
-  }
-
-  /// 「语音通话」 with this conversation (a new chat gets its conversation
+   /// 「语音通话」 with this conversation (a new chat gets its conversation
   /// with the first thing said); [ownsDraft]: still the conversation it was asked from.
-  Future<void> _startCall(bool Function() ownsDraft) async {
-    final host = ref.read(activeHostProvider);
-    // Dictation gives the microphone back first (what it heard so far goes, as on a draft switch).
-    await _voice.cancel();
-    if (!mounted || !ownsDraft() || ref.read(activeHostProvider) != host) return;
-    final sessionId = ref.read(currentSessionProvider);
-    final listed = sessionId == null ? null : ref.read(chatProvider(sessionId)).title;
-    final title = listed != null && listed.trim().isNotEmpty ? chatTitleShown(listed.trim()) : appL10n.commonNewChat;
-    // The call stays with the conversation it began in, whatever is opened meanwhile.
-    var pinned = sessionId;
-    unawaited(
-      openChatCall(
-        context,
-        title: title,
-        session: () async {
-          // Another host now: its conversation of the same id is not this call's.
-          if (!mounted || ref.read(activeHostProvider) != host) return null;
-          final id = pinned;
-          if (id == null) {
-            // Begun on the new-chat screen: another conversation opened since is not this call's.
-            if (ref.read(currentSessionProvider) != null) return null;
-            String? created;
-            final made = await _ensureSession(isCurrent: () => mounted, onCreated: (id) => created = id);
-            // Made but its picks failed to apply: still this call's, the next line retries them.
-            pinned = made ?? created;
-            return made;
-          }
-          // Picks it still owes (a failed apply on the new-chat screen) are settled before it is spoken to.
-          final owed = ref.read(owedSetupsProvider.notifier).of(host, id);
-          if (owed != null && !await _applyOwedSetup(host, id, owed, () => mounted)) return null;
-          return id;
-        },
-      ),
-    );
-  }
-
-  /// The stop key; what waits in the inbox goes right away (see
+   /// The stop key; what waits in the inbox goes right away (see
   /// [ChatController.cancel]).
   Future<void> _stop() async {
     final sessionId = ref.read(currentSessionProvider);
@@ -2330,7 +2208,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           Feel.tick();
                           ref.read(currentSessionProvider.notifier).select(null);
                         },
-                  onCall: isChild || isDesktop ? null : _callFromHeader,
+                  onCall: null,
                   // The title pill opens the whole session's details (on a
                   // wide window it folds and unfolds the panel beside us).
                   onTitleTap: sessionId == null ? null : () => SessionDetailPage.open(context, sessionId, toggle: true),
@@ -2599,15 +2477,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                         decoratePanel: false,
                         deferEscapeToFocus: _focus,
                         onDismiss: _dismissSendToolbar,
-                        panel: SendModeToolbar(onPick: _pickSendToolbarMode, onDictate: _dictateMore),
+                        panel: SendModeToolbar(onPick: _pickSendToolbarMode),
                         bar: Composer(
                           // Same-host reconnects must not detach an active hold or its editor.
                           key: ValueKey((host, sessionId)),
-                          fullscreen: _fullscreenDraft,
-                          onFullscreenChanged: _setDraftEditor,
                           hardwareEnterSends: ref.watch(settingsProvider.select((s) => s.hardwareEnterSends)),
                           // The send sound plays from _send, once the message has gone.
-                          sendSound: false,
                           controller: _input,
                           groupId: _composerGroup,
                           // The page's context: Scaffold drops the keyboard inset below.
@@ -2643,12 +2518,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               : l10n.mediaHintImage,
                           onSend: _send,
                           onSendOptions: chat?.controlReady ?? true ? _sendOptions : null,
-                          voice: _voice,
                           onKeyEvent: _composerKey,
                           onContentInserted: connected ? _pasteContent : null,
-                          onDesktopPaste: isDesktop && connected ? _pasteDesktop : null,
-                          hasDesktopClipboardAttachment:
-                              isDesktop && connected ? () => ref.read(desktopClipboardProvider).hasAttachment() : null,
                           onStop: _stop,
                           hasAttachments: _drafts.isNotEmpty,
                           leading: TextFieldTapRegion(

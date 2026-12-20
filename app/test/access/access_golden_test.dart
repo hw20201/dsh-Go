@@ -31,7 +31,9 @@ Widget _beside(Widget page) => OnboardingProgress(step: 3, steps: 4, runtime: tr
 /// Overrides built inside each test (fakes made at load time would live
 /// outside the test's zone).
 List<Override> Function() _with(AccessReadings readings, {Answer? answer, Set<String> visited = const {}}) => () {
-  SharedPreferences.setMockInitialValues({if (visited.isNotEmpty) AccessVisitedController.prefsKey: [...visited]});
+  SharedPreferences.setMockInitialValues({
+    if (visited.isNotEmpty) AccessVisitedController.prefsKey: [...visited],
+  });
   return [
     localRuntimeProvider.overrideWith(() => UnpackingRuntime(unpackingState(0.55))),
     settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
@@ -81,7 +83,7 @@ final _vivoWalk = accessWalk({AccessFeature.voice, AccessFeature.background}, 'v
 
 final _summaryReadings = readingsWith(offPhone, mic: true, notifications: true, battery: true, accessibility: true);
 
-Widget _summary() => _beside(AccessSummaryPage(items: accessWalk(AccessFeature.values, 'vivo'), voice: true, onDone: () {}));
+Widget _summary() => _beside(AccessSummaryPage(items: accessWalk(AccessFeature.values, 'vivo'), onDone: () {}));
 
 void main() {
   goldenBoth('access_pick', _pick, overrides: _with(offPhone));

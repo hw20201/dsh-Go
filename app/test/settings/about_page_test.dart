@@ -262,105 +262,81 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Stargazer verification handles 404 then 204 and permanently engraves @login & serial on Whale Island card', (
-    tester,
-  ) async {
-    var repoStarred = false;
-    final secretStore = MemorySecretStore();
-    await secretStore.write(
-      workshopAccountKey,
-      '{"token":"gho_valid_zero_scope_token","id":4242,"login":"flyingfish_dev"}',
-    );
-    AppLocale.use(AppLocale.zhCN);
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(360, 840);
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'Stargazer verification handles 404 then 204 and permanently engraves @login & serial on Whale Island card',
+    (tester) async {
+      var repoStarred = false;
+      final secretStore = MemorySecretStore();
+      await secretStore.write(
+        workshopAccountKey,
+        '{"token":"gho_valid_zero_scope_token","id":4242,"login":"flyingfish_dev"}',
+      );
+      AppLocale.use(AppLocale.zhCN);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 840);
+      addTearDown(tester.view.reset);
 
-    const claimedDna = WhaleIslandDna(
-      theme: WhaleIslandTheme.midnightGalaxy,
-      layout: WhaleIslandLayout.classicStudio,
-      windowStyle: WhaleIslandWindowStyle.archedFrench,
-      whalePalette: WhaleIslandWhalePalette.deepyRoyal,
-      whaleAccessory: WhaleIslandWhaleAccessory.starryCap,
-      accentPalette: WhaleIslandAccentPalette.emeraldBrass,
-      plantStyle: WhaleIslandPlantStyle.monstera,
-      heroProp: WhaleIslandHeroProp.vinylTurntable,
-      defaultMood: WhaleIslandMood.night,
-    );
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appUpdateProvider.overrideWith(_FixedUpdate.new),
-          starLinkOpenerProvider.overrideWithValue((uri) => opener(uri)),
-          starPromptStoreProvider.overrideWithValue(store),
-          starPromptGateProvider.overrideWithValue(false),
-          workshopAccountStoreProvider.overrideWithValue(secretStore),
-          whaleIslandStageBuilderProvider.overrideWithValue((_, _, events) => _ReadyFakeStage(events: events)),
-          stargazerRepoCheckProvider.overrideWithValue(
-            (_, _) async => (
-              starred: repoStarred,
-              starredAtMs: repoStarred ? DateTime.utc(2026, 12, 1, 8).millisecondsSinceEpoch : null,
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appUpdateProvider.overrideWith(_FixedUpdate.new),
+            starLinkOpenerProvider.overrideWithValue((uri) => opener(uri)),
+            starPromptStoreProvider.overrideWithValue(store),
+            starPromptGateProvider.overrideWithValue(false),
+            workshopAccountStoreProvider.overrideWithValue(secretStore),
+            whaleIslandStageBuilderProvider.overrideWithValue((_, _, events) => _ReadyFakeStage(events: events)),
+            stargazerRepoCheckProvider.overrideWithValue(
+              (_, _) async => (
+                starred: repoStarred,
+                starredAtMs: repoStarred ? DateTime.utc(2026, 12, 1, 8).millisecondsSinceEpoch : null,
+              ),
             ),
+          ],
+          child: MaterialApp(
+            theme: withTestFonts(buildLightTheme()),
+            darkTheme: withTestFonts(buildDarkTheme()),
+            themeMode: ThemeMode.dark,
+            locale: AppLocale.zhCN,
+            supportedLocales: AppLocale.supported,
+            localizationsDelegates: L10n.localizationsDelegates,
+            home: const AboutPage(),
           ),
-          whaleIslandClaimProvider.overrideWithValue(
-            (_, _) async => const WhaleIslandClaimResult(
-              serialNo: 42,
-              githubId: 4242,
-              handle: 'flyingfish_dev',
-              dna: claimedDna,
-              dnaHash: 'hash_42',
-              claimedAt: '2026-12-01T08:00:00Z',
-              totalClaimed: 42,
-            ),
-          ),
-        ],
-        child: MaterialApp(
-          theme: withTestFonts(buildLightTheme()),
-          darkTheme: withTestFonts(buildDarkTheme()),
-          themeMode: ThemeMode.dark,
-          locale: AppLocale.zhCN,
-          supportedLocales: AppLocale.supported,
-          localizationsDelegates: L10n.localizationsDelegates,
-          home: const AboutPage(),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    // Unlit Whale Island miniature card sits at the top of AboutPage; tap to open 360° stage.
-    expect(find.text('鲸屿 · 专属 3D 小屋'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('stargazer-plaque-card')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('whale-island-stage-sheet')), findsOneWidget);
-    expect(find.textContaining('@flyingfish_dev'), findsOneWidget);
+      // Unlit Whale Island miniature card sits at the top of AboutPage; tap to open 360° stage.
+      expect(find.text('鲸屿 · 专属 3D 小屋'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('stargazer-plaque-card')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('whale-island-stage-sheet')), findsOneWidget);
+      expect(find.textContaining('@flyingfish_dev'), findsOneWidget);
 
-    // 1st check returns 404 (not starred yet) -> honest prompt, no island claimed.
-    await tester.tap(find.byKey(const ValueKey('stargazer-verify-primary')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('还没在仓库看到你的星星'), findsOneWidget);
-    expect(find.byKey(const ValueKey('stargazer-certificate-plate')), findsNothing);
+      // 1st check returns 404 (not starred yet) -> honest prompt, no island claimed.
+      await tester.tap(find.byKey(const ValueKey('stargazer-verify-primary')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('还没在仓库看到你的星星'), findsOneWidget);
+      expect(find.byKey(const ValueKey('stargazer-certificate-plate')), findsNothing);
 
-    // User stars the repo, then taps "点好啦，再验一次" -> 204 verifies & claims NO. 00042!
-    repoStarred = true;
-    await tester.tap(find.byKey(const ValueKey('stargazer-verify-primary')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('stargazer-certificate-plate')), findsOneWidget);
-    expect(find.textContaining('第 42 号鲸屿 · @flyingfish_dev'), findsOneWidget);
-    expect(store.writes.last.finished, isTrue);
+      // User stars the repo, then taps "点好啦，再验一次" -> 204 verifies & claims NO. 00042!
+      repoStarred = true;
+      await tester.tap(find.byKey(const ValueKey('stargazer-verify-primary')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('stargazer-certificate-plate')), findsOneWidget);
+      expect(find.textContaining('第 42 号鲸屿 · @flyingfish_dev'), findsOneWidget);
+      expect(store.writes.last.finished, isTrue);
 
-    // Close stage -> the AboutPage row now carries the island number.
-    await tester.tap(find.byKey(const ValueKey('whale-island-stage-close')));
-    await tester.pumpAndSettle();
-    expect(find.text('第 42 号鲸屿'), findsNothing);
-    expect(find.text('第 42 号鲸屿 · 进入 360° 盒庭'), findsOneWidget);
-    expect(find.byKey(const ValueKey('whale-island-scarcity-badge')), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      // Close stage -> the AboutPage row now carries the island number.
+      await tester.tap(find.byKey(const ValueKey('whale-island-stage-close')));
+      await tester.pumpAndSettle();
+      expect(find.text('第 42 号鲸屿'), findsNothing);
+      expect(find.text('第 42 号鲸屿 · 进入 360° 盒庭'), findsOneWidget);
+      expect(find.byKey(const ValueKey('whale-island-scarcity-badge')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('AboutPage row shows the early-bird scarcity line and the Star CTA when stats load', (
-    tester,
-  ) async {
+  testWidgets('AboutPage row shows the early-bird scarcity line and the Star CTA when stats load', (tester) async {
     AppLocale.use(AppLocale.zhCN);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 840);
@@ -401,9 +377,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final container = ProviderContainer(
-      overrides: [
-        whaleIslandStageBuilderProvider.overrideWithValue((_, _, events) => _ReadyFakeStage(events: events)),
-      ],
+      overrides: [whaleIslandStageBuilderProvider.overrideWithValue((_, _, events) => _ReadyFakeStage(events: events))],
     );
     addTearDown(container.dispose);
 
@@ -433,17 +407,19 @@ void main() {
     await tester.pumpAndSettle();
 
     // Claiming an island updates the banner copy.
-    container.read(easterEggProvider.notifier).recordWhaleIslandClaim(
-      const WhaleIslandClaimResult(
-        serialNo: 42,
-        githubId: 4242,
-        handle: 'flyingfish_dev',
-        dna: WhaleIslandDna.defaultPreview,
-        dnaHash: 'hash_42',
-        claimedAt: '2026-12-01T08:00:00Z',
-        totalClaimed: 42,
-      ),
-    );
+    container
+        .read(easterEggProvider.notifier)
+        .recordWhaleIslandClaim(
+          const WhaleIslandClaimResult(
+            serialNo: 42,
+            githubId: 4242,
+            handle: 'flyingfish_dev',
+            dna: WhaleIslandDna.defaultPreview,
+            dnaHash: 'hash_42',
+            claimedAt: '2026-12-01T08:00:00Z',
+            totalClaimed: 42,
+          ),
+        );
     await tester.pumpAndSettle();
 
     expect(find.text('NO. 00042'), findsOneWidget);

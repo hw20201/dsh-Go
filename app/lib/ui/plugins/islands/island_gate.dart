@@ -146,14 +146,13 @@ final islandHostUrlProvider = Provider.autoDispose.family<Uri?, HostRef>((ref, h
       if (port == null || token == null) return null;
       return islandLaunchUri('http://127.0.0.1:$port', token);
     case HostKind.relay || HostKind.computer:
+      return null;
     case HostKind.direct:
       ref.watch(hostLinkStatusProvider(host));
       final link = ref.watch(hostLinkProvider(host));
       final target = link is DirectHostLink ? link.islandTarget : null;
       if (target == null) return null;
       return islandLaunchUri(target.$1, target.$2);
-    case HostKind.relay:
-      return null;
   }
 });
 
