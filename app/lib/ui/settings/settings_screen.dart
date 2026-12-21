@@ -30,8 +30,6 @@ import '../common/ask_ai.dart';
 import '../common/overview_card.dart';
 import '../common/search_capsule.dart';
 import '../common/status_chip.dart';
-import '../engine/engine_screen.dart';
-import '../engine/engine_status.dart';
 import '../engine_settings/engine_settings_hub.dart';
 import '../engine_settings/web_search_page.dart';
 import 'media_settings_page.dart';
@@ -106,8 +104,6 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final settings = ref.watch(settingsProvider);
     final desktop = isDesktop;
-    final runtime = desktop ? null : ref.watch(localRuntimeProvider);
-    final engine = runtime == null ? null : EngineStatusView.of(runtime);
     final colors = DshColors.of(context);
     final notifier = ref.read(settingsProvider.notifier);
     final android = !desktop && ref.watch(androidSystemFeaturesProvider);
@@ -291,14 +287,6 @@ class SettingsScreen extends ConsumerWidget {
         SettingsSection(
           title: l10n.hubGroupHosts,
           children: [
-            if (!desktop && engine != null)
-              SettingsTile(
-                icon: AppIcons.engine,
-                tint: SettingsHues.hosts,
-                spot: SettingsIndex.entry(SettingsPageId.engine),
-                value: StatusChip(tone: engine.tone, label: engine.label),
-                onTap: () => _push(context, const EngineScreen()),
-              ),
             SettingsTile(
               icon: AppIcons.remoteHosts,
               tint: SettingsHues.hosts,
@@ -376,7 +364,7 @@ class SettingsScreen extends ConsumerWidget {
 
   /// 权限's value: the default for new conversations, and whether it is one
   /// that stops asking (shown in the warning colour).
- }
+}
 
 /// The hub's overview card: who is paying (DeepSeek account or API Key) and
 /// the balance, with the engine's state underneath. The card opens 账号, the
@@ -409,10 +397,9 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
     final settings = ref.watch(settingsProvider);
     final balance = ref.watch(balanceProvider);
     final wallets = ref.watch(accountWalletBalanceProvider);
-    final runtime = ref.watch(localRuntimeProvider);
-    final engine = EngineStatusView.of(runtime);
     final colors = DshColors.of(context);
     final active = ref.watch(activeHostProvider);
+    final runtime = ref.watch(localRuntimeProvider);
     final remoteOnly = runtime.status.runtimeMissing && !active.isLocal;
 
     // The account's wallets when signed in; otherwise the key's balance.
@@ -467,7 +454,6 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
         title = l10n.hubSettingsSignInAccount;
         subtitle = l10n.hubSettingsOrApiKey;
     }
-    final dsh = runtime.status.dshVersion;
     // The card is 账号's way in (its title is whoever is signed in).
     return SpotAnchor(
       spot: SettingsIndex.entry(SettingsPageId.account),
@@ -486,13 +472,6 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
             ? l10n.hubSettingsHostSemantics(title, hostLink)
             : l10n.hubSettingsAccountSemantics(title, subtitle),
         onTap: () => _push(hostLink != null ? const RemoteScreen() : const AccountPage()),
-        footer: isDesktop
-            ? null
-            : OverviewFooter(
-                tone: engine.tone,
-                text: [l10n.hubSettingsEngine, engine.label, if (dsh != null) 'DSH $dsh'].join(' · '),
-              ),
-        onFooterTap: isDesktop ? null : () => _push(const EngineScreen()),
       ),
     );
   }
@@ -510,9 +489,9 @@ class _DesktopSettingsSearch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dsh = DshColors.of(context);
     final style = theme.textTheme.bodyMedium!;
     final height = SearchCapsule.heightOf(context);
+    final dsh = DshColors.of(context);
     return GlassSurface(
       tier: GlassTier.card,
       stadium: true,

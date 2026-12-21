@@ -15,13 +15,10 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../plugins/native/native_model.dart' show NativeAction;
 import '../../plugins/native/native_state.dart' show nativePluginTitleProvider, nativeSessionActionsProvider;
-import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
-import '../../runtime/local_footprint.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/bots_state.dart';
 import '../../state/connection_state.dart';
-import '../../state/engine_control.dart';
 import '../../state/hosts_state.dart';
 import '../../state/drawer_view_state.dart';
 import '../../state/session_attention_state.dart';
@@ -43,14 +40,12 @@ import '../common/read_list_status.dart';
 import '../common/status_dot.dart';
 import '../engine/file_sharing_actions.dart';
 import '../engine/root_maintenance_banner.dart';
-import '../onboarding/local_install.dart';
 import '../modes/mode_switch.dart';
 import '../plugins/native/native_drawer_seams.dart' show NativeDrawerShortcuts;
 import '../plugins/native/native_taps.dart' show nativeControlKey, nativeWorkOfProvider, runNativeAction;
 import '../remote/host_status.dart';
 import '../remote/host_switcher.dart' show showHostSheet;
 import '../remote/network_details_sheet.dart' show showRemoteNetworkDetails;
-import '../safe_mode/engine_failure_card.dart';
 import '../safe_mode/safe_mode_banner.dart';
 import '../share/share_entry.dart';
 import '../theme/app_icons.dart';
@@ -523,8 +518,7 @@ class DrawerSessionList extends ConsumerWidget {
         final staleWorkspace =
             prefs.loaded &&
             prefs.selected != null &&
-            (registry.status == WorkspacesStatus.failed ||
-                (registryCurrent && registry.ready && workspace == null));
+            (registry.status == WorkspacesStatus.failed || (registryCurrent && registry.ready && workspace == null));
         if (staleWorkspace) {
           final staleId = prefs.selected;
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -679,7 +673,13 @@ class DrawerSessionList extends ConsumerWidget {
         // drawer closes (maintainState) / desktop sidebar folds; never pass
         // an active chat's composer since the tile may be another session.
         unawaited(
-          runNativeAction(context, ref, action, scope: DshGoScope(sessionId: s.sessionId), onReveal: onClose),
+          runNativeAction(
+            context,
+            ref,
+            action,
+            scope: DshGoScope(sessionId: s.sessionId),
+            onReveal: onClose,
+          ),
         );
       }
       return;
@@ -996,49 +996,12 @@ class _EmptyState extends ConsumerWidget {
         ),
       );
     }
-    if (EngineFailureCard.visibleFor(status)) {
-      return const SingleChildScrollView(padding: EdgeInsets.fromLTRB(10, 8, 10, 16), child: EngineFailureCard());
-    }
-    final view = switch (status.phase) {
-      RuntimePhase.running => EmptyView(
-        compact: true,
-        icon: AppIcons.chat,
-        title: l10n.shellNoChatsYet,
-        message: l10n.shellNewChatsHint,
-      ),
-      RuntimePhase.starting => EmptyView(
-        compact: true,
-        icon: AppIcons.loading,
-        title: l10n.shellEngineStarting,
-        message: l10n.shellChatsAfterStarting,
-      ),
-      RuntimePhase.installed || RuntimePhase.error => EmptyView(
-        compact: true,
-        icon: AppIcons.power,
-        title: l10n.shellEngineNotRunning,
-        message: l10n.shellChatsAfterStarting,
-        actionLabel: l10n.shellStartEngine,
-        onAction: () => unawaited(EngineControl.ensureStarted(ProviderScope.containerOf(context))),
-      ),
-      RuntimePhase.notInstalled when status.runtimeMissing => switch (localMissingCopy(
-        l10n,
-        available: ref.watch(localRuntimeProvider.select((s) => s.available)),
-      )) {
-        final copy => EmptyView(
-          compact: true,
-          icon: AppIcons.thisPhone,
-          title: copy.title,
-          actionLabel: copy.action,
-          onAction: () => unawaited(openLocalInstall(context)),
-        ),
-      },
-      _ => EmptyView(
-        compact: true,
-        icon: AppIcons.power,
-        title: l10n.shellEngineNotRunning,
-        message: l10n.shellEngineStatusHint,
-      ),
-    };
+    final view = EmptyView(
+      compact: true,
+      icon: AppIcons.chat,
+      title: l10n.shellNoChatsYet,
+      message: l10n.shellNewChatsHint,
+    );
     return _Centered(child: view);
   }
 }
@@ -1067,8 +1030,7 @@ class _RemoteEmptyState extends ConsumerWidget {
       ),
     );
     void retry() => ref.read(remoteConnectionProvider(host).notifier).retry();
-    final effectivePhase =
-        status.phase == HostLinkPhase.idle && liveConnected ? HostLinkPhase.connected : status.phase;
+    final effectivePhase = status.phase == HostLinkPhase.idle && liveConnected ? HostLinkPhase.connected : status.phase;
     final view = switch (effectivePhase) {
       HostLinkPhase.connected => EmptyView(
         compact: true,

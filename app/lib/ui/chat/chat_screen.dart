@@ -13,7 +13,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agents/header_agents.dart' show HeaderBack;
-import '../engine/file_sharing_actions.dart';
 import '../engine/root_maintenance_banner.dart';
 import '../../diagnostics/app_error_log.dart';
 import '../../desktop/ui/file_drop_overlay.dart';
@@ -21,9 +20,6 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../remote/computer/computer_link.dart' show ComputerLink;
 import '../../notify/chat_alerts.dart' show AlertKind, approvalText, questionText;
-import '../../runtime/local_footprint.dart' show RuntimeMissing;
-import '../../runtime/runtime_bridge.dart' show RuntimePhase;
-import '../../runtime/runtime_state.dart' show localRuntimeProvider;
 import '../remote/agents_page.dart' show AgentsPage;
 import '../../state/agents_state.dart' show subagentParentProvider;
 import '../../state/attachments.dart';
@@ -37,7 +33,6 @@ import '../../state/composer_quote.dart';
 import '../../state/connection_state.dart';
 import '../../state/draft_store.dart';
 import '../../state/drawer_view_state.dart';
-import '../../state/engine_control.dart';
 import '../../state/engine_settings_state.dart' show engineSettingsProvider;
 import '../../state/exec_host_state.dart' show execHostStateProvider;
 import '../../state/features_state.dart' show agentPresetsProvider, jobsProvider, permissionStateProvider;
@@ -66,7 +61,6 @@ import '../common/smooth_size.dart';
 import '../common/status_dot.dart';
 import '../features/all_features_page.dart';
 import '../features/session_export_page.dart';
-import '../onboarding/local_install.dart';
 import '../pets/pet_perch.dart';
 import '../pets/pet_stage.dart';
 import '../plugins/native/composer_strip.dart' show ComposerStripSlot;
@@ -86,7 +80,6 @@ import '../plugins/native/native_taps.dart'
     show NativeAttachmentComposerHost, NativeBackendComposerHost, NativeComposerScope, runNativeAction;
 import '../plugins/seats/plugin_overlay_layer.dart';
 import '../remote/host_status.dart';
-import '../safe_mode/engine_failure_card.dart';
 import '../safe_mode/safe_mode_banner.dart';
 import '../session/exec_host_sheet.dart' show execHostLabel;
 import '../session/session_detail_page.dart';
@@ -236,12 +229,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     queryPluginMentions: ({required query, prefix, required scope}) {
       final bridge = ref.read(nativeBridgeProvider);
       if (bridge == null) return Future.value(DshGoMentionResult.empty);
-      return bridge.queryMentions(
-        query: query,
-        prefix: prefix,
-        scope: scope,
-        locale: ref.read(nativeLocaleProvider),
-      );
+      return bridge.queryMentions(query: query, prefix: prefix, scope: scope, locale: ref.read(nativeLocaleProvider));
     },
   );
 
@@ -389,7 +377,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       }
     });
     ref.listenManual(activeConnectionProvider.select((c) => c.value?.client), (_, _) {
-        _draftScope = Object();
+      _draftScope = Object();
       // A create failure (and its Host's raw error) belongs to the old client.
       if (_creating != null || _syncWait != null || _sendToolbar != null || _fullscreenDraft || _localError != null) {
         setState(() {
@@ -474,7 +462,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   void _addPluginDrafts(List<DraftAttachment> drafts) {
     if (drafts.isEmpty) return;
     final allowFiles = canStageFiles(ref.read(activeConnectionProvider).value, ref.read(activeHostProvider));
-    final accepted = allowFiles ? drafts : [for (final d in drafts) if (d.isImage) d];
+    final accepted = allowFiles
+        ? drafts
+        : [
+            for (final d in drafts)
+              if (d.isImage) d,
+          ];
     final droppedNonImage = !allowFiles && accepted.length < drafts.length;
     _addDrafts(accepted, problem: droppedNonImage ? appL10n.stateShareImagesOnly : null);
   }
@@ -1217,7 +1210,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   /// Desktop Ctrl/Cmd+V or right-click Paste: reads clipboard files or image.
   /// Returns `false` when clipboard has no attachment so plain text pastes.
-   /// Files dropped onto the desktop chat window from Explorer.
+  /// Files dropped onto the desktop chat window from Explorer.
   Future<void> _dropFiles(List<String> paths) async {
     if (paths.isEmpty) return;
     final connection = ref.read(activeConnectionProvider).value;
@@ -1602,9 +1595,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   /// The header's 语音通话 key: a call with the conversation on screen.
-   /// 「语音通话」 with this conversation (a new chat gets its conversation
+  /// 「语音通话」 with this conversation (a new chat gets its conversation
   /// with the first thing said); [ownsDraft]: still the conversation it was asked from.
-   /// The stop key; what waits in the inbox goes right away (see
+  /// The stop key; what waits in the inbox goes right away (see
   /// [ChatController.cancel]).
   Future<void> _stop() async {
     final sessionId = ref.read(currentSessionProvider);
@@ -1717,54 +1710,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // A computer without DSH is connected for its agents, not for conversations.
     final connected = conn != null && conn.hasDsh;
     final local = host.isLocal;
-    final starting = local && ref.watch(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.starting));
-    final tidying = starting && ref.watch(localRuntimeProvider.select((s) => s.status.tidyingFiles));
-    // The engine stopped on its own: the failure card above the empty state
-    // carries the recovery, so the empty state offers no second one.
-    final failureCard = local && ref.watch(localRuntimeProvider.select((s) => EngineFailureCard.visibleFor(s.status)));
-    // 本机 down for good: no runtime (notInstalled), or stopped with auto
-    // start off (installed). Null otherwise.
-    final localMaintenance = local && ref.watch(localRuntimeProvider.select((s) => s.status.rootMaintenanceEnabled));
-    final localIdle = local && !failureCard
-        ? ref.watch(
-            localRuntimeProvider.select(
-              (s) => s.status.runtimeMissing
-                  ? RuntimePhase.notInstalled
-                  : s.status.phase == RuntimePhase.installed
-                  ? RuntimePhase.installed
-                  : null,
-            ),
-          )
-        : null;
-    final idle = localMaintenance
-        ? ChatIdleAction(
-            message: l10n.fileSharingBannerTitle,
-            label: l10n.fileSharingBannerExitAndStart,
-            onTap: () => unawaited(FileSharingActions.disableRootMaintenance(context, restart: true)),
-          )
-        : switch (localIdle) {
-            RuntimePhase.notInstalled => switch (localMissingCopy(
-              l10n,
-              available: ref.watch(localRuntimeProvider.select((s) => s.available)),
-            )) {
-              final copy => ChatIdleAction(
-                message: copy.title,
-                label: copy.action,
-                onTap: () => unawaited(openLocalInstall(context)),
-              ),
-            },
-            RuntimePhase.installed => ChatIdleAction(
-              message: l10n.shellEngineNotRunning,
-              label: l10n.shellStartEngine,
-              onTap: () => unawaited(EngineControl.ensureStarted(ProviderScope.containerOf(context, listen: false))),
-            ),
-            _ => null,
-          };
-    // A conversation open with nothing loaded while 本机 is down (a cold
-    // start back into the last one, auto start off): the empty page with its
-    // one fix rather than a blank list.
-    final idleBlank =
-        idle != null && sessionId != null && ref.watch(chatProvider(sessionId).select((s) => s.items.isEmpty));
+    const ChatIdleAction? idle = null;
+    const idleBlank = false;
 
     // 只盯顶栏 / 输入条需要的几个字段:流式增量不重建整页。
     final chat = sessionId == null
@@ -1904,17 +1851,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       ),
       null when sessionStatus != null => sessionStatus,
       null when conn != null => HeaderStatus(StatusTone.ok, conn.label, spoken: spoken),
-      _ => _localOfflineStatus(
-        starting: starting,
-        connecting: connAsync.isLoading,
-        idleLabel: localMaintenance
-            ? l10n.fileSharingEngineLocked
-            : switch (localIdle) {
-                RuntimePhase.notInstalled => l10n.phoneEngineNotInstalled,
-                RuntimePhase.installed => l10n.commonStopped,
-                _ => null,
-              },
-      ),
+      _ => _localOfflineStatus(starting: false, connecting: connAsync.isLoading, idleLabel: null),
     };
     final viewport = ChatViewport.of(context);
     final narrow = viewport.narrow;
@@ -2037,9 +1974,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                // The on-device engine stopped on its
-                                // own (a remote host has its own errors).
-                                if (failureCard) const EngineFailureCard(padding: EdgeInsets.fromLTRB(16, 0, 16, 20)),
                                 ChatEmptyState(
                                   connected: connected,
                                   suggestions: ref.watch(settingsProvider.select((s) => s.chatSuggestions))
@@ -2053,12 +1987,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                       : const [],
                                   tips: defaultTips(hidden: ref.watch(slimModeProvider.select((s) => s.hidden))),
                                   connecting: connAsync.isLoading,
-                                  starting: starting,
-                                  tidying: tidying,
+                                  starting: false,
+                                  tidying: false,
                                   idle: idle ?? (conn != null && !conn.hasDsh ? _noDshAction(host) : null),
-                                  onReconnect: connAsync.hasError && !connAsync.isLoading && !failureCard
-                                      ? _reconnect
-                                      : null,
+                                  onReconnect: connAsync.hasError && !connAsync.isLoading ? _reconnect : null,
                                   onSuggestion: _onSuggestion,
                                   options: NewChatOptions(
                                     folderLabel: !hasFolders

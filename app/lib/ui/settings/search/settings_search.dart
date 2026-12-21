@@ -160,7 +160,6 @@ const _desktopHiddenPages = <SettingsPageId>{
   SettingsPageId.notifications,
   SettingsPageId.background,
   SettingsPageId.systemAccess,
-  SettingsPageId.engine,
 };
 
 bool _hiddenOnDesktop(SettingSpot spot) {
@@ -222,9 +221,7 @@ class SettingsSearchIndex {
         _features.add((
           item: item,
           section: section,
-          langs: [
-            for (final l in catalogs) _Words(item.titleIn(l), const [], section.titleIn(l)),
-          ],
+          langs: [for (final l in catalogs) _Words(item.titleIn(l), const [], section.titleIn(l))],
         ));
       }
     }

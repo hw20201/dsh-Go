@@ -88,7 +88,6 @@ enum SettingsPageId {
   systemAccess,
   privacy,
   sharedLinks,
-  engine,
   remote,
   engineParams,
   subagent,
@@ -534,14 +533,6 @@ final _pages = <SettingsPageMeta>[
     links: const ['shared-links'],
   ),
   // 主机
-  SettingsPageMeta(
-    SettingsPageId.engine,
-    title: (l) => l.hubSettingsEngine,
-    group: _hosts,
-    keywords: (l) => l.searchKwEngine,
-    freq: Freq.medium,
-    links: const ['engine'],
-  ),
   SettingsPageMeta(
     SettingsPageId.remote,
     title: (l) => l.commonRemoteHost,
@@ -1092,20 +1083,20 @@ abstract final class Spots {
   // 本机引擎.
   static final autoStart = SettingSpot(
     'auto-start',
-    page: SettingsPageId.engine,
+    page: SettingsPageId.engineParams,
     title: (l) => l.phoneEngineAutoStart,
     keywords: (l) => l.searchKwAutoStart,
   );
   static final autoSafe = SettingSpot(
     'auto-safe',
-    page: SettingsPageId.engine,
+    page: SettingsPageId.engineParams,
     title: (l) => l.phoneSafeAutoSettings,
     keywords: (l) => l.searchKwAutoSafe,
     androidOnly: true,
   );
   static final safeMode = SettingSpot(
     'safe-mode',
-    page: SettingsPageId.engine,
+    page: SettingsPageId.engineParams,
     title: (l) => l.phoneSafeStartSettings,
     altTitle: (l) => l.phoneSafeLeave,
     keywords: (l) => l.searchKwSafeMode,
@@ -1113,41 +1104,41 @@ abstract final class Spots {
   );
   static final workspaceRecovery = SettingSpot(
     'workspace-recovery',
-    page: SettingsPageId.engine,
+    page: SettingsPageId.engineParams,
     title: (l) => l.workspaceRecoveryEnable,
     altTitle: (l) => l.workspaceRecoveryDisable,
     keywords: (l) => l.searchKwWorkspaceRecovery,
   );
   static final workspaceShare = SettingSpot(
     'saf-workspace-share',
-    page: SettingsPageId.engine,
+    page: SettingsPageId.engineParams,
     title: (l) => l.fileSharingWorkspaceTitle,
     keywords: (l) => l.searchKwWorkspaceShare,
     androidOnly: true,
   );
   static final rootMaintenance = SettingSpot(
     'saf-root-maintenance',
-    page: SettingsPageId.engine,
+    page: SettingsPageId.engineParams,
     title: (l) => l.fileSharingRootMaintenanceTitle,
     keywords: (l) => l.searchKwRootMaintenance,
     androidOnly: true,
   );
   static final openDocumentsUi = SettingSpot(
     'saf-open-documents-ui',
-    page: SettingsPageId.engine,
+    page: SettingsPageId.engineParams,
     title: (l) => l.fileSharingOpenFilesTitle,
     keywords: (l) => l.searchKwOpenDocumentsUi,
     androidOnly: true,
   );
   static final engineReset = SettingSpot(
     'engine-reset',
-    page: SettingsPageId.engine,
+    page: SettingsPageId.engineParams,
     title: (l) => l.phoneEngineReset,
     keywords: (l) => l.searchKwEngineReset,
   );
   static final engineUninstall = SettingSpot(
     'engine-uninstall',
-    page: SettingsPageId.engine,
+    page: SettingsPageId.engineParams,
     title: (l) => l.localEnvUninstall,
     keywords: (l) => l.searchKwEngineUninstall,
     ohosKeywords: (l) => l.harmonyKwEngineUninstall,

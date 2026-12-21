@@ -6,13 +6,11 @@
 // or drop one and leave it in the index, and this fails.
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
-import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/engine_settings/engine_settings_hub.dart';
 import 'package:dsh_app/ui/engine_settings/runtime_settings_pages.dart';
 import 'package:dsh_app/ui/engine_settings/subagent_settings_page.dart';
@@ -94,9 +92,7 @@ const _sections = {
 
 /// An entry may also sit on another page than its home (one page, more
 /// than one way in; the name is the same).
-const _aliases = {
-  SettingsPageId.engine: {'page:background', 'page:diagnostics'},
-};
+const _aliases = {};
 
 /// Pumps the page in Chinese, checks it, then again in English.
 Future<void> _check(
@@ -260,28 +256,6 @@ void main() {
 
   testWidgets('后台运行', (tester) async {
     await _check(tester, SettingsPageId.background, () => _app(tester, const BackgroundGuidePage(), _running()));
-  });
-
-  testWidgets('本机引擎', (tester) async {
-    final androidRunning = RuntimeStatus(
-      phase: runningStatus.phase,
-      abi: runningStatus.abi,
-      bundledVersion: runningStatus.bundledVersion,
-      installedVersion: runningStatus.installedVersion,
-      dshVersion: runningStatus.dshVersion,
-      nodeVersion: runningStatus.nodeVersion,
-      baseUrl: runningStatus.baseUrl,
-      token: runningStatus.token,
-      safShareAvailable: true,
-    );
-    await _check(
-      tester,
-      SettingsPageId.engine,
-      () => _app(tester, const EngineScreen(), [
-        localRuntimeProvider.overrideWith(() => FakeRuntime(LocalRuntimeState(loaded: true, status: androidRunning))),
-        settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
-      ]),
-    );
   });
 
   testWidgets('权限', (tester) async {

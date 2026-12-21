@@ -167,7 +167,6 @@ void main() {
       ]) {
         expect(_ids(old), contains(SettingsIndex.entry(page).id), reason: old);
       }
-      expect(_ids('引擎'), contains(SettingsIndex.entry(SettingsPageId.engine).id));
     });
 
     test('「别问我」 and 「自动执行命令」 both find 权限', () {

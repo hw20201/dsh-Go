@@ -28,7 +28,6 @@ import '../common/fluid_bits.dart' show FluidFadeIn;
 import '../chat/agent_chat_screen.dart';
 import '../chat/chat_screen.dart';
 import '../chat/composer_toast.dart' show composerToastGap;
-import '../engine/engine_screen.dart';
 import '../engine/reset_outcome.dart';
 import '../features/all_features_page.dart';
 import '../notify/background_net_host.dart';
@@ -242,7 +241,9 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
       DrawerDestination.web => null,
       DrawerDestination.remote => const RemoteScreen(),
       DrawerDestination.plugins => const PluginsScreen(),
-      DrawerDestination.engine => const EngineScreen(),
+      // The on-device engine is not part of this build: the drawer's engine
+      // slot opens the remote hosts instead.
+      DrawerDestination.engine => const RemoteScreen(),
       DrawerDestination.settings => const SettingsScreen(),
       DrawerDestination.settingsSearch => const SettingsSearchPage(),
       DrawerDestination.features => const AllFeaturesPage(),
@@ -361,29 +362,29 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     if (desktop) {
       return SafeModeNoticeListener(
         child: AnnotatedRegion<SystemUiOverlayStyle>(
-            value: dshSystemOverlay(Theme.of(context).brightness),
-            child: WallpaperBackdrop(
-              child: Scaffold(
-                backgroundColor: Colors.transparent,
-                // The chat screen handles the keyboard itself.
-                resizeToAvoidBottomInset: false,
-                body: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ..._backgroundHosts(),
-                    DesktopFrame(
-                      chat: chat,
-                      panel: external
-                          ? const AgentDetailPanel(key: ValueKey('agent-detail-panel'))
-                          : sessionId == null
-                          ? null
-                          : SessionDetailPage.panel(key: ValueKey(sessionId), sessionId: sessionId),
-                    ),
-                  ],
-                ),
+          value: dshSystemOverlay(Theme.of(context).brightness),
+          child: WallpaperBackdrop(
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              // The chat screen handles the keyboard itself.
+              resizeToAvoidBottomInset: false,
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ..._backgroundHosts(),
+                  DesktopFrame(
+                    chat: chat,
+                    panel: external
+                        ? const AgentDetailPanel(key: ValueKey('agent-detail-panel'))
+                        : sessionId == null
+                        ? null
+                        : SessionDetailPage.panel(key: ValueKey(sessionId), sessionId: sessionId),
+                  ),
+                ],
               ),
             ),
           ),
+        ),
       );
     }
 
@@ -413,133 +414,133 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     }
     return SafeModeNoticeListener(
       child: ListenableBuilder(
-          listenable: _openSignals,
-          builder: (context, child) => PopScope(
-            canPop: !_drawerOpen.value && !_quickPanelOpen.value && !(selecting && sidebar),
-            onPopInvokedWithResult: (didPop, _) {
-              if (didPop) return;
-              final selection = ref.read(drawerSelectionProvider.notifier);
-              if (_quickPanelOpen.value) {
-                _closeQuickPanel();
-              } else if (selection.active) {
-                selection.end();
-              } else {
-                _closeDrawer();
-              }
-            },
-            child: child!,
-          ),
-          child: AnnotatedRegion<SystemUiOverlayStyle>(
-            value: dshSystemOverlay(Theme.of(context).brightness),
-            // 首页 / 对话 and the drawer: the custom wallpaper when one is in use.
-            child: WallpaperBackdrop(
-              child: _DrawerNoticeTheme(
-                drawer: _drawer,
-                identityBar: _identityBar,
-                width: width,
-                child: Scaffold(
-                  backgroundColor: Colors.transparent,
-                  // The chat screen handles the keyboard itself.
-                  resizeToAvoidBottomInset: false,
-                  body: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ..._backgroundHosts(),
-                      ListenableBuilder(
-                        listenable: _openSignals,
-                        builder: (context, child) =>
-                            ExcludeSemantics(excluding: _drawerOpen.value || _quickPanelOpen.value, child: child!),
-                        child: _SideParallax(
-                          drawer: _drawer,
-                          drawerWidth: width,
-                          quickPanel: _quickPanel,
-                          quickPanelWidth: _quickPanelWidth(context),
-                          child: AdaptiveScaffold(
-                            layout: layout,
-                            // Stored choices arriving at launch snap into place.
-                            animate: prefs.loaded,
-                            body: RawGestureDetector(
-                              // translucent: join the hit chain without swallowing taps
-                              // meant for the chat; wraps the whole chat column so empty
-                              // areas still drag. Not 对话详情 beside it: its tabs swipe.
-                              // No drawer to pull while the sidebar shows.
-                              behavior: HitTestBehavior.translucent,
-                              gestures: {if (!sidebar) ..._drawerGestures, if (quickPanelOn) ..._quickPanelGestures},
-                              child: chat,
-                            ),
-                            sidebar: SessionsDrawer(
-                              key: const ValueKey('persistent-sidebar'),
-                              // It stays: picking a conversation just shows it.
-                              onClose: () {},
-                              onOpen: _openDestination,
-                            ),
-                            rail: AdaptiveRail(
-                              onMenu: _onMenu,
-                              menuTooltip: AdaptiveChrome.menuTooltipFor(layout),
-                              onSearch: _search,
-                              onHost: () =>
-                                  showHostSheet(context, onManage: () => _openDestination(DrawerDestination.remote)),
-                              onWeb: () => _openDestination(DrawerDestination.web),
-                              onSettings: () => _openDestination(DrawerDestination.settings),
-                            ),
-                            panel: !layout.panelAvailable
-                                ? null
-                                : external
-                                ? const AgentDetailPanel(key: ValueKey('agent-detail-panel'))
-                                : sessionId == null
-                                ? null
-                                : SessionDetailPage.panel(key: ValueKey(sessionId), sessionId: sessionId),
+        listenable: _openSignals,
+        builder: (context, child) => PopScope(
+          canPop: !_drawerOpen.value && !_quickPanelOpen.value && !(selecting && sidebar),
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            final selection = ref.read(drawerSelectionProvider.notifier);
+            if (_quickPanelOpen.value) {
+              _closeQuickPanel();
+            } else if (selection.active) {
+              selection.end();
+            } else {
+              _closeDrawer();
+            }
+          },
+          child: child!,
+        ),
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: dshSystemOverlay(Theme.of(context).brightness),
+          // 首页 / 对话 and the drawer: the custom wallpaper when one is in use.
+          child: WallpaperBackdrop(
+            child: _DrawerNoticeTheme(
+              drawer: _drawer,
+              identityBar: _identityBar,
+              width: width,
+              child: Scaffold(
+                backgroundColor: Colors.transparent,
+                // The chat screen handles the keyboard itself.
+                resizeToAvoidBottomInset: false,
+                body: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ..._backgroundHosts(),
+                    ListenableBuilder(
+                      listenable: _openSignals,
+                      builder: (context, child) =>
+                          ExcludeSemantics(excluding: _drawerOpen.value || _quickPanelOpen.value, child: child!),
+                      child: _SideParallax(
+                        drawer: _drawer,
+                        drawerWidth: width,
+                        quickPanel: _quickPanel,
+                        quickPanelWidth: _quickPanelWidth(context),
+                        child: AdaptiveScaffold(
+                          layout: layout,
+                          // Stored choices arriving at launch snap into place.
+                          animate: prefs.loaded,
+                          body: RawGestureDetector(
+                            // translucent: join the hit chain without swallowing taps
+                            // meant for the chat; wraps the whole chat column so empty
+                            // areas still drag. Not 对话详情 beside it: its tabs swipe.
+                            // No drawer to pull while the sidebar shows.
+                            behavior: HitTestBehavior.translucent,
+                            gestures: {if (!sidebar) ..._drawerGestures, if (quickPanelOn) ..._quickPanelGestures},
+                            child: chat,
                           ),
+                          sidebar: SessionsDrawer(
+                            key: const ValueKey('persistent-sidebar'),
+                            // It stays: picking a conversation just shows it.
+                            onClose: () {},
+                            onOpen: _openDestination,
+                          ),
+                          rail: AdaptiveRail(
+                            onMenu: _onMenu,
+                            menuTooltip: AdaptiveChrome.menuTooltipFor(layout),
+                            onSearch: _search,
+                            onHost: () =>
+                                showHostSheet(context, onManage: () => _openDestination(DrawerDestination.remote)),
+                            onWeb: () => _openDestination(DrawerDestination.web),
+                            onSettings: () => _openDestination(DrawerDestination.settings),
+                          ),
+                          panel: !layout.panelAvailable
+                              ? null
+                              : external
+                              ? const AgentDetailPanel(key: ValueKey('agent-detail-panel'))
+                              : sessionId == null
+                              ? null
+                              : SessionDetailPage.panel(key: ValueKey(sessionId), sessionId: sessionId),
                         ),
                       ),
-                      Positioned.fill(
-                        // The open drawer and its scrim take the swipe that pushes it
-                        // back; closed, nothing here is hit.
-                        child: RawGestureDetector(
-                          behavior: HitTestBehavior.deferToChild,
-                          gestures: _drawerGestures,
-                          child: _DrawerOverlay(
-                            animation: _drawer,
-                            width: width,
-                            drawer: SessionsDrawer(
-                              onClose: _closeDrawer,
-                              onOpen: _openDestination,
-                              identityBarHeight: _identityBar,
-                              drawerMotion: _drawer,
-                            ),
+                    ),
+                    Positioned.fill(
+                      // The open drawer and its scrim take the swipe that pushes it
+                      // back; closed, nothing here is hit.
+                      child: RawGestureDetector(
+                        behavior: HitTestBehavior.deferToChild,
+                        gestures: _drawerGestures,
+                        child: _DrawerOverlay(
+                          animation: _drawer,
+                          width: width,
+                          drawer: SessionsDrawer(
                             onClose: _closeDrawer,
+                            onOpen: _openDestination,
+                            identityBarHeight: _identityBar,
+                            drawerMotion: _drawer,
                           ),
+                          onClose: _closeDrawer,
                         ),
                       ),
-                      Positioned.fill(
-                        child: RawGestureDetector(
-                          behavior: HitTestBehavior.deferToChild,
-                          gestures: quickPanelOn ? _quickPanelGestures : const {},
-                          child: _DrawerOverlay(
-                            animation: _quickPanel,
-                            width: _quickPanelWidth(context),
-                            fromRight: true,
-                            drawer: ValueListenableBuilder<bool>(
-                              valueListenable: _quickPanelOpen,
-                              builder: (context, open, _) => QuickPanel(
-                                motion: _quickPanel,
-                                onOpen: _openDestination,
-                                onClose: _closeQuickPanel,
-                                sessionId: open && !external ? sessionId : null,
-                                agent: open && external,
-                              ),
+                    ),
+                    Positioned.fill(
+                      child: RawGestureDetector(
+                        behavior: HitTestBehavior.deferToChild,
+                        gestures: quickPanelOn ? _quickPanelGestures : const {},
+                        child: _DrawerOverlay(
+                          animation: _quickPanel,
+                          width: _quickPanelWidth(context),
+                          fromRight: true,
+                          drawer: ValueListenableBuilder<bool>(
+                            valueListenable: _quickPanelOpen,
+                            builder: (context, open, _) => QuickPanel(
+                              motion: _quickPanel,
+                              onOpen: _openDestination,
+                              onClose: _closeQuickPanel,
+                              sessionId: open && !external ? sessionId : null,
+                              agent: open && external,
                             ),
-                            onClose: _closeQuickPanel,
                           ),
+                          onClose: _closeQuickPanel,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
         ),
+      ),
     );
   }
 }
