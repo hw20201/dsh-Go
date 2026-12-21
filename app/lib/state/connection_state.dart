@@ -306,6 +306,17 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
       final link = DirectHostLink(
         config: config,
         loadSecrets: () => ref.read(hostsProvider.notifier).loadDirectSecrets(config.id),
+        saveSessionCookie: (cookie) async {
+          if (!ref.mounted) return;
+          // A rename keeps this link's connection identity and cookie ownership.
+          await ref
+              .read(hostsProvider.notifier)
+              .updateDirectSessionCookie(
+                config.id,
+                cookie,
+                isCurrent: () => ref.mounted && ref.read(hostsProvider).directById(config.id)?.connectionKey == key,
+              );
+        },
         kicks: ref.read(networkKicksProvider),
       );
       // Renames and Basic Auth users apply in place.

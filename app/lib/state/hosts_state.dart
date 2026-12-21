@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 
+import 'package:dsh_client/dsh_client.dart' show DshCookie;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -327,13 +328,63 @@ class HostsController extends Notifier<HostsState> {
       DirectSecrets.basicAuthPasswordKey(config.id),
       config.basicAuthUser == null ? null : secrets.basicAuthPassword,
     );
+    // The session cookie is a cache, not a user-entered credential: a save
+    // that does not mention it (the host form) leaves the stored cookie
+    // alone instead of evicting it. It is only replaced after a token login
+    // mints a fresh one (see [updateDirectSessionCookie]).
+    final cookie = secrets.sessionCookie;
+    if (cookie != null) {
+      await _secrets.write(DirectSecrets.sessionCookieKey(config.id), DirectSecrets.encodeSessionCookie(cookie));
+    }
   }
 
-  Future<DirectSecrets> loadDirectSecrets(String id) async {
+  /// Replaces only the launch token of an existing direct host. Unlike
+  /// [saveDirect], this never touches the Basic Auth password, so a token
+  /// refresh after a DSH restart cannot wipe a stored password.
+  Future<bool> updateDirectToken(
+    String id,
+    String token, {
+    DirectHostConfig? expected,
+    bool Function()? isCurrent,
+  }) async {
+    if (!await _waitForSnapshot()) return false;
+    final current = state.directById(id);
+    if (current == null || (expected != null && !identical(expected, current)) || (isCurrent != null && !isCurrent())) {
+      return false;
+    }
+    final trimmed = token.trim();
+    if (trimmed.isEmpty) return false;
+    await _secrets.write(DirectSecrets.tokenKey(id), trimmed);
+    ref.read(readListCredentialEpochProvider.notifier).advance();
+    return true;
+  }
+
+  /// Replaces only the session cookie of an existing direct host, after a
+  /// token login minted a fresh one. Unlike [saveDirect], this never touches
+  /// the launch token or the Basic Auth password.
+  Future<bool> updateDirectSessionCookie(
+    String id,
+    DshCookie cookie, {
+    DirectHostConfig? expected,
+    bool Function()? isCurrent,
+  }) async {
+    if (!await _waitForSnapshot()) return false;
+    final current = state.directById(id);
+    if (current == null || (expected != null && !identical(expected, current)) || (isCurrent != null && !isCurrent())) {
+      return false;
+    }
+    await _secrets.write(DirectSecrets.sessionCookieKey(id), DirectSecrets.encodeSessionCookie(cookie));
+    ref.read(readListCredentialEpochProvider.notifier).advance();
+    return true;
+  }
+
+  /// Editors need a complete read before writing the loaded credentials back.
+  Future<DirectSecrets> loadDirectSecrets(String id, {bool throwOnReadError = false}) async {
     Future<String?> get(String key) async {
       try {
         return await _secrets.read(key);
       } catch (_) {
+        if (throwOnReadError) rethrow;
         return null;
       }
     }
@@ -341,6 +392,7 @@ class HostsController extends Notifier<HostsState> {
     return DirectSecrets(
       token: await get(DirectSecrets.tokenKey(id)),
       basicAuthPassword: await get(DirectSecrets.basicAuthPasswordKey(id)),
+      sessionCookie: DirectSecrets.tryParseSessionCookie(await get(DirectSecrets.sessionCookieKey(id))),
     );
   }
 

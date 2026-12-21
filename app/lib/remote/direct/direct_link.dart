@@ -9,12 +9,28 @@ import 'direct_host_config.dart';
 /// Logs in to the `dsh web` at the saved server address.
 typedef DirectClientConnector = Future<DshClient> Function({
   required Uri baseUri,
-  required String token,
+  String? token,
+  DshCookie? cookie,
   DshBasicAuth? basicAuth,
 });
 
-Future<DshClient> _defaultConnector({required Uri baseUri, required String token, DshBasicAuth? basicAuth}) =>
-    DshClient.connect(baseUri: baseUri, token: token, basicAuth: basicAuth, backgroundLists: true, startMux: false);
+Future<DshClient> _defaultConnector({
+  required Uri baseUri,
+  String? token,
+  DshCookie? cookie,
+  DshBasicAuth? basicAuth,
+}) => DshClient.connect(
+  baseUri: baseUri,
+  token: token,
+  cookie: cookie,
+  basicAuth: basicAuth,
+  backgroundLists: true,
+  startMux: false,
+);
+
+/// Persists a session cookie a token login minted, so the next connect can
+/// use it instead of the launch token. Null for links that must not persist.
+typedef DirectSessionCookieSaver = Future<void> Function(DshCookie cookie);
 
 /// A direct DSH host: plain HTTP/WebSocket to the server, the way DSH Mobile
 /// connects (no SSH, no relay). The server's launch token logs in; an nginx
@@ -27,10 +43,12 @@ class DirectHostLink implements HostLink {
     required this._config,
     required this._loadSecrets,
     DirectClientConnector? connectClient,
+    DirectSessionCookieSaver? saveSessionCookie,
     Stream<void>? kicks,
     Backoff? backoff,
     this.retryFirstOpen = true,
   }) : _connectClient = connectClient ?? _defaultConnector,
+       _saveSessionCookie = saveSessionCookie,
        _backoff = backoff ?? Backoff() {
     _kickSub = kicks?.listen((_) => kick());
   }
@@ -38,6 +56,7 @@ class DirectHostLink implements HostLink {
   DirectHostConfig _config;
   final Future<DirectSecrets> Function() _loadSecrets;
   final DirectClientConnector _connectClient;
+  final DirectSessionCookieSaver? _saveSessionCookie;
   final Backoff _backoff;
 
   /// False for "测试连接": report the first failure instead of retrying.
@@ -129,8 +148,10 @@ class DirectHostLink implements HostLink {
     _emit(HostLinkStatus(HostLinkPhase.failed, step: _status.step, completed: _status.completed, error: error));
   }
 
-  /// One full attempt: log in with the saved token (and Basic Auth, if the
-  /// server sits behind one).
+  /// One full attempt: log in with the stored session cookie when there is
+  /// one (it survives `dsh web` restarts), otherwise with the saved launch
+  /// token (and Basic Auth, if the server sits behind one). A rejected
+  /// cookie falls back to the token, which mints a fresh cookie.
   Future<DshClient> _connectOnce() async {
     final secrets = await _loadSecrets();
     _checkOpen();
@@ -138,14 +159,24 @@ class DirectHostLink implements HostLink {
     if (token == null || token.isEmpty) {
       throw HostLinkError(HostLinkErrorKind.loginFailed, appL10n.remoteErrDirectTokenMissing, retryable: false);
     }
-    _token = token;
     final user = _config.basicAuthUser;
-    final basicAuth = user == null || user.isEmpty
-        ? null
-        : (username: user, password: secrets.basicAuthPassword ?? '');
-    final DshClient client;
+    final basicAuth = user == null || user.isEmpty ? null : (username: user, password: secrets.basicAuthPassword ?? '');
+    late final DshClient client;
     try {
-      client = await _connectClient(baseUri: _config.uri, token: token, basicAuth: basicAuth);
+      final cookie = _usableCookie(secrets);
+      if (cookie != null) {
+        try {
+          client = await _connectClient(baseUri: _config.uri, cookie: cookie, basicAuth: basicAuth);
+        } on DshHttpException catch (e) {
+          // Only a rejected cookie falls back to the token; anything else
+          // (a network failure, a 403, Basic Auth) fails as a token login
+          // would, without spending the token attempt.
+          if (e.statusCode != 401) rethrow;
+          client = await _connectWithToken(token, basicAuth);
+        }
+      } else {
+        client = await _connectWithToken(token, basicAuth);
+      }
     } on DshHttpException catch (e) {
       throw HostLinkError(
         HostLinkErrorKind.loginFailed,
@@ -165,6 +196,7 @@ class DirectHostLink implements HostLink {
       await client.close().catchError((_) {});
       throw StateError('link closed');
     }
+    _token = token;
     final existing = _client;
     _client = client;
     _watchMux(client);
@@ -172,14 +204,54 @@ class DirectHostLink implements HostLink {
       _clients.add(client);
       unawaited(existing.close().catchError((_) {}));
     }
-    _emit(
-      HostLinkStatus(
-        HostLinkPhase.connected,
-        completed: HostLinkStep.values.toSet(),
-        detail: _config.baseUri,
-      ),
-    );
+    _emit(HostLinkStatus(HostLinkPhase.connected, completed: HostLinkStep.values.toSet(), detail: _config.baseUri));
     return client;
+  }
+
+  /// Logs in with the launch token and persists the session cookie it mints.
+  Future<DshClient> _connectWithToken(String token, DshBasicAuth? basicAuth) async {
+    final client = await _connectClient(baseUri: _config.uri, token: token, basicAuth: basicAuth);
+    await _saveMintedCookie(client);
+    return client;
+  }
+
+  /// Persists the session cookie a token login minted. Best effort: a failed
+  /// save only means the next connect logs in with the token again.
+  Future<void> _saveMintedCookie(DshClient client) async {
+    final save = _saveSessionCookie;
+    if (save == null) return;
+    DshCookie? minted;
+    try {
+      minted = client.connection.cookie;
+    } on StateError {
+      // A connector returning a non-HTTP carrier has no cookie to save.
+      return;
+    }
+    if (minted == null) return;
+    try {
+      await save(minted);
+    } catch (_) {
+      // Best effort (see above).
+    }
+  }
+
+  /// The stored session cookie when it can still log in to this host: not
+  /// expired, and bound to this host's authority. Anything else falls back
+  /// to the launch token, which mints a fresh cookie.
+  DshCookie? _usableCookie(DirectSecrets secrets) {
+    final cookie = secrets.sessionCookie;
+    if (cookie == null || cookie.name.isEmpty || cookie.value.isEmpty) return null;
+    if (cookie.isExpiredAt(DateTime.now())) return null;
+    if (cookie.authority != _authorityOf(_config.uri)) return null;
+    return cookie;
+  }
+
+  /// `host:port` the cookie is bound to, the same rule `DshConnection`
+  /// uses: the default port for the scheme is omitted.
+  static String _authorityOf(Uri uri) {
+    final host = uri.host.contains(':') ? '[${uri.host}]' : uri.host;
+    final defaultPort = uri.scheme == 'https' ? 443 : 80;
+    return uri.hasPort && uri.port != defaultPort ? '$host:${uri.port}' : host;
   }
 
   void _watchMux(DshClient client) {
