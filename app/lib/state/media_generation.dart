@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../media/generate_header.dart';
+import 'draft_store.dart' show ChatDraftKeys;
 import 'engine_settings_state.dart';
 import 'media_catalog.dart';
 import 'plugins_state.dart';
@@ -319,7 +320,7 @@ class GenerateModeStore extends Notifier<GenerateModes> {
         byKey: {
           if (modes is Map)
             for (final MapEntry(:key, :value) in modes.entries)
-              if (key is String && key != 'new') key: GenerateParams.fromJson(value),
+              if (key is String && !ChatDraftKeys.isNew(key)) key: GenerateParams.fromJson(value),
           ...state.byKey,
         },
         lastImage: json['image'] == null ? state.lastImage : GenerateParams.fromJson(json['image']),
@@ -334,7 +335,7 @@ class GenerateModeStore extends Notifier<GenerateModes> {
   Future<void> _save() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final entries = state.byKey.entries.where((e) => e.key != 'new').toList();
+      final entries = state.byKey.entries.where((e) => !ChatDraftKeys.isNew(e.key)).toList();
       final kept = entries.length > keep ? entries.sublist(entries.length - keep) : entries;
       await prefs.setString(
         prefsKey,

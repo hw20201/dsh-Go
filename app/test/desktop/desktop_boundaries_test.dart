@@ -166,6 +166,8 @@ void main() {
     final container = ProviderScope.containerOf(tester.element(find.byType(RemoteScreen)));
     final desk = container.read(computersProvider).computers.single;
     final row = find.byKey(ValueKey('computer-${desk.id}'));
+    await tester.scrollUntilVisible(row, 150, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(row, findsOneWidget);
 
     // Rename fails when SharedPreferences refuses the write -> shows SnackBar and keeps original name.

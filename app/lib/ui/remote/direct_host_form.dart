@@ -22,7 +22,10 @@ import 'link_progress.dart';
 /// Mobile connects), with a "测试连接" that runs the real connect flow and
 /// shows each step.
 class DirectHostFormPage extends ConsumerStatefulWidget {
-  const DirectHostFormPage({super.key, this.existing, this.initialStatus});
+  const DirectHostFormPage({super.key, this.existing, this.initialOrigin, this.initialStatus});
+
+  /// For a new workspace on the current server. No path or secrets are inherited.
+  final String? initialOrigin;
 
   /// Null to add a new host.
   final DirectHostConfig? existing;
@@ -38,13 +41,17 @@ class DirectHostFormPage extends ConsumerStatefulWidget {
 class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
   late final String _id = widget.existing?.id ?? DirectHostConfig.newId();
   late final _name = TextEditingController(text: widget.existing?.name ?? '');
-  late final _serverUrl = TextEditingController(text: widget.existing?.baseUri ?? '');
+  late final _serverUrl = TextEditingController(
+    text: widget.existing?.displayAddress ?? (widget.initialOrigin == null ? '' : '${widget.initialOrigin}/'),
+  );
   late final _basicUser = TextEditingController(text: widget.existing?.basicAuthUser ?? '');
   final _token = TextEditingController();
   final _basicPassword = TextEditingController();
   bool _obscureToken = true;
   bool _obscurePassword = true;
   bool _saving = false;
+  bool _addressChanged = false;
+  DirectSecrets? _savedLogin;
 
   /// A problem that isn't about one field (saving failed).
   String? _formError;
@@ -104,17 +111,14 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
     }
     if (!mounted) return;
     setState(() {
+      _savedLogin = secrets;
       // Text edits (including paste and an explicit clear) win over a late
       // storage read. Selection-only changes still allow the initial load.
-      if (!edited.contains(_token)) _token.text = secrets.token ?? '';
-      if (!edited.contains(_basicPassword)) _basicPassword.text = secrets.basicAuthPassword ?? '';
+      if (!_addressChanged && !edited.contains(_token)) _token.text = secrets.token ?? '';
+      if (!_addressChanged && !edited.contains(_basicPassword)) _basicPassword.text = secrets.basicAuthPassword ?? '';
       // Hydrate only the original secret values in the clean baseline. Other
       // fields may have been edited while secure storage was being read.
-      _clean = jsonEncode({
-        ...clean,
-        'token': secrets.token ?? '',
-        'basicPassword': secrets.basicAuthPassword ?? '',
-      });
+      _clean = jsonEncode({...clean, 'token': secrets.token ?? '', 'basicPassword': secrets.basicAuthPassword ?? ''});
     });
   }
 
@@ -128,19 +132,8 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
     super.dispose();
   }
 
-  /// The server address as the client dials it (a missing scheme means
-  /// https), or null when it is not an http(s) address at all.
-  static Uri? _parseServerUrl(String raw) {
-    var text = raw.trim();
-    if (text.isEmpty) return null;
-    if (!text.contains('://')) text = 'https://$text';
-    final uri = Uri.tryParse(text);
-    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https') || uri.host.isEmpty) return null;
-    return uri;
-  }
-
   DirectHostConfig? _draft() {
-    final url = _parseServerUrl(_serverUrl.text);
+    final url = DirectHostConfig.parseAddress(_serverUrl.text, initialOrigin: widget.initialOrigin);
     final errors = <_F, String>{
       if (url == null) _F.serverUrl: context.l10n.remoteDirectBadUrl,
       if (_token.text.trim().isEmpty) _F.token: context.l10n.remoteErrDirectTokenMissing,
@@ -168,7 +161,7 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
     final name = _name.text.trim();
     return DirectHostConfig(
       id: _id,
-      name: name.isEmpty ? url!.host : name,
+      name: name.isEmpty ? '${url!.authority}${url.path}' : name,
       baseUri: url.toString(),
       basicAuthUser: _basicUser.text.trim().isEmpty ? null : _basicUser.text.trim(),
     );
@@ -176,23 +169,37 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
 
   /// Typing in a field clears its error.
   void _edited(_F field) {
+    // Never offer the saved credentials to a different mount, even in Test connection.
+    if (field == _F.serverUrl &&
+        _editing &&
+        !_addressChanged &&
+        DirectHostConfig.parseAddress(_serverUrl.text) != widget.existing!.uri) {
+      _addressChanged = true;
+      _token.clear();
+      _basicPassword.clear();
+    }
     if (_errors.containsKey(field)) setState(() => _errors = {..._errors}..remove(field));
   }
 
-  DirectSecrets get _secrets =>
-      DirectSecrets(token: _token.text.trim(), basicAuthPassword: _basicPassword.text);
+  DirectSecrets get _secrets => DirectSecrets(token: _token.text.trim(), basicAuthPassword: _basicPassword.text);
 
   Future<void> _runTest() async {
     FocusManager.instance.primaryFocus?.unfocus();
     final config = _draft();
     if (config == null) return;
+    // Test the same login as a reconnect unless the user is testing new credentials.
+    final saved = _savedLogin;
+    final credentials =
+        saved != null &&
+            widget.existing?.connectionKey == config.connectionKey &&
+            _token.text.trim() == saved.token &&
+            _basicPassword.text == (saved.basicAuthPassword ?? '')
+        ? saved
+        : _secrets;
     await _testSub?.cancel();
     await _test?.close();
-    final link = DirectHostLink(
-      config: config,
-      loadSecrets: () async => _secrets,
-      retryFirstOpen: false,
-    );
+    if (!mounted) return;
+    final link = DirectHostLink(config: config, loadSecrets: () async => credentials, retryFirstOpen: false);
     _test = link;
     setState(() => _testStatus = const HostLinkStatus(HostLinkPhase.connecting, step: HostLinkStep.connect));
     _testSub = link.statuses.listen((s) {
@@ -292,7 +299,7 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
                       child: TextField(
                         controller: _name,
                         textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(hintText: l10n.remoteHostNameHint),
+                        decoration: InputDecoration(hintText: l10n.remoteDirectName),
                       ),
                     ),
                     FormFieldBlock(

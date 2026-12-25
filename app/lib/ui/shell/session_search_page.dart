@@ -447,15 +447,13 @@ class _SearchBody extends ConsumerWidget {
     }
     final connected = ref.watch(activeConnectionProvider.select((c) => c.value?.hasDsh ?? false));
     final host = ref.watch(activeHostProvider);
-    final hostName =
-        ref.watch(hostNameProvider(host)) ??
-        (host.isLocal ? (isDesktop ? l10n.desktopThisComputer : l10n.commonThisPhone) : l10n.commonRemoteHost);
+    final hostName = ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
 
     if (!connected && (sessions.value?.isEmpty ?? true)) {
       onResults(const []);
       return _Notice(
-        icon: host.isLocal ? AppIcons.power : AppIcons.disconnected,
-        title: host.isLocal ? l10n.shellEngineNotRunning : l10n.shellHostNotConnected(hostName),
+        icon: AppIcons.disconnected,
+        title: host.isLocal ? l10n.remoteConnectComputer : l10n.shellHostNotConnected(hostName),
         body: l10n.shellSearchAfterConnecting,
       );
     }

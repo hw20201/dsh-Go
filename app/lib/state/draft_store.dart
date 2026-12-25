@@ -1,12 +1,32 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../clipboard/binary_text.dart';
 import 'attachments.dart';
+import 'hosts_state.dart';
+
+/// A direct workspace can move without changing its saved id. Bind drafts to
+/// both, but keep addresses and Basic Auth names out of persisted draft keys.
+final chatDraftKeysProvider = Provider<ChatDraftKeys>((ref) {
+  final host = ref.watch(activeHostProvider);
+  if (host.kind != HostKind.direct) return const ChatDraftKeys(null);
+  final mount = ref.watch(hostsProvider.select((s) => s.directById(host.id)?.connectionKey));
+  return ChatDraftKeys(sha256.convert(utf8.encode(jsonEncode([host.id, mount]))).toString());
+});
+
+extension type const ChatDraftKeys(String? _workspace) {
+  String call(String? sessionId) {
+    if (_workspace == null) return sessionId ?? 'new';
+    return sessionId == null ? 'new:direct:$_workspace' : 'direct:$_workspace:$sessionId';
+  }
+
+  static bool isNew(String key) => key == 'new' || key.startsWith('new:direct:');
+}
 
 /// What is in the composer of one conversation and not sent yet.
 class ChatDraft {
@@ -20,7 +40,7 @@ class ChatDraft {
 class DraftState {
   const DraftState({this.drafts = const {}, this.loaded = false});
 
-  /// By session id; `new` is the new-chat screen.
+  /// By composer key, including the workspace on direct connections.
   final Map<String, ChatDraft> drafts;
 
   /// The saved texts are in (they arrive a moment after launch).

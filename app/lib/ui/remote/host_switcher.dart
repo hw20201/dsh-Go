@@ -16,11 +16,12 @@ import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'agent_backend_section.dart';
+import 'direct_host_form.dart';
 import 'host_key_dialog.dart';
 import 'host_status.dart';
+import 'remote_screen.dart' show RemoteScreen;
 
-/// Drawer-header chip: `● 本机 · 运行中 ⌄` / `● 电脑 · 已连接 ⌄`. Opens the
-/// host sheet.
+/// Drawer-header chip with the current host and its connection status.
 class HostChip extends ConsumerWidget {
   const HostChip({super.key, required this.onTap});
 
@@ -32,7 +33,7 @@ class HostChip extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final host = ref.watch(activeHostProvider);
-    final name = ref.watch(hostNameProvider(host)) ?? (host.isLocal ? l10n.commonThisPhone : l10n.commonRemoteHost);
+    final name = ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
     final view = watchHostStatus(ref, host);
     return Semantics(
       button: true,
@@ -67,12 +68,62 @@ class HostChip extends ConsumerWidget {
   }
 }
 
-/// "切换主机": 本机, saved SSH hosts and the DSH Remote account's hosts, each
-/// with its state; picking one makes it active. [onManage] opens the remote
-/// page.
-Future<void> showHostSheet(BuildContext context, {required VoidCallback onManage}) {
+/// Same-site workspaces can share a display name. Long-press to check the
+/// current mount without taking more space from the chat title.
+class HeaderHostKey extends ConsumerWidget {
+  const HeaderHostKey({super.key, required this.style, required this.gap});
+
+  final GlassStyle? style;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(hostsProvider.select((s) => s.direct.isNotEmpty))) return const SizedBox.shrink();
+    final active = ref.watch(activeHostProvider);
+    final address = active.kind == HostKind.direct
+        ? ref.watch(hostsProvider.select((s) => s.directById(active.id)?.displayAddress))
+        : null;
+    final label = context.l10n.remoteSwitchHost;
+    void open() => showHostSheet(context);
+    return Padding(
+      padding: EdgeInsets.only(left: gap),
+      child: SizedBox.square(
+        dimension: 44,
+        child: Semantics(
+          key: const ValueKey('chat-switch-host'),
+          button: true,
+          label: label,
+          value: address,
+          onTap: open,
+          excludeSemantics: true,
+          child: GlassSurface(
+            tier: GlassTier.chrome,
+            style: style,
+            circle: true,
+            grouped: true,
+            onTap: open,
+            child: Tooltip(
+              message: address == null ? label : '$label\n$address',
+              child: Center(child: Icon(AppIcons.swap, size: 21, color: Theme.of(context).colorScheme.onSurface)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Picking a workspace or computer makes it active. [onManage] opens the remote page.
+Future<void> showHostSheet(BuildContext context, {VoidCallback? onManage}) {
   unawaited(ProviderScope.containerOf(context, listen: false).read(hostsProvider.notifier).ready);
-  return showAppSheet<void>(context, isScrollControlled: true, builder: (sheet) => HostSheet(onManage: onManage));
+  final navigator = Navigator.of(context);
+  return showAppSheet<void>(
+    context,
+    isScrollControlled: true,
+    builder: (sheet) => HostSheet(
+      onManage: onManage ?? () => navigator.push(MaterialPageRoute<void>(builder: (_) => const RemoteScreen())),
+    ),
+  );
 }
 
 class HostSheet extends ConsumerWidget {
@@ -84,11 +135,15 @@ class HostSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final active = ref.watch(activeHostProvider);
+    final direct = ref.watch(hostsProvider.select((s) => s.direct));
     final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
     final computers = ref.watch(computersProvider.select((s) => s.computers));
     final onThisComputer = ref.watch(thisHostPlaceProvider) != null;
     final account = ref.watch(relayAccountProvider).value;
     final relayHosts = account?.signedIn == true ? account!.hosts : const <RelayHost>[];
+    final hasOtherHosts = onThisComputer || computers.isNotEmpty || ssh.isNotEmpty || relayHosts.isNotEmpty;
+    final hasHosts = direct.isNotEmpty || hasOtherHosts;
+    const margin = EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12);
 
     Future<void> pick(HostRef host) async {
       if (host == active) {
@@ -98,6 +153,13 @@ class HostSheet extends ConsumerWidget {
       final navigator = Navigator.of(context);
       final ok = await activateHost(context, ref, host);
       if (ok && navigator.mounted) navigator.pop();
+    }
+
+    Future<void> addDirect() async {
+      final origin = active.kind == HostKind.direct ? ref.read(hostsProvider).directById(active.id)?.origin : null;
+      final saved = await Navigator.of(context)
+          .push<DirectHostConfig>(MaterialPageRoute(builder: (_) => DirectHostFormPage(initialOrigin: origin)));
+      if (saved != null && context.mounted) await pick(HostRef.direct(saved.id));
     }
 
     return SafeArea(
@@ -111,45 +173,67 @@ class HostSheet extends ConsumerWidget {
             children: [
               SheetTitleBar(l10n.remoteSwitchHost),
               SheetGroup(
-                margin: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
+                title: l10n.remoteDirectHosts,
+                margin: margin,
                 children: [
-                  if (onThisComputer)
+                  SettingsTile(
+                    icon: AppIcons.add,
+                    tint: hostKindTint(HostKind.direct),
+                    title: l10n.remoteDirectAdd,
+                    subtitle: direct.isEmpty ? l10n.remoteDirectHostsIntro : null,
+                    onTap: () => unawaited(addDirect()),
+                  ),
+                  for (final config in direct)
                     _HostRow(
-                      host: HostRef.thisComputer,
-                      title: l10n.computerThisComputer,
-                      subtitle: '',
-                      active: active.isThisComputer,
-                      onTap: () => pick(HostRef.thisComputer),
-                    ),
-                  for (final c in computers)
-                    _HostRow(
-                      host: HostRef.computer(c.id),
-                      title: c.name,
-                      subtitle: c.addresses.firstOrNull ?? '',
-                      active: active == HostRef.computer(c.id),
-                      onTap: () => pick(HostRef.computer(c.id)),
-                    ),
-                  for (final h in ssh)
-                    _HostRow(
-                      host: HostRef.ssh(h.id),
-                      title: h.name,
-                      subtitle: 'SSH · ${h.address}',
-                      active: active == HostRef.ssh(h.id),
-                      onTap: () => pick(HostRef.ssh(h.id)),
-                    ),
-                  for (final h in relayHosts)
-                    _HostRow(
-                      host: HostRef.relay(h.id, name: h.name),
-                      title: h.name,
-                      subtitle: h.platform == null
-                          ? l10n.remoteRemoteLabel
-                          : l10n.remoteRemotePlatform(RelayHost.platformLabel(h.platform!)),
-                      active: active == HostRef.relay(h.id),
-                      relay: h,
-                      onTap: () => pick(HostRef.relay(h.id, name: h.name)),
+                      host: HostRef.direct(config.id),
+                      title: config.name,
+                      subtitle: config.displayAddress,
+                      active: active == HostRef.direct(config.id),
+                      onTap: () => pick(HostRef.direct(config.id)),
                     ),
                 ],
               ),
+              if (hasOtherHosts)
+                SheetGroup(
+                  margin: margin,
+                  children: [
+                    if (onThisComputer)
+                      _HostRow(
+                        host: HostRef.thisComputer,
+                        title: l10n.computerThisComputer,
+                        subtitle: '',
+                        active: active.isThisComputer,
+                        onTap: () => pick(HostRef.thisComputer),
+                      ),
+                    for (final c in computers)
+                      _HostRow(
+                        host: HostRef.computer(c.id),
+                        title: c.name,
+                        subtitle: c.addresses.firstOrNull ?? '',
+                        active: active == HostRef.computer(c.id),
+                        onTap: () => pick(HostRef.computer(c.id)),
+                      ),
+                    for (final h in ssh)
+                      _HostRow(
+                        host: HostRef.ssh(h.id),
+                        title: h.name,
+                        subtitle: 'SSH · ${h.address}',
+                        active: active == HostRef.ssh(h.id),
+                        onTap: () => pick(HostRef.ssh(h.id)),
+                      ),
+                    for (final h in relayHosts)
+                      _HostRow(
+                        host: HostRef.relay(h.id, name: h.name),
+                        title: h.name,
+                        subtitle: h.platform == null
+                            ? l10n.remoteRemoteLabel
+                            : l10n.remoteRemotePlatform(RelayHost.platformLabel(h.platform!)),
+                        active: active == HostRef.relay(h.id),
+                        relay: h,
+                        onTap: () => pick(HostRef.relay(h.id, name: h.name)),
+                      ),
+                  ],
+                ),
               if (relayHosts.length > 1)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset + 8, 0, SheetTitleBar.inset + 8, 12),
@@ -160,19 +244,15 @@ class HostSheet extends ConsumerWidget {
                 ),
               const AgentBackendSection(),
               SheetGroup(
-                margin: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
+                margin: margin,
                 children: [
                   // The hive is a tap from the drawer: all the agents of all Hosts, and their rooms.
                   if (!isDesktop) const HiveEntryTile(),
                   SettingsTile(
-                    icon: ssh.isEmpty && relayHosts.isEmpty && computers.isEmpty ? AppIcons.add : AppIcons.configure,
+                    icon: hasHosts ? AppIcons.configure : AppIcons.add,
                     tinted: false,
-                    title: ssh.isEmpty && relayHosts.isEmpty && computers.isEmpty
-                        ? l10n.remoteConnectComputer
-                        : l10n.remoteManageHosts,
-                    subtitle: ssh.isEmpty && relayHosts.isEmpty && computers.isEmpty
-                        ? l10n.remoteConnectionMethods
-                        : null,
+                    title: hasHosts ? l10n.remoteManageHosts : l10n.remoteConnectComputer,
+                    subtitle: hasHosts ? null : l10n.remoteConnectionMethods,
                     onTap: () {
                       Navigator.of(context).pop();
                       onManage();
@@ -209,10 +289,8 @@ class _HostRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    // Live state for 本机 and the active remote host; presence for relay
-    // hosts; nothing for idle SSH hosts (connecting just to show a dot
-    // would cost a login).
-    final HostStatusView? view = host.isLocal || active
+    // Only the active host needs a live link. Relay presence is already available.
+    final HostStatusView? view = active
         ? watchHostStatus(ref, host)
         : relay != null
         ? HostStatusView.ofRelayHost(relay!)

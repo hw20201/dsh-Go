@@ -124,10 +124,8 @@ class SettingsScreen extends ConsumerWidget {
     // 通用. HarmonyOS has no battery exemption to report.
     final exempt = android ? ref.watch(batteryExemptProvider).value : null;
     // 主机.
-    final ssh = ref.watch(hostsProvider.select((s) => s.ssh.length));
-    final hostName = host.isLocal
-        ? (desktop ? l10n.desktopThisComputer : l10n.commonThisPhone)
-        : ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
+    final savedHosts = ref.watch(hostsProvider.select((s) => s.ssh.length + s.direct.length));
+    final hostName = host.isLocal ? l10n.commonNotConnected : ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
     // 帮助与关于.
     final update = ref.watch(appUpdateProvider);
     final newVersion = update.hasUpdate && !update.isSkipped;
@@ -291,7 +289,7 @@ class SettingsScreen extends ConsumerWidget {
               icon: AppIcons.remoteHosts,
               tint: SettingsHues.hosts,
               spot: SettingsIndex.entry(SettingsPageId.remote),
-              value: ssh == 0 ? null : Text(l10n.hubValueHosts(ssh)),
+              value: savedHosts == 0 ? null : Text(l10n.hubValueHosts(savedHosts)),
               onTap: () => _push(context, const RemoteScreen()),
             ),
             SettingsTile(

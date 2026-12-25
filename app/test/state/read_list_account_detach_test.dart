@@ -151,6 +151,7 @@ class _RuntimeHarness {
     c = ProviderContainer(
       overrides: [
         activeHostProvider.overrideWith(FixedHost.new),
+        activeConnectionProvider.overrideWith((ref) => ref.watch(localConnectionProvider)),
         runtimeBridgeProvider.overrideWithValue(bridge),
         networkKicksProvider.overrideWithValue(const Stream.empty()),
         localClientConnectorProvider.overrideWithValue(({required baseUri, required token}) async {

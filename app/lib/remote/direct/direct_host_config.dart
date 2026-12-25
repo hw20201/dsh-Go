@@ -24,13 +24,38 @@ class DirectHostConfig {
   /// if any. The password lives in the secret store; null means no Basic Auth.
   final String? basicAuthUser;
 
-  /// The address as the client dials it (no trailing slash).
-  Uri get uri {
-    var text = baseUri.trim();
-    while (text.endsWith('/')) {
-      text = text.substring(0, text.length - 1);
+  /// Older forms also accepted query strings and user info. Never forward
+  /// those as part of a workspace address.
+  Uri get uri => _address(baseUri)!;
+
+  static Uri? _address(String text, {bool legacy = true}) {
+    final url = Uri.tryParse(text.trim());
+    if (url == null || (url.scheme != 'https' && url.scheme != 'http') || url.host.isEmpty) return null;
+    if (!legacy && (url.userInfo.isNotEmpty || url.hasQuery || url.hasFragment)) return null;
+    final mount = url.path.replaceFirst(RegExp(r'/+$'), '');
+    return Uri.parse('${url.origin}$mount');
+  }
+
+  /// The origin alone may be reused to add a sibling workspace, never credentials.
+  String? get origin => _address(baseUri)?.origin;
+
+  /// Keep the mount visible, even for legacy entries named after their domain.
+  String get displayAddress {
+    final url = _address(baseUri);
+    return url == null ? '' : '$url/';
+  }
+
+  /// Normalize only the trailing slash. The path is part of the workspace identity.
+  static Uri? parseAddress(String raw, {String? initialOrigin}) {
+    var text = raw.trim();
+    if (text.isEmpty) return null;
+    if (text.startsWith('/')) {
+      if (initialOrigin == null || text.startsWith('//')) return null;
+      text = '$initialOrigin$text';
+    } else if (!text.contains('://')) {
+      text = 'https://$text';
     }
-    return Uri.parse(text);
+    return _address(text, legacy: false);
   }
 
   /// Fields that require a new connection when they change (a rename doesn't).
@@ -62,11 +87,13 @@ class DirectHostConfig {
     final name = raw['name'];
     final baseUri = raw['baseUri'];
     if (id is! String || id.isEmpty || name is! String || baseUri is! String || baseUri.isEmpty) return null;
+    final address = _address(baseUri);
+    if (address == null) return null;
     final basicAuthUser = raw['basicAuthUser'];
     return DirectHostConfig(
       id: id,
       name: name,
-      baseUri: baseUri,
+      baseUri: address.toString(),
       basicAuthUser: basicAuthUser is String && basicAuthUser.isNotEmpty ? basicAuthUser : null,
     );
   }
@@ -93,17 +120,23 @@ class DirectSecrets {
   static String basicAuthPasswordKey(String hostId) => 'direct.$hostId.basicAuthPassword';
   static String sessionCookieKey(String hostId) => 'direct.$hostId.sessionCookie';
 
-  /// The stored form of [cookie] (its JSON).
-  static String encodeSessionCookie(DshCookie cookie) => jsonEncode(cookie.toJson());
+  /// The server scopes cookies by authority. We also bind them to a mount
+  /// so that a late write for a previous address can't log in to its sibling.
+  static String encodeSessionCookie(DshCookie cookie, {String? connectionKey}) =>
+      jsonEncode({...cookie.toJson(), 'workspace': ?connectionKey});
 
   /// Parses a stored session cookie; null when the value is missing,
   /// malformed, or not a `dsh-auth-` cookie, so a corrupt entry can never
   /// log in as something else.
-  static DshCookie? tryParseSessionCookie(String? raw) {
+  static DshCookie? tryParseSessionCookie(String? raw, {String? connectionKey}) {
     if (raw == null || raw.isEmpty) return null;
     try {
       final parsed = jsonDecode(raw);
       if (parsed is! Map<String, Object?>) return null;
+      // Existing installations only have the per-id key. Keep those cookies
+      // until the endpoint changes or a login replaces them.
+      final scope = parsed['workspace'];
+      if (scope != null && scope != connectionKey) return null;
       final cookie = DshCookie.fromJson(parsed);
       if (!cookie.name.startsWith('dsh-auth-') || cookie.value.isEmpty || cookie.authority.isEmpty) return null;
       return cookie;

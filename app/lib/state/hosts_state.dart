@@ -171,6 +171,10 @@ class HostsController extends Notifier<HostsState> {
         final list = jsonDecode(raw);
         if (list is List) hosts = list.map(SshHostConfig.fromJson).whereType<SshHostConfig>().toList();
       }
+    } on FormatException {
+      // The two inventories are independent. A corrupt SSH list must not hide workspaces.
+    }
+    try {
       final directRaw = (await SharedPreferences.getInstance()).getString(directPrefsKey);
       if (directRaw != null) {
         final list = jsonDecode(directRaw);
@@ -302,8 +306,18 @@ class HostsController extends Notifier<HostsState> {
   /// Returns the preferences write result.
   Future<bool> saveDirect(DirectHostConfig config, {DirectSecrets? secrets}) async {
     if (!await _waitForSnapshot()) return false;
+    final previous = state.directById(config.id);
+    final moved = previous != null && previous.connectionKey != config.connectionKey;
+    // Old cookies have no mount metadata. Retire them before replacing the address.
+    if (moved) {
+      if (secrets == null) return false;
+      await _secrets.delete(DirectSecrets.sessionCookieKey(config.id));
+    }
     ref.read(readListCredentialEpochProvider.notifier).advance();
     if (secrets != null) await _writeDirectSecrets(config, secrets);
+    if (moved && ref.read(activeHostProvider) == HostRef.direct(config.id)) {
+      ref.read(currentSessionProvider.notifier).select(null);
+    }
     final hosts = [...state.direct];
     final index = hosts.indexWhere((h) => h.id == config.id);
     if (index >= 0) {
@@ -334,7 +348,10 @@ class HostsController extends Notifier<HostsState> {
     // mints a fresh one (see [updateDirectSessionCookie]).
     final cookie = secrets.sessionCookie;
     if (cookie != null) {
-      await _secrets.write(DirectSecrets.sessionCookieKey(config.id), DirectSecrets.encodeSessionCookie(cookie));
+      await _secrets.write(
+        DirectSecrets.sessionCookieKey(config.id),
+        DirectSecrets.encodeSessionCookie(cookie, connectionKey: config.connectionKey),
+      );
     }
   }
 
@@ -373,7 +390,10 @@ class HostsController extends Notifier<HostsState> {
     if (current == null || (expected != null && !identical(expected, current)) || (isCurrent != null && !isCurrent())) {
       return false;
     }
-    await _secrets.write(DirectSecrets.sessionCookieKey(id), DirectSecrets.encodeSessionCookie(cookie));
+    await _secrets.write(
+      DirectSecrets.sessionCookieKey(id),
+      DirectSecrets.encodeSessionCookie(cookie, connectionKey: current.connectionKey),
+    );
     ref.read(readListCredentialEpochProvider.notifier).advance();
     return true;
   }
@@ -392,20 +412,27 @@ class HostsController extends Notifier<HostsState> {
     return DirectSecrets(
       token: await get(DirectSecrets.tokenKey(id)),
       basicAuthPassword: await get(DirectSecrets.basicAuthPasswordKey(id)),
-      sessionCookie: DirectSecrets.tryParseSessionCookie(await get(DirectSecrets.sessionCookieKey(id))),
+      sessionCookie: DirectSecrets.tryParseSessionCookie(
+        await get(DirectSecrets.sessionCookieKey(id)),
+        connectionKey: state.directById(id)?.connectionKey,
+      ),
     );
   }
 
-  /// Removes the host and its secrets; switches back to 本机 if it was active.
+  /// Remove just this workspace, including its cached login.
   Future<void> removeDirect(String id) async {
     if (!await _waitForSnapshot()) return;
     await _persistDirect([...state.direct.where((h) => h.id != id)]);
-    for (final key in [DirectSecrets.tokenKey(id), DirectSecrets.basicAuthPasswordKey(id)]) {
+    await ref.read(activeHostProvider.notifier).forget((h) => h == HostRef.direct(id));
+    for (final key in [
+      DirectSecrets.tokenKey(id),
+      DirectSecrets.basicAuthPasswordKey(id),
+      DirectSecrets.sessionCookieKey(id),
+    ]) {
       try {
         await _secrets.delete(key);
       } catch (_) {}
     }
-    unawaited(ref.read(activeHostProvider.notifier).forget((h) => h == HostRef.direct(id)));
   }
 
   /// Trust on first use: remembers the key the person accepted.
@@ -495,7 +522,7 @@ final remoteCompactHistoryProvider = NotifierProvider<RemoteCompactHistoryContro
   RemoteCompactHistoryController.new,
 );
 
-/// The host before any choice is made: this phone's engine; on a computer, the computer.
+/// Mobile uses the legacy local reference for no remote selection, never to dial a phone engine.
 final defaultHostProvider = Provider<HostRef>((ref) => HostRef.local);
 
 /// Which host the chat, session list and new chats use. Persisted.
@@ -531,12 +558,24 @@ class ActiveHostController extends Notifier<HostRef> {
       final fallback = ref.read(defaultHostProvider);
       final raw = prefs.getString(prefsKey);
       final decoded = HostRef.decode(raw, fallback);
-      final restored = _normalize(decoded);
-      if (restored != decoded && raw != null) {
+      var restored = _normalize(decoded);
+      final autoConnect = prefs.getBool(RemoteAutoConnectController.prefsKey) ?? true;
+      if (_touched || !owner.mounted || !autoConnect) return;
+      // Without a direct inventory there is no mobile fallback to look up.
+      // Don't consume a pending SSH metadata retry while restoring an idle phone.
+      if (restored.kind == HostKind.direct || (restored.isLocal && prefs.containsKey(HostsController.directPrefsKey))) {
+        await owner.read(hostsProvider.notifier).ready;
+        if (_touched || !owner.mounted) return;
+        final hosts = owner.read(hostsProvider);
+        if (hosts.loaded && (restored.isLocal || hosts.directById(restored.id) == null)) {
+          restored = _fallback(hosts);
+        }
+      }
+      state = restored;
+      // Do not rebind an old, unscoped last_session_id to a different workspace.
+      if (decoded.isLocal && restored.isThisComputer && raw != null) {
         unawaited(prefs.setString(prefsKey, restored.encode()).catchError((_) => false));
       }
-      final autoConnect = prefs.getBool(RemoteAutoConnectController.prefsKey) ?? true;
-      if (!_touched && owner.mounted && autoConnect) state = restored;
     } catch (_) {
       // No preferences backend (tests): stay on 本机.
     }
@@ -558,13 +597,18 @@ class ActiveHostController extends Notifier<HostRef> {
     );
   }
 
-  /// Hosts matching [gone] no longer exist (a deleted SSH host, a signed-out
-  /// relay account): leave one in use for 本机, and drop one only saved for
-  /// the next launch (with 连接上次使用的主机 off, this launch never used it).
+  HostRef _fallback(HostsState hosts) {
+    final platformDefault = ref.read(defaultHostProvider);
+    if (platformDefault.isThisComputer || hosts.direct.isEmpty) return platformDefault;
+    return HostRef.direct(hosts.direct.first.id);
+  }
+
+  /// Keep the desktop default. On a phone prefer a remaining workspace, not
+  /// an arbitrary SSH/relay host that could need a trust decision.
   Future<void> forget(bool Function(HostRef host) gone) async {
     final fallback = ref.read(defaultHostProvider);
     if (gone(state)) {
-      select(fallback);
+      select(ref.read(remoteAutoConnectProvider) ? _fallback(ref.read(hostsProvider)) : fallback);
       return;
     }
     try {

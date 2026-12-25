@@ -43814,7 +43814,7 @@ abstract class L10n {
   /// No description provided for @remoteAutoConnectOnStartupHint.
   ///
   /// In zh, this message translates to:
-  /// **'关闭后从本机开始'**
+  /// **'关闭后，启动时手动选择主机'**
   String get remoteAutoConnectOnStartupHint;
 
   /// No description provided for @remoteStepConnect.
@@ -45146,7 +45146,7 @@ abstract class L10n {
   /// No description provided for @remoteConnectionMethods.
   ///
   /// In zh, this message translates to:
-  /// **'通过 SSH 或 DSH Remote'**
+  /// **'支持直连、SSH 和 DSH Remote'**
   String get remoteConnectionMethods;
 
   /// No description provided for @remoteRelayLoginRequired.
@@ -45242,43 +45242,43 @@ abstract class L10n {
   /// No description provided for @remoteDirectHosts.
   ///
   /// In zh, this message translates to:
-  /// **'直连'**
+  /// **'直连工作间'**
   String get remoteDirectHosts;
 
   /// No description provided for @remoteDirectHostsIntro.
   ///
   /// In zh, this message translates to:
-  /// **'直接连服务器（和 DSH Mobile 一样），不用 SSH 也不走中继'**
+  /// **'同一域名下的不同路径可分别保存，在「切换主机」中切换。每个工作间单独登录。'**
   String get remoteDirectHostsIntro;
 
   /// No description provided for @remoteDirectAdd.
   ///
   /// In zh, this message translates to:
-  /// **'添加直连主机'**
+  /// **'添加工作间'**
   String get remoteDirectAdd;
 
   /// No description provided for @remoteDirectEdit.
   ///
   /// In zh, this message translates to:
-  /// **'编辑直连主机'**
+  /// **'编辑工作间'**
   String get remoteDirectEdit;
 
   /// No description provided for @remoteDirectName.
   ///
   /// In zh, this message translates to:
-  /// **'名称'**
+  /// **'留空则使用域名和路径'**
   String get remoteDirectName;
 
   /// No description provided for @remoteDirectServerUrl.
   ///
   /// In zh, this message translates to:
-  /// **'服务器地址'**
+  /// **'工作间地址'**
   String get remoteDirectServerUrl;
 
   /// No description provided for @remoteDirectServerUrlHint.
   ///
   /// In zh, this message translates to:
-  /// **'例如 https://example.com/dsh/'**
+  /// **'例如 https://example.com/dsh/ 或 https://example.com/dvhf/'**
   String get remoteDirectServerUrlHint;
 
   /// No description provided for @remoteDirectToken.
@@ -45290,7 +45290,7 @@ abstract class L10n {
   /// No description provided for @remoteDirectTokenHint.
   ///
   /// In zh, this message translates to:
-  /// **'服务器启动时打印的 ?token='**
+  /// **'填写这个工作间的登录令牌，不含 ?token='**
   String get remoteDirectTokenHint;
 
   /// No description provided for @remoteDirectBasicAuth.
@@ -45320,7 +45320,7 @@ abstract class L10n {
   /// No description provided for @remoteDirectBadUrl.
   ///
   /// In zh, this message translates to:
-  /// **'请输入 http(s) 开头的服务器地址'**
+  /// **'请填写 HTTP 或 HTTPS 地址，不含账号、密码、查询参数或片段'**
   String get remoteDirectBadUrl;
 
   /// No description provided for @remoteOtherMethods.

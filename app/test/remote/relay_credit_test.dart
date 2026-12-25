@@ -180,6 +180,9 @@ void main() {
 
   testWidgets('the tap area is 48dp tall and overlaps no other control', (tester) async {
     await pump(tester);
+    // Workspaces come first. Bring both neighbours of the link into view.
+    await tester.scrollUntilVisible(find.text('添加 SSH 主机'), 100, scrollable: find.byType(Scrollable).first);
+    await frames(tester);
     final relayCard = tester.getRect(card('登录 DSH Remote'));
     // One button per sign-in provider; the lowest one sits nearest the credit line.
     final signIn = tester.getRect(find.byWidgetPredicate((w) => w is FilledButton).last);

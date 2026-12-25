@@ -1,5 +1,5 @@
 // Interaction: switching hosts from the sheet (with the first-use host-key
-// check), relay trust, saving an SSH host, and going back to 本机.
+// check), relay trust, saving an SSH host, and keeping the phone out of the host list.
 
 import 'dart:convert';
 import 'dart:ui' show Tristate;
@@ -186,10 +186,12 @@ void main() {
 
   testWidgets('host switcher exposes the active row as selected', (tester) async {
     final semantics = tester.ensureSemantics();
-    await pump(tester, const _Launcher());
+    final container = await pump(tester, const _Launcher());
+    container.read(activeHostProvider.notifier).select(HostRef.ssh(sampleSsh.id));
     await openSheet(tester);
+    expect(find.byKey(const ValueKey('host-row-local-local')), findsNothing);
     expect(
-      tester.getSemantics(find.byKey(const ValueKey('host-row-local-local'))).flagsCollection.isSelected,
+      tester.getSemantics(find.byKey(ValueKey('host-row-ssh-${sampleSsh.id}'))).flagsCollection.isSelected,
       Tristate.isTrue,
     );
     semantics.dispose();
@@ -372,7 +374,7 @@ void main() {
     expect(find.text('填写主机地址（IP 或域名）'), findsOneWidget, reason: 'shown under the field it is about');
   });
 
-  testWidgets('切回本机 from the remote page', (tester) async {
+  testWidgets('no switch back to the phone engine from the remote page', (tester) async {
     SharedPreferences.setMockInitialValues({
       HostsController.prefsKey: jsonEncode([sampleSsh.toJson()]),
       ActiveHostController.prefsKey: HostRef.ssh(sampleSsh.id).encode(),
@@ -380,9 +382,7 @@ void main() {
     final c = await pump(tester, const RemoteScreen());
     await frames(tester, 3);
     expect(c.read(activeHostProvider), HostRef.ssh(sampleSsh.id));
-    await tester.tap(find.text('切回本机'));
-    await tester.pump();
-    expect(c.read(activeHostProvider), HostRef.local);
+    expect(find.text('切回本机'), findsNothing);
   });
 }
 

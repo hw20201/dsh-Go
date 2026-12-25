@@ -10,7 +10,6 @@ import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/account_api.dart' show AccountProfile;
 import '../../state/app_info.dart';
-import '../../remote/direct/direct_host_config.dart';
 import '../../state/connection_state.dart';
 import '../../state/device_hub_state.dart';
 import '../../state/computers_state.dart';
@@ -39,13 +38,8 @@ import 'session_backup_page.dart';
 
 /// 远程主机 (a list page): the computers and servers this phone can drive.
 ///
-/// From the top: the DSH Remote account (李国宝's ds-harness-remote,
-/// end-to-end encrypted relay, no network setup) — who is signed in, or the
-/// way to sign in; the host in use; the account's hosts; SSH hosts
-/// (self-contained: dsh-app starts `dsh web` over SSH and tunnels to it);
-/// then the connection settings and the rest. Picking a host makes it the
-/// active one; the chat and the session list follow. A host's DSH Web opens
-/// from 网页版, as on every host (dsh_web_launcher.dart).
+/// Picking a workspace or computer makes it active; chat and the session list follow.
+/// A host's DSH Web opens from 网页版 (dsh_web_launcher.dart).
 class RemoteScreen extends ConsumerStatefulWidget {
   const RemoteScreen({super.key});
 
@@ -170,15 +164,18 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
         const AskAiButton(AskAiTopic.remote),
       ],
       children: [
-        const _AccountCard(),
         _ActiveCard(active: active),
-        if (signedIn) _RelayHostsSection(onUse: (h) => unawaited(_use(h)), onOffline: _useOffline),
-        const _ComputersSection(),
         SettingsSection(
           title: l10n.remoteDirectHosts,
           footer: Text(l10n.remoteDirectHostsIntro),
           collapsible: true,
           children: [
+            SettingsTile(
+              icon: AppIcons.add,
+              tint: hostKindTint(HostKind.direct),
+              title: l10n.remoteDirectAdd,
+              onTap: () => unawaited(_addDirect()),
+            ),
             for (final h in direct)
               _DirectRow(
                 config: h,
@@ -186,15 +183,11 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
                 onTap: () => unawaited(_use(HostRef.direct(h.id))),
                 onEdit: () => push(DirectHostFormPage(existing: h)),
               ),
-            SettingsTile(
-              icon: AppIcons.add,
-              tinted: false,
-              title: l10n.remoteDirectAdd,
-              subtitle: direct.isEmpty ? l10n.remoteDirectHostsIntro : null,
-              onTap: () => unawaited(_addDirect()),
-            ),
           ],
         ),
+        const _AccountCard(),
+        if (signedIn) _RelayHostsSection(onUse: (h) => unawaited(_use(h)), onOffline: _useOffline),
+        const _ComputersSection(),
         SettingsSection(
           title: l10n.remoteSshHosts,
           footer: Text(l10n.remoteSshRequirements),
@@ -227,7 +220,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
           title: l10n.remoteConnectionSettings,
           children: [
             // Only meaningful once there is a host to come back to.
-            if (ssh.isNotEmpty || signedIn)
+            if (direct.isNotEmpty || ssh.isNotEmpty || signedIn)
               SettingsSwitchTile(
                 key: const ValueKey('remote-auto-connect'),
                 spot: Spots.remoteAutoConnect,
@@ -276,8 +269,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
   }
 }
 
-/// The DSH Remote account, first on the page and on its own: who is signed
-/// in (and the way out), or the sign-in card.
+/// DSH Remote identity and sign-out, or the sign-in card.
 class _AccountCard extends ConsumerWidget {
   const _AccountCard();
 
@@ -350,8 +342,7 @@ class _AccountCard extends ConsumerWidget {
   }
 }
 
-/// What the chat is talking to right now (only for a remote host), with live
-/// state, the way back to 本机, and the failure with its one fix.
+/// The active remote host, with live status and recovery actions.
 class _ActiveCard extends ConsumerWidget {
   const _ActiveCard({required this.active});
 
@@ -376,9 +367,6 @@ class _ActiveCard extends ConsumerWidget {
         (error?.kind == HostLinkErrorKind.hostKeyMismatch || error?.kind == HostLinkErrorKind.hostKeyUnverified);
     void reconnect() => ref.read(remoteConnectionProvider(active).notifier).retry();
     final failed = status.phase == HostLinkPhase.failed && error != null;
-    // No runtime on this phone: 本机 is nowhere to go back to.
-    final canGoLocal =
-        defaultHost.isThisComputer || ref.watch(localRuntimeProvider.select((s) => !s.status.runtimeMissing));
     return OverviewCard(
       leading: OverviewGlyph(hostKindIcon(active.kind), tint: hostKindTint(active.kind)),
       title: Text(l10n.remoteActiveHost(name)),
@@ -400,9 +388,9 @@ class _ActiveCard extends ConsumerWidget {
           ],
         ),
       ),
-      trailing: canGoLocal
+      trailing: defaultHost.isThisComputer
           ? _EdgeTextButton(
-              label: defaultHost.isThisComputer ? l10n.desktopThisComputer : l10n.remoteSwitchToPhone,
+              label: l10n.desktopThisComputer,
               onPressed: () => ref.read(activeHostProvider.notifier).select(defaultHost),
             )
           : null,
@@ -456,12 +444,13 @@ class _ActiveCard extends ConsumerWidget {
     );
   }
 
-  static String _statusLine(HostLinkStatus status, HostStatusView view, String? address) {
+  String _statusLine(HostLinkStatus status, HostStatusView view, String? address) {
     if (status.phase == HostLinkPhase.reconnecting) {
       final why = status.error?.message;
       return why == null ? appL10n.remoteReconnectingEllipsis : appL10n.remoteReconnectReason(why);
     }
     if (status.phase == HostLinkPhase.connected) {
+      if (active.kind == HostKind.direct) return view.label;
       if (address != null) return appL10n.remoteConnectedSsh(address);
       final path = status.network?.path ?? status.path;
       return path == null ? appL10n.remoteConnectedEncrypted : appL10n.remoteConnectedVia(path.label);
@@ -541,7 +530,6 @@ class _EdgeIconButton extends StatelessWidget {
   }
 }
 
-/// Computers paired by their DSH Go code (no account, no SSH).
 class _DirectRow extends ConsumerWidget {
   const _DirectRow({required this.config, required this.active, required this.onTap, required this.onEdit});
 
@@ -561,12 +549,12 @@ class _DirectRow extends ConsumerWidget {
         icon: hostKindIcon(HostKind.direct),
         tinted: false,
         title: config.name,
-        subtitle: config.baseUri,
+        subtitle: config.displayAddress,
         onTap: onTap,
         value: view == null ? null : _HostState(view),
         trailing: _EdgeIconButton(
           icon: const Icon(AppIcons.configure, size: 20),
-          tooltip: l10n.commonEdit,
+          tooltip: l10n.remoteDirectEdit,
           onPressed: onEdit,
         ),
       ),
@@ -574,6 +562,7 @@ class _DirectRow extends ConsumerWidget {
   }
 }
 
+/// Computers paired by their DSH Go code (no account, no SSH).
 class _ComputersSection extends ConsumerWidget {
   const _ComputersSection();
 

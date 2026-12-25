@@ -84,7 +84,12 @@ void main() {
       final drawer = tester.getRect(find.byType(SessionsDrawer));
       final bar = find.byType(IdentityBar);
       final avatar = tester.getRect(
-        find.ancestor(of: find.byIcon(AppIcons.thisPhone), matching: find.byType(DecoratedBox)).first,
+        find
+            .ancestor(
+              of: find.descendant(of: bar, matching: find.byIcon(AppIcons.remoteHost)),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
       );
       final features = tester.getRect(find.descendant(of: bar, matching: find.byTooltip('全部功能')));
       final settings = tester.getRect(find.descendant(of: bar, matching: find.byTooltip('设置')));

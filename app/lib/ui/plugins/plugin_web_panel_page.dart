@@ -159,7 +159,7 @@ class _PluginWebPanelPageState extends ConsumerState<PluginWebPanelPage> {
             name: cookie.name,
             value: cookie.value,
             domain: widget.targetUri.host,
-            path: '/',
+            path: widget.client.directBaseUri!.path.isEmpty ? '/' : widget.client.directBaseUri!.path,
           ),
         );
       }

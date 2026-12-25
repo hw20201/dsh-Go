@@ -37,6 +37,7 @@ class _Backend implements SessionDeletionBackend {
     supportCalls++;
     return support;
   }
+
   @override
   Future<void> delete(DshClient client, String sessionId) async {
     calls.add(sessionId);
@@ -145,6 +146,31 @@ void main() {
     expect(container.read(composerQuoteProvider).containsKey('s1'), isFalse);
     expect(container.read(drawerViewProvider).folders.single.sessionIds, ['s2']);
     expect(container.read(sessionDeletionBusyProvider), isFalse);
+  });
+
+  test('deleting a session leaves the same id on the other direct workspace intact', () async {
+    final (container, _, _) = await start();
+    final host = container.read(activeHostProvider.notifier) as _SwitchHost;
+    final drafts = container.read(draftStoreProvider.notifier);
+    final quotes = container.read(composerQuoteProvider.notifier);
+    host.set(const HostRef.direct('other'));
+    final other = container.read(chatDraftKeysProvider)('s1');
+    drafts.save(other, 'keep', const []);
+    quotes.set(other, 'keep quote');
+    host.set(const HostRef.direct('selected'));
+    final client = container.read(activeConnectionProvider).requireValue!.client;
+    container
+        .read(switchConnectionProvider.notifier)
+        .set(HostConnection(client: client, isLocal: false, kind: HostKind.direct, hostId: 'selected'));
+    await container.read(sessionsProvider.future);
+    final selected = container.read(chatDraftKeysProvider)('s1');
+    drafts.save(selected, 'discard', const []);
+    quotes.set(selected, 'discard quote');
+    final result = await container.read(sessionDeletionProvider.notifier).delete(['s1'], owner: owner(container));
+    expect(result.deleted, ['s1']);
+    drafts.save(selected, 'late save', const []);
+    expect(container.read(draftStoreProvider).drafts.keys, [other]);
+    expect(container.read(composerQuoteProvider), {other: 'keep quote'});
   });
 
   test('running row and pending archive never reach destructive backend', () async {

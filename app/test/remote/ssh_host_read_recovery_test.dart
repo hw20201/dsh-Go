@@ -146,6 +146,7 @@ void main() {
         } else {
           // Warm the launcher and its independent startup reads before pausing SSH metadata.
           await openChat(HostRef.local, 'first-local-chat');
+          expect(container.read(hostsProvider).loaded, isFalse, reason: 'the SSH shortcut must still need a retry');
           SharedPreferences.resetStatic();
           final started = store.readStarted = Completer<void>();
           final release = store.releaseRead = Completer<void>();

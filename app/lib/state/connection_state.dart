@@ -298,8 +298,7 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
       });
       return link;
     case HostKind.direct:
-      // Reconnect only for changes that matter to the session (not a rename
-      // or a new Basic Auth user).
+      // A mount or Basic Auth user change requires a new connection.
       final key = ref.watch(hostsProvider.select((s) => s.directById(host.id)?.connectionKey));
       if (key == null) return null;
       final config = ref.read(hostsProvider).directById(host.id)!;
@@ -319,7 +318,7 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
         },
         kicks: ref.read(networkKicksProvider),
       );
-      // Renames and Basic Auth users apply in place.
+      // A rename can be applied in place.
       ref.listen(hostsProvider.select((s) => s.directById(host.id)), (_, next) {
         if (next != null && next.connectionKey == link.config.connectionKey) link.updateConfig(next);
       });
@@ -406,7 +405,7 @@ final hostLinkStatusProvider = StreamProvider.autoDispose.family<HostLinkStatus,
 /// Display name of a host as currently known.
 final hostNameProvider = Provider.autoDispose.family<String?, HostRef>((ref, host) {
   return switch (host.kind) {
-    HostKind.local => appL10n.commonThisPhone,
+    HostKind.local => appL10n.commonRemoteHost,
     HostKind.ssh => ref.watch(hostsProvider.select((s) => s.sshById(host.id)?.name)),
     HostKind.direct => ref.watch(hostsProvider.select((s) => s.directById(host.id)?.name)),
     HostKind.relay => ref.watch(relayAccountProvider.select((a) => a.value?.hostById(host.id)?.name)) ?? host.name,
@@ -779,7 +778,7 @@ final passiveActiveConnectionProvider = Provider<HostConnection?>((ref) {
 AsyncValue<HostConnection?> _connectionForHost(Ref ref, HostRef host) {
   final fallback = ref.watch(defaultHostProvider);
   AsyncValue<HostConnection?> defaultConnection() =>
-      fallback.isThisComputer ? ref.watch(remoteConnectionProvider(fallback)) : ref.watch(localConnectionProvider);
+      fallback.isThisComputer ? ref.watch(remoteConnectionProvider(fallback)) : const AsyncData(null);
   switch (host.kind) {
     case HostKind.local:
       return defaultConnection();
@@ -791,9 +790,9 @@ AsyncValue<HostConnection?> _connectionForHost(Ref ref, HostRef host) {
       return ref.watch(remoteConnectionProvider(host));
     case HostKind.direct:
       final known = ref.watch(hostsProvider.select((s) => !s.loaded || s.directById(host.id) != null));
-      if (!known) return ref.watch(localConnectionProvider);
+      if (!known) return defaultConnection();
       final loaded = ref.watch(hostsProvider.select((s) => s.loaded));
-      if (!loaded) return const AsyncLoading();
+      if (!loaded) return ref.watch(hostsProvider.select((s) => s.readError)) ?? const AsyncLoading();
       return ref.watch(remoteConnectionProvider(host));
     case HostKind.relay:
       return ref.watch(remoteConnectionProvider(host));

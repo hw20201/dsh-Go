@@ -15,7 +15,6 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../plugins/native/native_model.dart' show NativeAction;
 import '../../plugins/native/native_state.dart' show nativePluginTitleProvider, nativeSessionActionsProvider;
-import '../../runtime/runtime_state.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/bots_state.dart';
 import '../../state/connection_state.dart';
@@ -38,7 +37,6 @@ import '../common/scroll_edge_fade.dart';
 import '../common/smooth_size.dart';
 import '../common/read_list_status.dart';
 import '../common/status_dot.dart';
-import '../engine/file_sharing_actions.dart';
 import '../engine/root_maintenance_banner.dart';
 import '../modes/mode_switch.dart';
 import '../plugins/native/native_drawer_seams.dart' show NativeDrawerShortcuts;
@@ -289,7 +287,7 @@ class SessionsDrawer extends ConsumerWidget {
                         excluding: selecting,
                         child: IdentityBar(
                           onHost: () => showHostSheet(context, onManage: () => onOpen(DrawerDestination.remote)),
-                          onLocalDetails: () => onOpen(DrawerDestination.engine),
+                          onLocalDetails: () => onOpen(DrawerDestination.remote),
                           onFeatures: () => onOpen(DrawerDestination.features),
                           onSettings: () => onOpen(DrawerDestination.settings),
                           onSettingsHold: () => onOpen(DrawerDestination.settingsSearch),
@@ -983,24 +981,13 @@ class _EmptyState extends ConsumerWidget {
     final l10n = context.l10n;
     final host = ref.watch(activeHostProvider);
     if (!host.isLocal) return _RemoteEmptyState(host: host);
-    final status = ref.watch(localRuntimeProvider.select((s) => s.status));
-    if (status.rootMaintenanceEnabled) {
-      return _Centered(
-        child: EmptyView(
-          compact: true,
-          icon: AppIcons.tool,
-          title: l10n.fileSharingBannerTitle,
-          message: l10n.fileSharingBannerBody,
-          actionLabel: l10n.fileSharingBannerExitAndStart,
-          onAction: () => unawaited(FileSharingActions.disableRootMaintenance(context, restart: true)),
-        ),
-      );
-    }
     final view = EmptyView(
       compact: true,
-      icon: AppIcons.chat,
-      title: l10n.shellNoChatsYet,
-      message: l10n.shellNewChatsHint,
+      icon: AppIcons.remoteHost,
+      title: l10n.commonNotConnected,
+      message: l10n.remoteConnectionMethods,
+      actionLabel: l10n.remoteSwitchHost,
+      onAction: () => showHostSheet(context),
     );
     return _Centered(child: view);
   }
@@ -1099,7 +1086,7 @@ class IdentityBar extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
     final host = ref.watch(activeHostProvider);
-    final name = ref.watch(hostNameProvider(host)) ?? (host.isLocal ? l10n.commonThisPhone : l10n.commonRemoteHost);
+    final name = ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
     final view = watchHostStatus(ref, host, showRelayPath: true);
     final statusLabel = view.label;
     final tint = hostKindTint(host.kind);
@@ -1118,7 +1105,7 @@ class IdentityBar extends ConsumerWidget {
                 const SizedBox(width: 6),
                 IconButton(
                   key: const ValueKey('identity-host-details'),
-                  tooltip: host.isLocal ? l10n.phoneEngineTitle : l10n.remoteNetworkDetails,
+                  tooltip: host.isLocal ? l10n.remoteManageHosts : l10n.remoteNetworkDetails,
                   onPressed: host.isLocal ? onLocalDetails : () => showRemoteNetworkDetails(context, host),
                   padding: const EdgeInsets.all(4),
                   constraints: const BoxConstraints.tightFor(width: keySize, height: keySize),

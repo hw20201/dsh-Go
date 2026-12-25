@@ -50,7 +50,7 @@ Future<ProviderContainer> _pump(
       brightness: Brightness.light,
       overrides: [
         activeHostProvider.overrideWith(() => _ActiveHost(host)),
-        hostNameProvider.overrideWith((ref, host) => host.isLocal ? '本机' : _name),
+        hostNameProvider.overrideWith((ref, host) => host.isLocal ? appL10n.commonRemoteHost : _name),
         hostLinkStatusProvider.overrideWith((ref, host) async* {
           onWatchLink?.call();
           yield status;
@@ -168,7 +168,7 @@ void main() {
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
   });
 
-  testWidgets('local icon opens engine details without consulting a remote link', (tester) async {
+  testWidgets('disconnected phone opens host management without consulting a link', (tester) async {
     var localDetails = 0;
     var switches = 0;
     var linkWatches = 0;
@@ -179,7 +179,9 @@ void main() {
       onLocalDetails: () => localDetails++,
       onWatchLink: () => linkWatches++,
     );
-    expect(find.byTooltip('本机引擎'), findsOneWidget);
+    expect(find.byTooltip(appL10n.remoteManageHosts), findsOneWidget);
+    expect(find.byTooltip(appL10n.phoneEngineTitle), findsNothing);
+    expect(find.text(appL10n.commonNotConnected), findsOneWidget);
     expect(find.byTooltip('网络详情'), findsNothing);
     await tester.tap(find.byKey(_detailsKey));
     await _frames(tester);

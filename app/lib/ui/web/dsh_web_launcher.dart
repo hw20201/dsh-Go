@@ -68,7 +68,7 @@ final dshWebAccessProvider = Provider.autoDispose<DshWebAccess>((ref) {
   final host = ref.watch(activeHostProvider);
   switch (host.kind) {
     case HostKind.local:
-      return const LocalDshWeb();
+      return NoDshWeb(appL10n.remoteConnectComputer);
     case HostKind.computer:
       return NoDshWeb(appL10n.webConnectHostFirst(ref.watch(hostNameProvider(host)) ?? appL10n.commonRemoteHost));
     case HostKind.relay:
@@ -102,12 +102,12 @@ final dshWebAccessProvider = Provider.autoDispose<DshWebAccess>((ref) {
       // Rebuild once the link connects (or reconnects with a fresh token).
       ref.watch(hostLinkStatusProvider(host));
       final link = ref.watch(hostLinkProvider(host));
-      final target = link is DirectHostLink ? link.islandTarget : null;
+      final target = link is DirectHostLink ? link.webLaunchUri : null;
       final name = ref.watch(hostNameProvider(host)) ?? appL10n.stateDirectHost;
       if (target == null) {
         return NoDshWeb(appL10n.webConnectHostFirst(name));
       }
-      return DirectDshWeb(localWebUri(target.$1, target.$2), name);
+      return DirectDshWeb(target, name);
   }
 });
 

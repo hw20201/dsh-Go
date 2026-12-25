@@ -117,6 +117,7 @@ void main() {
     final c = ProviderContainer(
       overrides: [
         settingsProvider.overrideWith(_Settings.new),
+        activeConnectionProvider.overrideWith((ref) => ref.watch(localConnectionProvider)),
         localRuntimeProvider.overrideWith(() => engine),
         guestFsProvider.overrideWith((_) async => fs),
         networkKicksProvider.overrideWithValue(const Stream.empty()),

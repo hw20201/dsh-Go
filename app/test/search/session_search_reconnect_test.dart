@@ -144,6 +144,7 @@ void main() {
           retry: (_, _) => null,
           overrides: [
             activeHostProvider.overrideWith(_Host.new),
+            activeConnectionProvider.overrideWith((ref) => ref.watch(localConnectionProvider)),
             settingsProvider.overrideWith(_Settings.new),
             localRuntimeProvider.overrideWith(_Runtime.new),
             networkKicksProvider.overrideWithValue(const Stream.empty()),
@@ -221,6 +222,7 @@ void main() {
     final c = ProviderContainer(
       overrides: [
         activeHostProvider.overrideWith(_Host.new),
+        activeConnectionProvider.overrideWith((ref) => ref.watch(localConnectionProvider)),
         settingsProvider.overrideWith(_Settings.new),
         localRuntimeProvider.overrideWith(_Runtime.new),
         networkKicksProvider.overrideWithValue(const Stream.empty()),

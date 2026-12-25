@@ -23,6 +23,7 @@ import '../common/progressive_blur.dart';
 import '../common/smooth_size.dart';
 import '../common/status_dot.dart';
 import '../common/text_scramble.dart';
+import '../remote/host_switcher.dart' show HeaderHostKey;
 import '../shell/adaptive/adaptive_scaffold.dart' show AdaptiveChrome;
 import '../shell/adaptive/detail_panel_keys.dart';
 import '../theme/app_icons.dart';
@@ -367,6 +368,8 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (!isDesktop && widget.back == null && widget.onOpenDrawer != null)
+                        HeaderHostKey(style: headerButtonStyle, gap: HeaderTrailingSlot.gap),
                       // 蜂巢, always here once there is one: the way back to everybody from any conversation.
                       HeaderHiveKey(style: headerButtonStyle, gap: HeaderTrailingSlot.gap),
                       NativeHeaderActions(

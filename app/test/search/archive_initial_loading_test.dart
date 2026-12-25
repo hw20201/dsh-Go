@@ -134,6 +134,7 @@ void main() {
               accountWalletBalanceProvider.overrideWithValue(null),
               drawerClockProvider.overrideWithValue(() => sampleNow),
               activeHostProvider.overrideWith(_LocalHost.new),
+              activeConnectionProvider.overrideWith((ref) => ref.watch(localConnectionProvider)),
               localRuntimeProvider.overrideWith(_Runtime.new),
               settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
               workspacePrefsProvider.overrideWith(() => FixedWorkspacePrefs(const WorkspacePrefs(loaded: true))),

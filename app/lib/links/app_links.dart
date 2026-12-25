@@ -42,7 +42,6 @@
 // - After that window, unhandled links get the toast right away.
 // - A handler that throws counts as `false`.
 
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -70,7 +69,6 @@ class _LinkHostState extends ConsumerState<LinkHost> {
   late final VoidCallback _offHosted;
   late final VoidCallback _offPlugins;
   late final VoidCallback _offPages;
-  late final VoidCallback _offSocial;
   late final VoidCallback _offComputers;
 
   @override
@@ -101,7 +99,6 @@ class _LinkHostState extends ConsumerState<LinkHost> {
 
   @override
   void dispose() {
-    _offSocial();
     _offComputers();
     _offHosted();
     _offPlugins();

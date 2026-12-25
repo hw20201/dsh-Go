@@ -17,6 +17,7 @@ import 'package:dsh_app/state/ui_mode_state.dart';
 import 'package:dsh_app/ui/common/side_insets.dart';
 import 'package:dsh_app/ui/modes/mode_switch.dart';
 import 'package:dsh_app/ui/pets/pet_settings_page.dart';
+import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_app/ui/web/dsh_web_launcher.dart';
 import 'package:dsh_app/ui/web/mode_home.dart';
 import 'package:dsh_app/ui/web/web_back.dart';
@@ -345,6 +346,10 @@ void main() {
       await tester.tap(_handle);
       await tester.pumpAndSettle();
       expect(find.text('Switch to native'), findsOneWidget);
+      final hostRow = find.byKey(const ValueKey('web-handle-host'));
+      expect(find.descendant(of: hostRow, matching: find.text('Remote host')), findsOneWidget);
+      expect(find.descendant(of: hostRow, matching: find.byIcon(AppIcons.remoteHost)), findsOneWidget);
+      expect(find.descendant(of: hostRow, matching: find.text('This phone')), findsNothing);
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/en_web_handle_sheet_light.png'));
     });
 
@@ -597,14 +602,18 @@ void main() {
     });
 
     testWidgets('模式 switches to the web', (tester) async {
-      SharedPreferences.setMockInitialValues({UiModeController.key: 'native'});
-      await tester.pumpWidget(
-        testApp(Scaffold(body: SingleChildScrollView(child: ModeSheet(current: AppMode.work, onOpen: (_) {})))),
-      );
+      SharedPreferences.setMockInitialValues({UiModeController.key: 'native', AppModeController.key: 'companion'});
+      await tester.pumpWidget(testApp(const Scaffold(body: ModeKey())));
       await tester.pumpAndSettle();
-      final container = ProviderScope.containerOf(tester.element(find.byType(ModeSheet)));
+      final container = ProviderScope.containerOf(tester.element(find.byType(ModeKey)));
+      await tester.tap(find.byType(ModeKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('mode-row-work')), findsOneWidget);
+      expect(find.byKey(const ValueKey('mode-row-companion')), findsNothing);
+      expect(find.byKey(const ValueKey('mode-startup')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('mode-web')));
       await tester.pumpAndSettle();
+      expect(find.byType(ModeSheet), findsNothing);
       expect(container.read(uiModeProvider).mode, UiMode.web);
     });
   });

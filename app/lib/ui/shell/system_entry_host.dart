@@ -113,7 +113,8 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
   int get _heldDraftBytes {
     // iOS shares always merge into the new-chat draft, even when another
     // conversation is selected. Its attachments own the pre-read budget.
-    final key = ref.read(operatingSystemProvider) == 'ios' ? 'new' : ref.read(currentSessionProvider) ?? 'new';
+    final session = ref.read(operatingSystemProvider) == 'ios' ? null : ref.read(currentSessionProvider);
+    final key = ref.read(chatDraftKeysProvider)(session);
     final draft = ref.read(draftStoreProvider).drafts[key];
     return totalAttachmentBytes(draft?.attachments ?? const []);
   }
@@ -137,7 +138,8 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
         if (voice) await _untilResumed();
         if (mounted) await _compose(ComposeRequest(text: text, voice: voice));
       case ScreenshotEntry(:final path):
-        final draft = ref.read(draftStoreProvider).drafts['new'];
+        final key = ref.read(chatDraftKeysProvider)(null);
+        final draft = ref.read(draftStoreProvider).drafts[key];
         // Reuse share intake's validation and cache cleanup; unlike an opened
         // file, this copy belongs only to this pending attachment.
         final request = await ComposeRequest.fromShare(

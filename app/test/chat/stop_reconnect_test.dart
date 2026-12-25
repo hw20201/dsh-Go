@@ -213,6 +213,8 @@ class _LocalHarness {
   _LocalHarness() {
     c = ProviderContainer(
       overrides: [
+        // Exercise the local connector explicitly: an idle phone no longer starts it.
+        activeConnectionProvider.overrideWith((ref) => ref.watch(localConnectionProvider)),
         settingsProvider.overrideWith(_Settings.new),
         localRuntimeProvider.overrideWith(_Runtime.new),
         networkKicksProvider.overrideWithValue(const Stream.empty()),

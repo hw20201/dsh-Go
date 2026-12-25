@@ -150,9 +150,7 @@ final islandHostUrlProvider = Provider.autoDispose.family<Uri?, HostRef>((ref, h
     case HostKind.direct:
       ref.watch(hostLinkStatusProvider(host));
       final link = ref.watch(hostLinkProvider(host));
-      final target = link is DirectHostLink ? link.islandTarget : null;
-      if (target == null) return null;
-      return islandLaunchUri(target.$1, target.$2);
+      return link is DirectHostLink ? link.webLaunchUri : null;
   }
 });
 

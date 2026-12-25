@@ -76,7 +76,7 @@ void main() {
   testWidgets('titles match as you type; the Host adds content hits after a pause', (tester) async {
     final backend = FakeContentSearch(results: {'登录': (items: loginHits, hasMore: false)});
     await pumpPage(tester, backend);
-    expect(find.text('搜索「本机」上的对话'), findsOneWidget);
+    expect(find.text('搜索「远程主机」上的对话'), findsOneWidget);
     expect(find.text('按标题和内容查找，含已归档的对话'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '登录');
@@ -197,7 +197,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(backend.calls, isEmpty);
     expect(find.text('没有相关对话'), findsNothing);
-    expect(find.text('搜索「本机」上的对话'), findsOneWidget);
+    expect(find.text('搜索「远程主机」上的对话'), findsOneWidget);
 
     tester.testTextInput.updateEditingValue(
       const TextEditingValue(text: '登录', selection: TextSelection.collapsed(offset: 2)),
@@ -262,7 +262,7 @@ void main() {
     await tester.tap(find.byTooltip('清除'));
     await tester.pump();
     expect(find.byType(SearchResultTile), findsNothing);
-    expect(find.text('搜索「本机」上的对话'), findsOneWidget);
+    expect(find.text('搜索「远程主机」上的对话'), findsOneWidget);
   });
 
   testWidgets('small screen, large text: nothing overflows', (tester) async {

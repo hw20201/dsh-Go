@@ -14,13 +14,9 @@ import '../../tool/import_graph.dart';
 const _allowed = {
   'links/app_links.dart -> ui/share_hosted/hosted_link_host.dart',
   'links/computer_links.dart -> ui/remote/pairing_page.dart',
-  'links/page_links.dart -> ui/companion/companion_page.dart',
   'links/page_links.dart -> ui/features/feature_catalog.dart',
   'links/page_links.dart -> ui/settings/index/settings_pages.dart',
   'links/plugin_links.dart -> ui/plugins/plugin_detail_sheet.dart',
-  'pets/pet_overlay_bridge.dart -> ui/common/app_dialog.dart',
-  'pets/pet_voice_dialog.dart -> ui/chat/voice/voice_controller.dart',
-  'pets/pet_voice_dialog.dart -> ui/theme/app_icons.dart',
   'plugins/native/native_icons.dart -> ui/theme/app_icons.dart',
   'plugins/native/native_state.dart -> ui/chat/dsh_ui/dsh_ui_model.dart',
   'plugins/seams/adapters/cordis_adapter.dart -> ui/common/list_page_row.dart',

@@ -23940,7 +23940,7 @@ class L10nZh extends L10n {
   String get remoteAutoConnectOnStartup => '连接上次使用的主机';
 
   @override
-  String get remoteAutoConnectOnStartupHint => '关闭后从本机开始';
+  String get remoteAutoConnectOnStartupHint => '关闭后，启动时手动选择主机';
 
   @override
   String get remoteStepConnect => '连接服务器';
@@ -24698,7 +24698,7 @@ class L10nZh extends L10n {
   String get remoteManageHosts => '管理远程主机';
 
   @override
-  String get remoteConnectionMethods => '通过 SSH 或 DSH Remote';
+  String get remoteConnectionMethods => '支持直连、SSH 和 DSH Remote';
 
   @override
   String get remoteRelayLoginRequired => '填写服务器地址、邮箱和密码';
@@ -24746,31 +24746,31 @@ class L10nZh extends L10n {
   String get remoteSshDirect => '不经过第三方服务器';
 
   @override
-  String get remoteDirectHosts => '直连';
+  String get remoteDirectHosts => '直连工作间';
 
   @override
-  String get remoteDirectHostsIntro => '直接连服务器（和 DSH Mobile 一样），不用 SSH 也不走中继';
+  String get remoteDirectHostsIntro => '同一域名下的不同路径可分别保存，在「切换主机」中切换。每个工作间单独登录。';
 
   @override
-  String get remoteDirectAdd => '添加直连主机';
+  String get remoteDirectAdd => '添加工作间';
 
   @override
-  String get remoteDirectEdit => '编辑直连主机';
+  String get remoteDirectEdit => '编辑工作间';
 
   @override
-  String get remoteDirectName => '名称';
+  String get remoteDirectName => '留空则使用域名和路径';
 
   @override
-  String get remoteDirectServerUrl => '服务器地址';
+  String get remoteDirectServerUrl => '工作间地址';
 
   @override
-  String get remoteDirectServerUrlHint => '例如 https://example.com/dsh/';
+  String get remoteDirectServerUrlHint => '例如 https://example.com/dsh/ 或 https://example.com/dvhf/';
 
   @override
   String get remoteDirectToken => '登录令牌';
 
   @override
-  String get remoteDirectTokenHint => '服务器启动时打印的 ?token=';
+  String get remoteDirectTokenHint => '填写这个工作间的登录令牌，不含 ?token=';
 
   @override
   String get remoteDirectBasicAuth => 'HTTP Basic 认证（可选）';
@@ -24785,7 +24785,7 @@ class L10nZh extends L10n {
   String get remoteDirectBasicAuthPassword => '密码';
 
   @override
-  String get remoteDirectBadUrl => '请输入 http(s) 开头的服务器地址';
+  String get remoteDirectBadUrl => '请填写 HTTP 或 HTTPS 地址，不含账号、密码、查询参数或片段';
 
   @override
   String get remoteOtherMethods => '其他方式';

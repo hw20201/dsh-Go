@@ -46,7 +46,7 @@ void main() {
       final slim = (await _loaded()).read(slimModeProvider);
       expect(slim.loaded, isTrue);
       expect(slim.on, isFalse);
-      expect(slim.modes, AppMode.values);
+      expect(slim.modes, [AppMode.work]);
     });
 
     test('kept across launches, in the order it lists them; an unknown name is let go', () async {
@@ -60,7 +60,7 @@ void main() {
       });
       final next = (await _loaded()).read(slimModeProvider);
       expect(next.hidden, {SlimFeature.tavern, SlimFeature.pets});
-      expect(next.modes, [AppMode.work, AppMode.companion]);
+      expect(next.modes, [AppMode.work]);
     });
 
     test('one switch at a time leaves the rest as they are', () async {
@@ -90,15 +90,17 @@ void main() {
   });
 
   group('模式', () {
-    testWidgets('a launch into 酒馆 put away opens 工作', (tester) async {
-      SharedPreferences.setMockInitialValues({
-        AppModeController.key: 'companion',
-        SlimModeController.key: ['companion'],
+    for (final hidden in [
+      <String>[],
+      ['companion'],
+    ]) {
+      testWidgets('a saved 伙伴 startup opens 工作 with hidden=$hidden', (tester) async {
+        SharedPreferences.setMockInitialValues({AppModeController.key: 'companion', SlimModeController.key: hidden});
+        await tester.pumpWidget(_app(const ModeLaunch(child: Text('工作首页'))));
+        await tester.pumpAndSettle();
+        expect(find.text('工作首页'), findsOneWidget);
       });
-      await tester.pumpWidget(_app(const ModeLaunch(child: Text('工作首页'))));
-      await tester.pumpAndSettle();
-      expect(find.text('工作首页'), findsOneWidget);
-    });
+    }
   });
 
   testWidgets('设置 › 界面: a switch puts it away and brings it back', (tester) async {

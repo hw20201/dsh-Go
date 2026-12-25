@@ -2,7 +2,7 @@
 // - Restoring persisted `local:local` on desktop normalizes to `computer:this`
 //   and connects through `remoteConnectionProvider(HostRef.thisComputer)`.
 // - Calling `select(HostRef.local)` on desktop normalizes to `HostRef.thisComputer`.
-// - Mobile (`defaultHostProvider == HostRef.local`) preserves `HostRef.local` unchanged.
+// - Without a saved workspace, mobile keeps `HostRef.local` as a disconnected placeholder.
 // - RemoteScreen hides the remote active card on `thisComputer` and switches back
 //   to `thisComputer` (not `local:local`) when leaving a remote host on desktop.
 
@@ -77,9 +77,8 @@ void main() {
         overrides: [
           defaultHostProvider.overrideWithValue(HostRef.thisComputer),
           localConnectionProvider.overrideWith(() => _FakeLocalConnection(null)),
-          remoteConnectionProvider(HostRef.thisComputer).overrideWith(
-            () => _FakeRemoteConnection(HostRef.thisComputer, desktopConn),
-          ),
+          remoteConnectionProvider(HostRef.thisComputer)
+              .overrideWith(() => _FakeRemoteConnection(HostRef.thisComputer, desktopConn)),
         ],
       );
       addTearDown(container.dispose);
@@ -98,9 +97,7 @@ void main() {
 
     test('desktop select(HostRef.local) normalizes to thisComputer without persisting local:local', () async {
       SharedPreferences.setMockInitialValues({});
-      final container = ProviderContainer(
-        overrides: [defaultHostProvider.overrideWithValue(HostRef.thisComputer)],
-      );
+      final container = ProviderContainer(overrides: [defaultHostProvider.overrideWithValue(HostRef.thisComputer)]);
       addTearDown(container.dispose);
 
       await container.read(activeHostProvider.notifier).ready;
@@ -133,9 +130,8 @@ void main() {
           defaultHostProvider.overrideWithValue(HostRef.thisComputer),
           activeHostProvider.overrideWith(_RawLocalActiveHost.new),
           localConnectionProvider.overrideWith(() => _FakeLocalConnection(null)),
-          remoteConnectionProvider(HostRef.thisComputer).overrideWith(
-            () => _FakeRemoteConnection(HostRef.thisComputer, desktopConn),
-          ),
+          remoteConnectionProvider(HostRef.thisComputer)
+              .overrideWith(() => _FakeRemoteConnection(HostRef.thisComputer, desktopConn)),
         ],
       );
       addTearDown(container.dispose);
@@ -145,7 +141,7 @@ void main() {
       expect(container.read(activeConnectionProvider).value, same(desktopConn));
     });
 
-    test('mobile preserves HostRef.local on restore, select, and activeConnectionProvider', () async {
+    test('mobile keeps the legacy local reference disconnected instead of opening the phone engine', () async {
       SharedPreferences.setMockInitialValues({ActiveHostController.prefsKey: HostRef.local.encode()});
       final phoneClient = DshClient(DshConnection(Uri.parse('http://127.0.0.1:45503')));
       addTearDown(phoneClient.close);
@@ -165,12 +161,16 @@ void main() {
       await _flush();
 
       expect(container.read(activeHostProvider), HostRef.local);
-      expect(container.read(activeConnectionProvider).value, same(phoneConn));
+      expect(container.read(activeConnectionProvider).requireValue, isNull);
+      expect(container.exists(localConnectionProvider), isFalse);
 
       container.read(activeHostProvider.notifier).select(const HostRef.ssh('ssh-1'));
+      await _flush();
       container.read(activeHostProvider.notifier).select(HostRef.local);
       await _flush();
       expect(container.read(activeHostProvider), HostRef.local);
+      expect(container.read(activeConnectionProvider).requireValue, isNull);
+      expect(container.exists(localConnectionProvider), isFalse);
     });
   });
 

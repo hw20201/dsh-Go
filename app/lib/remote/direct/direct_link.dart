@@ -19,14 +19,28 @@ Future<DshClient> _defaultConnector({
   String? token,
   DshCookie? cookie,
   DshBasicAuth? basicAuth,
-}) => DshClient.connect(
-  baseUri: baseUri,
-  token: token,
-  cookie: cookie,
-  basicAuth: basicAuth,
-  backgroundLists: true,
-  startMux: false,
-);
+}) async {
+  final client = await DshClient.connect(
+    baseUri: baseUri,
+    token: token,
+    cookie: cookie,
+    basicAuth: basicAuth,
+    backgroundLists: true,
+    startMux: false,
+  );
+  if (cookie == null) return client;
+  // With a deferred mux, connect(cookie:) hasn't made a request yet. Check
+  // this mount now so a rejected cookie actually reaches the 401 fallback.
+  try {
+    final connection = client.connection;
+    final response = await connection.get('/', followRedirects: false, timeout: connection.connectTimeout);
+    if (response.statusCode != 200) throw DshHttpException(response.statusCode, 'session check failed');
+    return client;
+  } catch (_) {
+    await client.close();
+    rethrow;
+  }
+}
 
 /// Persists a session cookie a token login minted, so the next connect can
 /// use it instead of the launch token. Null for links that must not persist.
@@ -75,10 +89,12 @@ class DirectHostLink implements HostLink {
 
   DirectHostConfig get config => _config;
 
-  /// The server address + the token this link connected with (for the island
-  /// launch URL); null while not connected. In memory only, like the SSH
-  /// link's endpoint token.
-  (String baseUri, String token)? get islandTarget => _token == null ? null : (_config.baseUri, _token!);
+  /// The Web UI and plugin islands must log in at this mount, not at the
+  /// origin root (which may be a different service).
+  Uri? get webLaunchUri {
+    if (!_status.isConnected || _token == null) return null;
+    return Uri.parse(_config.displayAddress).replace(queryParameters: {'token': _token!});
+  }
 
   String? _token;
 
@@ -156,9 +172,6 @@ class DirectHostLink implements HostLink {
     final secrets = await _loadSecrets();
     _checkOpen();
     final token = secrets.token?.trim();
-    if (token == null || token.isEmpty) {
-      throw HostLinkError(HostLinkErrorKind.loginFailed, appL10n.remoteErrDirectTokenMissing, retryable: false);
-    }
     final user = _config.basicAuthUser;
     final basicAuth = user == null || user.isEmpty ? null : (username: user, password: secrets.basicAuthPassword ?? '');
     late final DshClient client;
@@ -204,12 +217,17 @@ class DirectHostLink implements HostLink {
       _clients.add(client);
       unawaited(existing.close().catchError((_) {}));
     }
-    _emit(HostLinkStatus(HostLinkPhase.connected, completed: HostLinkStep.values.toSet(), detail: _config.baseUri));
+    _emit(
+      HostLinkStatus(HostLinkPhase.connected, completed: HostLinkStep.values.toSet(), detail: _config.displayAddress),
+    );
     return client;
   }
 
   /// Logs in with the launch token and persists the session cookie it mints.
-  Future<DshClient> _connectWithToken(String token, DshBasicAuth? basicAuth) async {
+  Future<DshClient> _connectWithToken(String? token, DshBasicAuth? basicAuth) async {
+    if (token == null || token.isEmpty) {
+      throw HostLinkError(HostLinkErrorKind.loginFailed, appL10n.remoteErrDirectTokenMissing, retryable: false);
+    }
     final client = await _connectClient(baseUri: _config.uri, token: token, basicAuth: basicAuth);
     await _saveMintedCookie(client);
     return client;

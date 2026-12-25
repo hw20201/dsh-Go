@@ -8,12 +8,12 @@
 
 import 'dart:ui' show GestureSettings;
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/adaptive_layout_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/quick_panel_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/render/code_block.dart';
-import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/features/all_features_page.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
@@ -497,20 +497,21 @@ void main() {
   });
 
   group('the rows', () {
-    testWidgets('an install that never chose anything: 插件, 本机引擎, 设置, in that order', (tester) async {
+    testWidgets('a fresh install shows only plugins and settings, in that order', (tester) async {
       await _pump(tester);
       await _swipeOpen(tester);
+      expect(QuickPanelPrefs.defaultItems, [DrawerDestination.plugins, DrawerDestination.settings]);
       final rows = QuickPanelPrefs.defaultItems.map(_row).toList();
       for (final row in rows) {
         expect(row, findsOneWidget);
       }
       expect(tester.getTopLeft(rows[0]).dx, lessThan(tester.getTopLeft(rows[1]).dx));
-      expect(tester.getTopLeft(rows[1]).dx, lessThan(tester.getTopLeft(rows[2]).dx));
       expect(find.byTooltip('插件'), findsOneWidget);
-      expect(find.byTooltip('本机引擎'), findsOneWidget);
+      expect(find.byTooltip('本机引擎'), findsNothing);
       expect(find.byTooltip('设置'), findsOneWidget);
       for (final other in [
         DrawerDestination.web,
+        DrawerDestination.engine,
         DrawerDestination.remote,
         DrawerDestination.settingsSearch,
         DrawerDestination.features,
@@ -519,11 +520,24 @@ void main() {
       }
     });
 
+    testWidgets('web without a workspace explains how to connect and stays on chat', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        QuickPanelController.itemsKey: ['web'],
+      });
+      await _pump(tester);
+      await _swipeOpen(tester);
+      await tester.tap(_row(DrawerDestination.web));
+      await pumpFrames(tester, 8);
+      expect(find.text(appL10n.remoteConnectComputer), findsOneWidget);
+      expect(find.byType(LocalWebScreen), findsNothing);
+      expect(_panel, findsNothing);
+      expect(find.byType(HomeShell), findsOneWidget);
+    });
+
     final pages = <DrawerDestination, Type>{
-      DrawerDestination.web: LocalWebScreen,
       DrawerDestination.remote: RemoteScreen,
       DrawerDestination.plugins: PluginsScreen,
-      DrawerDestination.engine: EngineScreen,
+      DrawerDestination.engine: RemoteScreen,
       DrawerDestination.settings: SettingsScreen,
       DrawerDestination.settingsSearch: SettingsSearchPage,
       DrawerDestination.features: AllFeaturesPage,

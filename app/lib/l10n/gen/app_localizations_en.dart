@@ -25001,7 +25001,7 @@ class L10nEn extends L10n {
   String get remoteAutoConnectOnStartup => 'Connect to the last host';
 
   @override
-  String get remoteAutoConnectOnStartupHint => 'When off, start on this phone';
+  String get remoteAutoConnectOnStartupHint => 'When off, choose a host manually at startup';
 
   @override
   String get remoteStepConnect => 'Connect to server';
@@ -25786,7 +25786,7 @@ class L10nEn extends L10n {
   String get remoteManageHosts => 'Manage remote hosts';
 
   @override
-  String get remoteConnectionMethods => 'Via SSH or DSH Remote';
+  String get remoteConnectionMethods => 'Direct, SSH or DSH Remote';
 
   @override
   String get remoteRelayLoginRequired => 'Enter the server address, email and password';
@@ -25835,31 +25835,32 @@ class L10nEn extends L10n {
   String get remoteSshDirect => 'No third-party server';
 
   @override
-  String get remoteDirectHosts => 'Direct';
+  String get remoteDirectHosts => 'Direct workspaces';
 
   @override
-  String get remoteDirectHostsIntro => 'Connect straight to the server (like DSH Mobile), no SSH and no relay';
+  String get remoteDirectHostsIntro =>
+      'Save different paths on the same domain and switch between them in “Switch host”. Each workspace has its own login.';
 
   @override
-  String get remoteDirectAdd => 'Add a direct host';
+  String get remoteDirectAdd => 'Add workspace';
 
   @override
-  String get remoteDirectEdit => 'Edit direct host';
+  String get remoteDirectEdit => 'Edit workspace';
 
   @override
-  String get remoteDirectName => 'Name';
+  String get remoteDirectName => 'Leave blank to use the host and path';
 
   @override
-  String get remoteDirectServerUrl => 'Server address';
+  String get remoteDirectServerUrl => 'Workspace URL';
 
   @override
-  String get remoteDirectServerUrlHint => 'e.g. https://example.com/dsh/';
+  String get remoteDirectServerUrlHint => 'e.g. https://example.com/dsh/ or https://example.com/dvhf/';
 
   @override
   String get remoteDirectToken => 'Login token';
 
   @override
-  String get remoteDirectTokenHint => 'The ?token= the server prints on start';
+  String get remoteDirectTokenHint => 'Enter the login token for this workspace without ?token=';
 
   @override
   String get remoteDirectBasicAuth => 'HTTP Basic Auth (optional)';
@@ -25874,7 +25875,7 @@ class L10nEn extends L10n {
   String get remoteDirectBasicAuthPassword => 'Password';
 
   @override
-  String get remoteDirectBadUrl => 'Enter a server address starting with http(s)';
+  String get remoteDirectBadUrl => 'Enter an HTTP or HTTPS URL without credentials, query or fragment';
 
   @override
   String get remoteOtherMethods => 'Other methods';

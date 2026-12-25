@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/connection_state.dart';
@@ -172,11 +173,13 @@ class _Rig {
   }
 }
 
-class _LocalConnection extends LocalConnectionController {
-  _LocalConnection(this.connection);
-  final HostConnection connection;
+class _DirectConnection extends RemoteConnectionController {
+  _DirectConnection(super.host, this.client);
+  final DshClient client;
+
   @override
-  Future<HostConnection?> build() async => connection;
+  Future<HostConnection?> build() async =>
+      HostConnection(client: client, isLocal: false, kind: host.kind, hostId: host.id);
 }
 
 void main() {
@@ -184,31 +187,44 @@ void main() {
     testWidgets('real Host selection cannot revive a new-draft attachment at $stage', (tester) async {
       usePhoneView(tester);
       mockClipboard(tester);
-      SharedPreferences.setMockInitialValues({});
+      const first = HostRef.direct('a');
+      const second = HostRef.direct('b');
+      SharedPreferences.setMockInitialValues({
+        ActiveHostController.prefsKey: first.encode(),
+        HostsController.directPrefsKey: jsonEncode([
+          for (final host in [first, second])
+            DirectHostConfig(id: host.id, name: host.id, baseUri: 'https://example.com/${host.id}/').toJson(),
+        ]),
+      });
       final picker = _PendingPicker();
       final ui = ChatHarness(picker: picker);
-      final connection = HostConnection(client: DshClient.withCarrier(FakeRpcCarrier({})), isLocal: true);
+      // Hold the client constant: selecting A → B → A must itself retire the pick.
+      final client = DshClient.withCarrier(FakeRpcCarrier({}));
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox.shrink());
         if (!picker.result.isCompleted) picker.result.complete([]);
         await tester.pump();
-        await connection.client.close();
+        await client.close();
       });
       await tester.pumpWidget(
         testApp(
           const ChatScreen(),
           overrides: [
             for (final override in ui.overrides)
-              if (override.origin != activeConnectionProvider && override.origin != localConnectionProvider) override,
-            localConnectionProvider.overrideWith(() => _LocalConnection(connection)),
+              if (override.origin != activeConnectionProvider) override,
+            hostLinkStatusProvider.overrideWith(
+              (ref, host) => Stream.value(const HostLinkStatus(HostLinkPhase.connected)),
+            ),
+            for (final host in [first, second])
+              remoteConnectionProvider(host).overrideWith(() => _DirectConnection(host, client)),
           ],
         ),
       );
       await pumpFrames(tester);
       final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
       expect(container.read(currentSessionProvider), isNull);
-      expect(container.read(activeHostProvider), HostRef.local);
-      expect(identical(container.read(activeConnectionProvider).value!.client, connection.client), isTrue);
+      expect(container.read(activeHostProvider), first);
+      expect(container.read(activeConnectionProvider).requireValue?.client, same(client));
       await tester.tap(find.bySemanticsLabel('添加图片或文件'));
       await pumpFrames(tester);
       if (stage != 'menu') {
@@ -217,8 +233,9 @@ void main() {
         expect(picker.calls, ['files']);
       }
       final host = container.read(activeHostProvider.notifier);
-      if (stage != 'same-host') host.select(const HostRef.relay('synthetic-unused-host'));
-      host.select(HostRef.local);
+      if (stage != 'same-host') host.select(second);
+      host.select(first);
+      expect(container.read(activeConnectionProvider).requireValue?.client, same(client));
       expect(container.read(currentSessionProvider), isNull);
       if (stage == 'menu') {
         await tester.tap(find.text('文件'));

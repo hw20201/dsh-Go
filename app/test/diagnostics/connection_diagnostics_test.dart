@@ -150,10 +150,15 @@ void main() {
         errorKind: host.kind == HostKind.relay ? HostLinkErrorKind.hostOffline : HostLinkErrorKind.dshTimeout,
       );
       final c = _observed(host, link);
-      await until(c, activeConnectionProvider, (value) => value.hasError, what: 'observed failure');
+      if (host.isLocal) {
+        expect(c.read(activeConnectionProvider).requireValue, isNull);
+        expect(c.exists(localConnectionProvider), isFalse);
+      } else {
+        await until(c, activeConnectionProvider, (value) => value.hasError, what: 'observed failure');
+      }
       final diagnostic = (await collect(c)).connection;
       expect(diagnostic['host'], host.kind.name);
-      expect(diagnostic['state'], 'failed');
+      expect(diagnostic['state'], host.isLocal ? 'disconnected' : 'failed');
       expect(diagnostic['observedAtEpochMs'], isA<int>());
       if (host.isLocal) {
         expect(diagnostic, isNot(contains('link')));
@@ -271,10 +276,12 @@ void main() {
     final c = _observed(const HostRef.ssh('private-host-id'), link);
     await until(c, activeConnectionProvider, (value) => value.hasError, what: 'observed failure');
     (c.read(activeHostProvider.notifier) as _Active).change(HostRef.local);
-    await until(c, activeConnectionProvider, (value) => value.hasError, what: 'local failure');
+    expect(c.read(activeConnectionProvider).requireValue, isNull);
+    expect(c.exists(localConnectionProvider), isFalse);
     link.emit(const HostLinkStatus(HostLinkPhase.reconnecting, step: HostLinkStep.tunnel, attempt: 7));
     final diagnostic = (await collect(c)).connection;
     expect(diagnostic['host'], 'local');
+    expect(diagnostic['state'], 'disconnected');
     expect(diagnostic, isNot(contains('link')));
   });
 }
